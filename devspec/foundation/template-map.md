@@ -19,3 +19,4 @@ Create a missing canonical artifact from its matching template before editing it
 | `_template/extraction-coverage.md` | `extraction-coverage.md` | `devspec.extract` |
 | `_template/discovery-exclusions.md` | `discovery-exclusions.md` | `devspec.extract` |
 | `_template/provider-integrations.md` | `provider-integrations.md` | provider-backed work |
+| `_template/preferences.md` | `preferences.md` | `devspec.techstack`, `devspec.extract`, or the ask protocol's first visible-choice question |

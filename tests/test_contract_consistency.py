@@ -555,6 +555,58 @@ class ArtifactShapeTests(unittest.TestCase):
         self.assertNotIn("read/edit/validate", examples)
         self.assertNotIn("Intake asks nothing else", examples)
 
+    def test_visual_samples_live_in_one_ask_protocol_rule(self) -> None:
+        # Issue 37: every asking command loads ask.xml, so the sample rule lives there once
+        # and the contracts only decide where the setting is asked and how samples are used.
+        rule = ElementTree.fromstring((REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8")).find("visual-samples")
+        self.assertIsNotNone(rule)
+        text = lambda tag: rule.findtext(tag, default="")
+        self.assertIn("Ask every other question exactly as", text("trigger"))
+        # Every asking command may read and write the setting, whatever its own read rule says.
+        self.assertIn("whatever the contract's read-only rule or declared outputs say", text("ownership"))
+        self.assertIn("meta.md `visual_samples`", text("setting"))
+        self.assertIn("`ask-per-story` behaves as `on` outside a work item", text("setting"))
+        # A project-wide default belongs in the foundation record, not a work item's or quickfix's.
+        for phrase in ("`off`, `on`, and `ask-per-story`", "devspec/foundation/decisions.md", "labelled inferred", "never asked again"):
+            self.assertIn(phrase, text("first-ask"))
+        for phrase in ("every offered choice a sample", "same placeholder content", "recommended choice marked"):
+            self.assertIn(phrase, text("consistency"))
+        self.assertIn("text wireframe", text("fidelity"))
+        self.assertIn("explicitly asks", text("fidelity"))
+        self.assertIn("show the text wireframe instead", text("fallback"))
+        for phrase in ("`Illustrative`", "no real personal data", "no external assets, scripts"):
+            self.assertIn(phrase, text("safety"))
+        folders = {child.tag for child in rule.find("sample-folders")}
+        self.assertEqual({"work-item", "quickfix", "foundation"}, folders)
+        self.assertIn("only the chosen choice's sample", text("save"))
+        self.assertIn("never commit an unchosen sample", text("save"))
+        self.assertIn("not a devspec.diagram family template", text("fidelity"))
+        self.assertIn("never a pixel-perfect specification", text("use"))
+
+    def test_visual_samples_setting_is_recorded_and_overridden_where_the_ui_is_known(self) -> None:
+        template_map = (REPO / "devspec/foundation/template-map.md").read_text(encoding="utf-8")
+        self.assertIn("| `_template/preferences.md` | `preferences.md` |", template_map)
+        preferences = (REPO / "devspec/foundation/_template/preferences.md").read_text(encoding="utf-8")
+        self.assertIn("| Visual samples | unset |", preferences)
+        self.assertRegex(
+            (REPO / "devspec/work-items/_template/meta.md").read_text(encoding="utf-8"),
+            r"(?m)^visual_samples: inherit$",
+        )
+        for name in ("techstack", "extract"):
+            with self.subTest(name):
+                outputs = {a.attrib["path"] for a in workflow(name).find("outputs")}
+                self.assertIn("devspec/foundation/preferences.md", outputs)
+                self.assertIn("no UI layer, record `off` as inferred without asking", contract_text(name))
+        # The story contract may ask only identity questions, so the per-story check is refine's.
+        self.assertNotIn("visual", contract_text("story"))
+        self.assertIn("meta.md `visual_samples`", contract_text("refine"))
+        for name in ("tasks", "implement", "review"):
+            with self.subTest(name):
+                self.assertIn("visual sample", contract_text(name))
+        for template in ("devspec/work-items/_template/decisions.md", "devspec/foundation/_template/decisions.md", "devspec/quickfixes/_template.md"):
+            with self.subTest(template):
+                self.assertIn("`samples/<file>`", (REPO / template).read_text(encoding="utf-8"))
+
     def test_record_templates_start_at_a_registered_next_action(self) -> None:
         # A record is dispatched by its saved next action, so a template must start at a
         # command (the one that is creating the record), never at a free-form step.

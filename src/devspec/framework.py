@@ -190,7 +190,8 @@ def doctor(root: Path, profile: str) -> list[str]:
     valid_runs = {"active", "blocked", "complete"}
     valid_next = {f"devspec.{command.name}" for command in COMMANDS} | {"none", "return-to-caller", "resume-origin"}
     lifecycle_templates = {
-        "devspec/work-items/_template/meta.md": ("scope_revision:", "planned_revision:", "implemented_revision:", "reviewed_revision:"),
+        "devspec/work-items/_template/meta.md": ("scope_revision:", "planned_revision:", "implemented_revision:", "reviewed_revision:", "visual_samples:"),
+        "devspec/foundation/_template/preferences.md": ("| Visual samples |", "`ask-per-story`"),
         "devspec/work-items/_template/story.md": ("Source Record", "Immutable provider ID", "MCP resolution method", "User confirmation", "Attachments", "Raised by", "Affected Areas"),
         "devspec/attachments/_template/index.md": ("| File | Kind | Added | By | Summary | Used for |",),
         "devspec/quickfixes/_template.md": ("- Attachments:",),
@@ -229,7 +230,7 @@ def doctor(root: Path, profile: str) -> list[str]:
                 issues.append(f"invalid XML: {path}: {exc}")
             else:
                 required = {
-                    "ask": ("when", "discovery", "sequence", "completion", "checkpoint", "interaction", "resolution"),
+                    "ask": ("when", "discovery", "sequence", "completion", "checkpoint", "interaction", "visual-samples", "resolution"),
                     "run": ("preflight", "checkpoint", "context", "resume", "blocked", "closure"),
                     "work": ("scope", "evidence", "change", "artifacts"),
                     "repo-access": ("when", "collect", "question", "recommend", "record", "respect"),
