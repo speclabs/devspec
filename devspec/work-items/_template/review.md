@@ -30,5 +30,5 @@ Use `remediated`, `confirmed-not-applicable`, `confirmed-false-positive`, or `un
 
 #### Findings
 
-| Finding | Location | Severity | Evidence | Required action |
-|---|---|---|---|---|
+| Finding | Task | Location | Severity | Evidence | Required action |
+|---|---|---|---|---|---|

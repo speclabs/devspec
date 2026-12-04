@@ -5,6 +5,7 @@
 | Field | Value |
 |---|---|
 | External reference | |
+| Routed from quickfix | none, or the QF ID |
 | Provider and work-item type | |
 | Immutable provider ID | |
 | Canonical URL | |
@@ -42,8 +43,8 @@ devspec.refine records only the technical constraints that change behavior or sc
 
 Intake records what the source supplies and lists every remaining requirement gap here. devspec.changerequest adds the gaps a change request leaves open, and devspec.tasks adds a requirement gap its readiness check exposes. Raised by is devspec.story, a CR-### ID, or devspec.tasks (devspec.finalize in records older than devspec 0.4); an entry older than this column was raised by devspec.story. devspec.refine queues each open entry as a material question and clears it.
 
-| ID | Gap | Dimension | Raised by | Status |
-|---|---|---|---|---|
+| ID | Gap | Dimension | Raised by | Status | Resolution or skip reason |
+|---|---|---|---|---|---|
 
 ## Affected Areas
 

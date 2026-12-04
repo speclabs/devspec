@@ -15,7 +15,7 @@ Invocation: `/devspec.review [work-item-id]`
     <protocol ref="work" />
     <protocol ref="repo-access" />
     <protocol ref="security" />
-    <protocol ref="attachments" mode="read" />
+    <protocol ref="attachments" mode="support" />
   </protocols>
   <scope>Use to judge completed implementation against the current scope revision's approved scope and recorded evidence. This command records findings; devspec.implement applies them.</scope>
   <input>An optional work-item ID with a brief, tasks, implementation record, and changed work.</input>
@@ -29,7 +29,7 @@ Invocation: `/devspec.review [work-item-id]`
     <rule>Require rework for demonstrated violations of approved scope or the shared implementation rule. Do not block acceptance solely because a different stylistic implementation is shorter.</rule>
     <rule>Record each decision or rule verification as implemented-as-decided, intentionally-superseded with a recorded replacement, or not-verified. Treat an unrecorded contradiction as rework-required. A not-verified entry blocks acceptance: record it as a finding with what evidence is missing, and return rework-required, or blocked when the missing evidence needs a developer decision.</rule>
     <rule>A judgment this command cannot make from the recorded evidence becomes a finding or one blocker, never an interactive question to the developer.</rule>
-    <rule>Write findings only; do not silently edit implementation code. On rework-required, set only the tasks a finding names to `rework` in tasks.md and leave every other task complete; name those task IDs in the review record.</rule>
+    <rule>Write findings only; do not silently edit implementation code. On rework-required, set only the tasks a finding names to `rework` in tasks.md and leave every other task complete; name those task IDs in the Task column of the review's Findings table.</rule>
     <rule>Record exactly one outcome: accepted, rework-required, or blocked; record exactly one next action.</rule>
   </rules>
   <entry>Active work item at review with complete implementation and matching brief and task records for the current scope revision; reject an unknown changed-work baseline.</entry>
@@ -38,6 +38,9 @@ Invocation: `/devspec.review [work-item-id]`
     <artifact path="devspec/work-items/&lt;id&gt;/tasks.md" />
     <artifact path="devspec/work-items/&lt;id&gt;/meta.md" />
     <artifact path="devspec/work-items/&lt;id&gt;/decisions.md" />
+    <artifact path="devspec/work-items/&lt;id&gt;/story.md" />
+    <artifact path="devspec/work-items/&lt;id&gt;/docs/index.md" />
+    <artifact path="devspec/work-items/&lt;id&gt;/docs/&lt;attachment&gt;" />
     <artifact path="devspec/foundation/codebase-structure.md" />
   </outputs>
   <transitions>

@@ -22,7 +22,7 @@ For provider-backed story intake, pass one GitHub, Azure DevOps, Jira, GitLab, o
 | `devspec/foundation/repository-state.md` says `new` | `devspec.projectcontext` | Continue the new-foundation route. |
 | New feature, API contract, migration, security change, or multiple concerns | `devspec.story` | Refine, then plan tasks, implement, and review. |
 | One local, low-risk correction | `devspec.quickfix` | Complete directly, clarify a blocker, or route to a story. |
-| A recorded material decision blocks current work | `devspec.clarify` | Resume the exact saved command. |
+| A recorded material decision blocks current work | `devspec.clarify` | Resume the exact saved command. Name a blocked quickfix or foundation command, such as `/devspec.clarify QF-7`, or give no argument to pick from every blocked record. |
 | A related requirement arrives after planning | `devspec.changerequest` | Refine and re-plan the new scope revision. |
 | One evidence-backed architecture or workflow visual is needed | `devspec.diagram` | Return to the caller's workflow and record any evidence gap on the queue row; a diagram requested on its own clarifies an evidence blocker. |
 | A known foundation artifact needs a narrow update | Its matching foundation command | Return to the caller, or clarify an evidence blocker. |
@@ -145,7 +145,7 @@ uvx devspec doctor --target . --profile all
 ```
 
 2. Answer the one storage question. It lists each file with its stored name, destination, size, and any flag for personal data, credential-like text, or a file over 5 MB. It recommends storing the unflagged files and keeping only a summary of the flagged ones.
-3. Supply later files the same way with `/devspec.refine`, `/devspec.clarify`, `/devspec.changerequest`, or `/devspec.quickfix`. A file for the task being implemented goes with `/devspec.implement`; see [Use a mockup for the task being implemented](#use-a-mockup-for-the-task-being-implemented).
+3. Supply later files the same way with `/devspec.refine`, `/devspec.clarify`, `/devspec.changerequest`, or `/devspec.quickfix`. A file that only illustrates criteria already approved, such as a final mockup for AC-2, can also be supplied with `/devspec.tasks` or `/devspec.review`, which store it with those criteria in Used for. A file for the task being implemented goes with `/devspec.implement`; see [Use a mockup for the task being implemented](#use-a-mockup-for-the-task-being-implemented).
 
 **What to expect.** Files are copied, never moved, into `docs/` inside the work-item or quickfix folder, and each gets a row in `docs/index.md`. The folder appears only with the first attachment. Pasted text is saved as a redacted Markdown file; a pasted image is saved when the agent has its file, and otherwise you are asked once for a path. `tasks`, `implement`, and `review` read the index and open only the files they need. A quickfix routed to a story carries its attachments into the new work item. Stored files are committed with the record, so check them for secrets and personal data before confirming. `devspec/protocols/attachments.xml` owns these rules.
 

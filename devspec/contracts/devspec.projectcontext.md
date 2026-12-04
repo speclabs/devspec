@@ -18,7 +18,7 @@ Invocation: `/devspec.projectcontext`
   <rules>
     <rule>Capture purpose, users, outcomes, boundaries, and delivery context only. When the developer explicitly promotes or retires a rare cross-work-item principle, update `devspec/constitution.md` with its stable `CP-###` ID, evidence, state, and append-only history; do not infer a promotion.</rule>
   </rules>
-  <entry>New foundation chain with project context absent, or an explicit targeted update; reject an existing-system baseline request.</entry>
+  <entry>New foundation chain with project context absent, an explicit targeted update, or this command's own blocked run resumed by devspec.clarify from its Run State row; reject an existing-system baseline request.</entry>
   <outputs>
     <artifact path="devspec/foundation/project-context.md" />
     <artifact path="devspec/constitution.md" />

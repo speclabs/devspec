@@ -223,10 +223,10 @@ class RouteGraphTests(unittest.TestCase):
                 self.assertEqual(set(), named - outputs, f"{command.name} writes an artifact it does not declare")
 
     # Commands that take requirement input store attachments; implement stores only a file that
-    # fits the task in progress; the other build stages only read them.
+    # fits the task in progress; tasks and review store only a file that adds no scope.
     ATTACHMENT_WRITERS = {"story", "refine", "clarify", "changerequest", "quickfix"}
     ATTACHMENT_TASK_FIT = {"implement"}
-    ATTACHMENT_READERS = {"tasks", "review"}
+    ATTACHMENT_SUPPORT = {"tasks", "review"}
 
     def test_attachments_are_stored_by_requirement_stages_and_read_by_build_stages(self) -> None:
         for command in COMMANDS:
@@ -243,9 +243,9 @@ class RouteGraphTests(unittest.TestCase):
                     self.assertTrue(index_outputs, "a command that stores attachments declares docs/index.md")
                     self.assertIn("task-fit rule", rules)
                     self.assertIn("Attachments Applied", rules)
-                elif command.name in self.ATTACHMENT_READERS:
-                    self.assertEqual(["read"], [r.attrib.get("mode") for r in refs])
-                    self.assertEqual([], index_outputs, "a read-mode command stores nothing")
+                elif command.name in self.ATTACHMENT_SUPPORT:
+                    self.assertEqual(["support"], [r.attrib.get("mode") for r in refs])
+                    self.assertTrue(index_outputs, "a support-mode command stores a file that adds no scope")
                     self.assertIn("attachments under the attachments protocol", rules, "its Read only rule must admit them")
                 else:
                     self.assertEqual([], refs)
@@ -495,6 +495,65 @@ class ArtifactShapeTests(unittest.TestCase):
         self.assertIn("confirmed, observed, inferred, blocked", (REPO / "devspec/architecture/_template/diagram.md").read_text(encoding="utf-8"))
         # F25: placeholder stages are declared as such.
         self.assertIn("never written as a stage", protocol("state").findtext("stages"))
+
+    def test_final_review_findings_stay_resolved(self) -> None:
+        # Each assertion pins one fix from the final end-to-end review.
+        protocol = lambda name: ElementTree.fromstring((REPO / f"devspec/protocols/{name}.xml").read_text(encoding="utf-8"))
+        template = lambda name: (REPO / f"devspec/work-items/_template/{name}.md").read_text(encoding="utf-8")
+        refs = lambda name: {r.attrib["ref"]: r.attrib for r in workflow(name).find("protocols")}
+
+        # 1: a blocked plan correction stays at implementation and resumes devspec.tasks.
+        correction = [t.attrib for t in workflow("tasks").find("transitions") if t.attrib["outcome"] == "correction-blocker"]
+        self.assertEqual([{"outcome": "correction-blocker", "stage": "implementation", "run": "blocked", "next": "devspec.clarify"}], correction)
+        self.assertIn("devspec.tasks saved as its resume reference", contract_text("tasks"))
+        # 2, 13: a task is never blocked or superseded; implement resumes an in-progress task.
+        statuses = protocol("state").findtext("task-statuses")
+        self.assertIn("A task is pending, in-progress, rework, or complete.", statuses)
+        self.assertNotIn("blocked", workflow("implement").findtext("entry"))
+        self.assertIn("in-progress", workflow("implement").findtext("entry"))
+        # 3: clarify finds a blocked quickfix or foundation record itself.
+        self.assertIn("/devspec.clarify QF-7", contract_text("clarify"))
+        self.assertIn("list every blocked record", contract_text("clarify"))
+        # 4: an unclassified change request does not block the story.
+        self.assertIn("`pending classification`", contract_text("changerequest"))
+        self.assertEqual(["refinement"], [t.attrib["stage"] for t in workflow("changerequest").find("transitions")])
+        # 5: commands that edit or read source read the access records they must honor.
+        for name in ("implement", "review", "diagram"):
+            self.assertIn("the repository access records in codebase structure", contract_text(name), name)
+        # 6: readiness needs the developer confirmation; acceptance needs the reviewer's.
+        gate = protocol("security").findtext("gate")
+        self.assertIn("lacks its recorded developer confirmation", gate)
+        self.assertIn("lacks the reviewer confirmation", gate)
+        # 7, 12: a resumed run keeps its pass; superseding never creates a record.
+        layout = protocol("revision").findtext("layout")
+        self.assertIn("after devspec.clarify resolves its blocker, keeps writing its current pass", layout)
+        self.assertIn("never creating a record only to mark it", protocol("revision").findtext("supersede"))
+        # 8: preflight answers have a home before any folder exists.
+        self.assertIn("as one line in its own decision record", protocol("run").findtext("preflight"))
+        self.assertIn("need no such exemption", protocol("ask").findtext("checkpoint"))
+        # 9: diagram checkpoints on its queue row and loads no work-item revision protocol.
+        self.assertNotIn("revision", refs("diagram"))
+        self.assertIn("artifact-queue.md row is its state record", contract_text("diagram"))
+        # 10: a quickfix stays at triage and resumes from `last`.
+        self.assertIn("keeps `stage: triage` through its single run", protocol("state").findtext("stages"))
+        self.assertIn("Never re-triage code already implemented", contract_text("quickfix"))
+        # 11: projectcontext can be resumed after clarify.
+        self.assertIn("resumed by devspec.clarify", workflow("projectcontext").findtext("entry"))
+        # 14, 15, 16: templates hold what the rules write.
+        self.assertIn("| Finding | Task | Location |", template("review"))
+        self.assertIn("| Routed from quickfix |", template("story"))
+        self.assertIn("| Resolution or skip reason |", template("story"))
+        # 17: clarify accepts no scope change at any stage.
+        self.assertIn("Accept no scope change", contract_text("clarify"))
+        # 18: tasks and review keep a file that adds no scope.
+        for name in ("tasks", "review"):
+            self.assertEqual("support", refs(name)["attachments"].get("mode"), name)
+        self.assertIn('`mode="support"`', protocol("attachments").findtext("scope"))
+        self.assertNotIn('`mode="read"`', ElementTree.tostring(protocol("attachments"), encoding="unicode"))
+        # 19: examples use a named access requirement.
+        examples = (REPO / "docs/command-examples.md").read_text(encoding="utf-8")
+        self.assertNotIn("read/edit/validate", examples)
+        self.assertNotIn("Intake asks nothing else", examples)
 
     def test_record_templates_start_at_a_registered_next_action(self) -> None:
         # A record is dispatched by its saved next action, so a template must start at a

@@ -10,7 +10,7 @@ When evidence is absent, collect scope in this order for every command:
 
 1. Ask one free-form repository path question. The text input should say, “Which repository is in scope? Enter its local path or name.” Show examples such as `D:\Code\orders-api` and `D:\Code\orders-web`, and let the developer type another value. Do not ask about access yet.
 2. After the path is confirmed, ask: **What access requirement applies to `D:\Code\orders-api`?** Always show these choices: **Reference-only** — inspect source, configuration, and tests as evidence; do not edit or run validations. **Edit** — update approved repository files; do not run validations. **Edit-and-test** — make approved changes and run focused validations, including tests. Recommended for ordinary delivery work; for a repository outside the change, recommend the least privilege that still satisfies the command. **Validation-only** — run approved validations without editing. **Release-coordination** — coordinate release information without inspecting the repository. **Unavailable** — record a blocker because the repository cannot be accessed. **Custom Answer** — describe another boundary, for example edit only one approved folder. `Edit-and-test` grants normal delivery capability; the active command still controls whether source is changed.
-3. Repeat the path question and then the access question for each additional repository. Record the scaffold path, repository role, and the separate read, edit, and validation permissions before continuing.
+3. Repeat the path question and then the access question for each additional repository. Record the scaffold path, repository role, and the named access requirement for each repository before continuing.
 
 For a new project, the path answer may say `D:\Code\inventory — no source exists yet`; access is still confirmed after the path.
 
@@ -37,7 +37,7 @@ The intake command is read-only. It never changes state, fields, assignees, labe
 
 On success it shows the provider, identifier, title, type and status when available, canonical link, and short summary, then asks one confirmation question: Confirm and continue, Reject and retry input, Switch to manual intake, Cancel, or Custom Answer — each with an example, and exactly one recommended choice with its justification. After confirmation it asks for the work-item number, offering the date-based value, the resolved provider identifier, and the next value above the highest existing number, each shown as the full proposed folder name. Only then is the folder created.
 
-Intake asks nothing else: it records what the source supplies, lists the remaining requirement gaps in `story.md`, and leaves those questions to `/devspec.refine`. If the reference is ambiguous or unavailable, it asks one clarification or offers explicit manual intake instead of searching broadly or inventing content.
+Intake asks only these intake questions, plus retrieval consent before reading a provider, a type-mapping question when the provider's type is not mapped, a related-work question when the request looks like part of an open work item, and the attachment storage question when files are supplied. It asks no requirement questions: it records what the source supplies, lists the remaining requirement gaps in `story.md`, and leaves those questions to `/devspec.refine`. If the reference is ambiguous or unavailable, it asks one clarification or offers explicit manual intake instead of searching broadly or inventing content.
 
 ```text
 /devspec.story https://github.com/acme/orders/issues/42
@@ -65,7 +65,7 @@ Supply mockups, technical documents, emails, or screenshots with `/devspec.story
 
 | Command | Use it when | Beginner example |
 |---|---|---|
-| `devspec.extract` | An existing system needs its first evidence-backed baseline and diagram candidate list. | `/devspec.extract Source scope confirmed: catalog API at D:\Code\catalog-api (primary, read/edit/validate).` After the list is shown, answer `Yes`, `No`, or enter IDs such as `DIA-001, DIA-003`. |
+| `devspec.extract` | An existing system needs its first evidence-backed baseline and diagram candidate list. | `/devspec.extract Source scope confirmed: catalog API at D:\Code\catalog-api (primary, `edit-and-test`).` After the list is shown, answer `Yes`, `No`, or enter IDs such as `DIA-001, DIA-003`. |
 | `devspec.projectcontext` | A new repository needs its product purpose and boundaries. | `/devspec.projectcontext We are creating an internal inventory service for warehouse staff.` |
 | `devspec.techstack` | Project context is complete and the team must record its intended stack. | `/devspec.techstack Use .NET 10, PostgreSQL, Docker, and GitHub Actions; no source exists yet.` |
 | `devspec.codebase-structure` | The project needs owned areas, integration boundaries, or a custom per-repository layout tree. | `/devspec.codebase-structure Add a Developer-defined layout for the database repository: solution → sqlproj → dbo/Tables, Stored Procedures, and MigrationScripts.` |
