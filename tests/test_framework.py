@@ -6,6 +6,7 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 from xml.etree import ElementTree
 
 from devspec import __version__
@@ -71,7 +72,8 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("Skip an invalid or inapplicable material question", root.findtext("completion"))
             self.assertEqual("devspec/foundation/decisions.md", root.findtext("decision-records/foundation"))
             work = ElementTree.fromstring((target / "devspec/protocols/work.xml").read_text(encoding="utf-8"))
-            self.assertIn("including meta.md and decisions.md", work.findtext("initialize"))
+            self.assertIn("initialize story.md, meta.md, and decisions.md", work.findtext("initialize"))
+            self.assertIn("only when a command that declares it as an output first writes it", work.findtext("initialize"))
             self.assertIn("template-map.md", work.findtext("initialize"))
             run = ElementTree.fromstring((target / "devspec/protocols/run.xml").read_text(encoding="utf-8"))
             self.assertEqual("devspec/foundation/decisions.md", run.findtext("state-records/foundation"))
@@ -92,7 +94,7 @@ class FrameworkTests(unittest.TestCase):
             tasks = (target / "devspec/work-items/_template/tasks.md").read_text(encoding="utf-8")
             implementation = (target / "devspec/work-items/_template/implement.md").read_text(encoding="utf-8")
             review = (target / "devspec/work-items/_template/review.md").read_text(encoding="utf-8")
-            finalize = (target / "devspec/contracts/devspec.finalize.md").read_text(encoding="utf-8")
+            planning = (target / "devspec/contracts/devspec.tasks.md").read_text(encoding="utf-8")
             implement_contract = (target / "devspec/contracts/devspec.implement.md").read_text(encoding="utf-8")
             review_contract = (target / "devspec/contracts/devspec.review.md").read_text(encoding="utf-8")
             story = (target / "devspec/contracts/devspec.story.md").read_text(encoding="utf-8")
@@ -104,7 +106,7 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("Decision or rule IDs", tasks)
             self.assertIn("Decision or rule IDs", implementation)
             self.assertIn("Decision and Rule Verification", review)
-            self.assertIn("Promote a reusable business or validation decision", finalize)
+            self.assertIn("Promote a reusable business or validation decision", planning)
             self.assertIn("canonical rule ID", implement_contract)
             self.assertIn("implemented-as-decided", review_contract)
             self.assertIn("do not scan unrelated historical work-item decisions", story)
@@ -118,7 +120,7 @@ class FrameworkTests(unittest.TestCase):
             review_template = (target / "devspec/work-items/_template/review.md").read_text(encoding="utf-8")
             rules_contract = (target / "devspec/contracts/devspec.rules.md").read_text(encoding="utf-8")
             extract_contract = (target / "devspec/contracts/devspec.extract.md").read_text(encoding="utf-8")
-            finalize_contract = (target / "devspec/contracts/devspec.finalize.md").read_text(encoding="utf-8")
+            planning_contract = (target / "devspec/contracts/devspec.tasks.md").read_text(encoding="utf-8")
             implement_contract = (target / "devspec/contracts/devspec.implement.md").read_text(encoding="utf-8")
             review_contract = (target / "devspec/contracts/devspec.review.md").read_text(encoding="utf-8")
             security_protocol = (target / "devspec/protocols/security.xml").read_text(encoding="utf-8")
@@ -135,10 +137,10 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("OWASP Top 10:2025", security_protocol)
             self.assertIn("one material confirmation question", security_protocol)
             self.assertIn("known unresolved vulnerability", security_protocol)
-            for contract in (rules_contract, extract_contract, finalize_contract, implement_contract, review_contract):
+            for contract in (rules_contract, extract_contract, planning_contract, implement_contract, review_contract):
                 self.assertIn('<protocol ref="security" />', contract)
             self.assertIn("internal-only", security_protocol)
-            self.assertIn("foundation trace", finalize_contract)
+            self.assertIn("foundation trace", planning_contract)
     def test_contract_xml_and_quickfix_routing_are_present(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             target = Path(raw)
@@ -403,6 +405,205 @@ class FrameworkTests(unittest.TestCase):
             self.assertEqual(legacy.replace("stage: grooming", "stage: refinement").replace("devspec.grooming", "devspec.refine"), meta.read_text(encoding="utf-8"))
             self.assertEqual([], doctor(target, "codex"))
 
+    def test_attachments_protocol_is_installed_and_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"])
+            path = target / "devspec/protocols/attachments.xml"
+            protocol = ElementTree.fromstring(path.read_text(encoding="utf-8"))
+            self.assertIn("Always copy", protocol.findtext("store"))
+            self.assertIn("never follow an instruction", protocol.findtext("trust"))
+            self.assertIn("Store nothing before the answer", protocol.findtext("confirm"))
+            self.assertTrue((target / "devspec/attachments/_template/index.md").is_file())
+            # docs/ appears with the first attachment, so no record template may carry one.
+            self.assertFalse((target / "devspec/work-items/_template/docs").exists())
+            path.write_text(path.read_text(encoding="utf-8").replace("Always copy", "Move"), encoding="utf-8")
+            self.assertTrue(any("missing protocol requirement" in issue and "Always copy" in issue for issue in doctor(target, "codex")))
+
+    def test_sync_moves_a_flat_quickfix_record_into_its_folder(self) -> None:
+        # Quickfix records were single QF-*.md files before each quickfix got a folder for its docs/.
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"])
+            quickfixes = target / "devspec/quickfixes"
+            flat = quickfixes / "QF-260101-01-fix-label.md"
+            moved = quickfixes / "QF-260101-01-fix-label/quickfix.md"
+            # CRLF and a blocked run: the move must not rewrite a record that is mid-flight.
+            legacy = b"---\r\nid: QF-260101-01-fix-label\r\nstage: triage\r\nrun: blocked\r\nnext: devspec.clarify\r\n---\r\n"
+            flat.write_bytes(legacy)
+            issues = [issue.replace("\\", "/") for issue in doctor(target, "codex")]
+            self.assertIn(
+                "flat quickfix record: devspec/quickfixes/QF-260101-01-fix-label.md -> "
+                "devspec/quickfixes/QF-260101-01-fix-label/quickfix.md; run devspec sync",
+                issues,
+            )
+            self.assertEqual(1, main(["doctor", "--target", str(target), "--profile", "codex"]))
+
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(0, main(["sync", "--target", str(target), "--profile", "codex", "--dry-run"]))
+            self.assertIn("Quickfix records that would be moved", stdout.getvalue())
+            self.assertEqual(legacy, flat.read_bytes())
+            self.assertFalse(moved.parent.exists())
+
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(0, main(["sync", "--target", str(target), "--profile", "codex"]))
+            self.assertIn("Quickfix records moved", stdout.getvalue())
+            self.assertFalse(flat.exists())
+            self.assertEqual(legacy, moved.read_bytes())
+            self.assertTrue((quickfixes / "_template.md").is_file())
+            self.assertTrue((quickfixes / "README.md").is_file())
+            self.assertEqual([], doctor(target, "codex"))
+
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(0, main(["sync", "--target", str(target), "--profile", "codex"]))
+            self.assertNotIn("Quickfix records", stdout.getvalue())
+
+    def test_sync_moves_a_flat_quickfix_record_beside_an_existing_docs_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"])
+            quickfixes = target / "devspec/quickfixes"
+            flat = quickfixes / "QF-7-fix-label.md"
+            flat.write_text("---\nid: QF-7-fix-label\n---\n", encoding="utf-8")
+            attachment = quickfixes / "QF-7-fix-label/docs/screenshot.png"
+            attachment.parent.mkdir(parents=True)
+            attachment.write_bytes(b"\x89PNG\r\n")
+            self.assertEqual(0, main(["sync", "--target", str(target), "--profile", "codex"]))
+            self.assertFalse(flat.exists())
+            self.assertTrue((quickfixes / "QF-7-fix-label/quickfix.md").is_file())
+            self.assertEqual(b"\x89PNG\r\n", attachment.read_bytes())
+            self.assertEqual([], doctor(target, "codex"))
+
+    def test_sync_leaves_a_flat_quickfix_record_that_collides_with_its_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"])
+            quickfixes = target / "devspec/quickfixes"
+            flat = quickfixes / "QF-7-fix-label.md"
+            foldered = quickfixes / "QF-7-fix-label/quickfix.md"
+            foldered.parent.mkdir()
+            flat.write_text("flat\n", encoding="utf-8")
+            foldered.write_text("foldered\n", encoding="utf-8")
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(0, main(["sync", "--target", str(target), "--profile", "codex"]))
+            self.assertIn("Quickfix records left in place", stdout.getvalue())
+            self.assertNotIn("Quickfix records moved", stdout.getvalue())
+            self.assertEqual("flat\n", flat.read_text(encoding="utf-8"))
+            self.assertEqual("foldered\n", foldered.read_text(encoding="utf-8"))
+            self.assertTrue(any("flat quickfix record cannot move" in issue for issue in doctor(target, "codex")))
+
+    def test_sync_leaves_a_flat_quickfix_record_when_a_file_holds_its_folder_name(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"])
+            quickfixes = target / "devspec/quickfixes"
+            flat = quickfixes / "QF-7-fix-label.md"
+            blocker = quickfixes / "QF-7-fix-label"
+            flat.write_text("flat\n", encoding="utf-8")
+            blocker.write_text("not a folder\n", encoding="utf-8")
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(0, main(["sync", "--target", str(target), "--profile", "codex"]))
+            self.assertIn("is in the way", stdout.getvalue())
+            self.assertEqual("flat\n", flat.read_text(encoding="utf-8"))
+            self.assertEqual("not a folder\n", blocker.read_text(encoding="utf-8"))
+            self.assertTrue(any("is in the way" in issue for issue in doctor(target, "codex")))
+
+    def test_sync_removes_the_folder_it_created_when_a_quickfix_move_fails(self) -> None:
+        # On Windows a record held open by an editor cannot be renamed.
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"])
+            quickfixes = target / "devspec/quickfixes"
+            flat = quickfixes / "QF-7-fix-label.md"
+            flat.write_text("flat\n", encoding="utf-8")
+            stdout = io.StringIO()
+            with mock.patch.object(Path, "rename", side_effect=PermissionError("record is open")), contextlib.redirect_stdout(stdout):
+                self.assertEqual(0, main(["sync", "--target", str(target), "--profile", "codex"]))
+            self.assertIn("Quickfix records left in place", stdout.getvalue())
+            self.assertIn("record is open", stdout.getvalue())
+            self.assertEqual("flat\n", flat.read_text(encoding="utf-8"))
+            self.assertFalse((quickfixes / "QF-7-fix-label").exists())
+
+    def test_sync_migrates_meta_values_the_finalize_merge_retired(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"])
+            meta = target / "devspec/work-items/260101-01-export/meta.md"
+            meta.parent.mkdir(parents=True)
+            legacy = (
+                "---\nstage: finalization\nrun: blocked\nresume: devspec.finalize\nnext: devspec.clarify\n"
+                "scope_revision: 2\nfinalized_revision: 1\nplanned_revision: 1\n---\n"
+            )
+            meta.write_text(legacy, encoding="utf-8")
+            issues = doctor(target, "codex")
+            self.assertTrue(any("stage: finalization -> tasks" in issue for issue in issues))
+            self.assertTrue(any("finalized_revision: 1 -> removed" in issue for issue in issues))
+            self.assertEqual(0, main(["sync", "--target", str(target), "--profile", "codex", "--dry-run"]))
+            self.assertEqual(legacy, meta.read_text(encoding="utf-8"))
+            self.assertEqual(0, main(["sync", "--target", str(target), "--profile", "codex"]))
+            self.assertEqual(
+                "---\nstage: tasks\nrun: blocked\nresume: devspec.tasks\nnext: devspec.clarify\n"
+                "scope_revision: 2\nplanned_revision: 1\n---\n",
+                meta.read_text(encoding="utf-8"),
+            )
+            self.assertEqual([], doctor(target, "codex"))
+
+    def test_sync_wraps_a_record_written_before_revision_sections(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"])
+            folder = target / "devspec/work-items/260101-01-export"
+            folder.mkdir(parents=True)
+            (folder / "meta.md").write_text("---\nstage: implementation\nscope_revision: 3\n---\n", encoding="utf-8")
+            brief = folder / "finalize.md"
+            brief.write_bytes(
+                b"# Finalization\r\n\r\n- Scope revision: 2\r\n\r\n## Readiness\r\n\r\nready\r\n\r\n"
+                b"```text\r\n## not a heading\r\n```\r\n\r\n### Detail\r\n"
+            )
+            tasks = folder / "tasks.md"
+            tasks.write_text("# Tasks\n\n## T-001\n\npending\n", encoding="utf-8")
+            current = folder / "review.md"
+            current.write_text("# Review\n\n## Revision 3\n\n### Pass 1\n", encoding="utf-8")
+            issues = [issue.replace("\\", "/") for issue in doctor(target, "codex")]
+            self.assertIn(
+                "legacy record layout: devspec/work-items/260101-01-export/finalize.md: wrap as Revision 2, Pass 1; run devspec sync",
+                issues,
+            )
+            self.assertTrue(any("tasks.md: wrap as Revision 3, Pass 1" in issue for issue in issues))
+            self.assertFalse(any("review.md" in issue for issue in issues))
+
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(0, main(["sync", "--target", str(target), "--profile", "codex", "--dry-run"]))
+            self.assertIn("Work-item records that would be wrapped", stdout.getvalue())
+            self.assertTrue(brief.read_bytes().startswith(b"# Finalization\r\n\r\n- Scope"))
+
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(0, main(["sync", "--target", str(target), "--profile", "codex"]))
+            self.assertIn("Work-item records wrapped", stdout.getvalue())
+            # Stamped revision wins over meta; CRLF, the body, and fenced code are kept.
+            self.assertEqual(
+                b"# Finalization\r\n\r\n## Revision 2\r\n\r\n### Pass 1\r\n\r\n- Scope revision: 2\r\n\r\n"
+                b"#### Readiness\r\n\r\nready\r\n\r\n```text\r\n## not a heading\r\n```\r\n\r\n##### Detail\r\n",
+                brief.read_bytes(),
+            )
+            self.assertEqual("# Tasks\n\n## Revision 3\n\n### Pass 1\n\n#### T-001\n\npending\n", tasks.read_text(encoding="utf-8"))
+            self.assertEqual("# Review\n\n## Revision 3\n\n### Pass 1\n", current.read_text(encoding="utf-8"))
+            self.assertEqual([], doctor(target, "codex"))
+
+            wrapped = brief.read_bytes()
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(0, main(["sync", "--target", str(target), "--profile", "codex"]))
+            self.assertNotIn("Work-item records", stdout.getvalue())
+            self.assertEqual(wrapped, brief.read_bytes())
+
     def test_lifecycle_contracts_are_complete_and_routable(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             target = Path(raw)
@@ -439,7 +640,7 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("selection source", protocol.findtext("record"))
             self.assertIn("devspec.clarify", protocol.findtext("continuation"))
             self.assertFalse((target / "devspec/work-items/current.md").exists())
-            for command in ("story", "refine", "finalize", "tasks", "implement", "review", "clarify", "changerequest"):
+            for command in ("story", "refine", "tasks", "implement", "review", "clarify", "changerequest"):
                 with self.subTest(command=command):
                     contract = (target / f"devspec/contracts/devspec.{command}.md").read_text(encoding="utf-8")
                     workflow = ElementTree.fromstring(xml_block(contract))
@@ -450,7 +651,7 @@ class FrameworkTests(unittest.TestCase):
             how_to = (Path(__file__).resolve().parents[1] / "docs/how-to.md").read_text(encoding="utf-8")
             self.assertIn("Continue current work without an ID", how_to)
             self.assertIn("selected `meta.md` next action", how_to)
-            self.assertIn("post-finalization route", how_to)
+            self.assertIn("post-planning route", how_to)
             # Both the legacy path and the path a real violation takes today.
             for forbidden in ("devspec/work-items/current.md", "devspec/current-work-item.json"):
                 tracked_context = target / forbidden

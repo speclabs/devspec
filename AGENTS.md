@@ -12,7 +12,6 @@ Use Git-tracked `devspec/` artifacts as canonical state. For a clear work-item c
 - `devspec.refine`: read `devspec/contracts/devspec.refine.md`.
 - `devspec.clarify`: read `devspec/contracts/devspec.clarify.md`.
 - `devspec.changerequest`: read `devspec/contracts/devspec.changerequest.md`.
-- `devspec.finalize`: read `devspec/contracts/devspec.finalize.md`.
 - `devspec.tasks`: read `devspec/contracts/devspec.tasks.md`.
 - `devspec.implement`: read `devspec/contracts/devspec.implement.md`.
 - `devspec.review`: read `devspec/contracts/devspec.review.md`.

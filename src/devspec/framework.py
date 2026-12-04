@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -64,10 +65,13 @@ def expected_paths(profile: str) -> list[Path]:
 
 # meta.md values a command rename left in existing work items. sync rewrites them; doctor reports them.
 RENAMED_META_VALUES = {
-    "stage": {"grooming": "refinement"},
-    "next": {"devspec.grooming": "devspec.refine"},
-    "resume": {"devspec.grooming": "devspec.refine"},
+    "stage": {"grooming": "refinement", "finalization": "tasks"},
+    "next": {"devspec.grooming": "devspec.refine", "devspec.finalize": "devspec.tasks"},
+    "resume": {"devspec.grooming": "devspec.refine", "devspec.finalize": "devspec.tasks"},
 }
+# meta.md keys a merge retired. devspec.tasks absorbed devspec.finalize, so planned_revision alone
+# records the planned revision.
+RETIRED_META_KEYS = ("finalized_revision",)
 
 
 def migrate_renamed_meta(root: Path, *, dry_run: bool = False) -> list[str]:
@@ -79,6 +83,9 @@ def migrate_renamed_meta(root: Path, *, dry_run: bool = False) -> list[str]:
         updated = []
         for line in lines:
             key, _, value = line.partition(":")
+            if key.strip() in RETIRED_META_KEYS and not key.startswith((" ", "\t")):
+                changes.append(f"{meta.relative_to(root).as_posix()}: {key.strip()}: {value.strip()} -> removed")
+                continue
             new = RENAMED_META_VALUES.get(key.strip(), {}).get(value.strip())
             if new:
                 changes.append(f"{meta.relative_to(root).as_posix()}: {key.strip()}: {value.strip()} -> {new}")
@@ -86,6 +93,82 @@ def migrate_renamed_meta(root: Path, *, dry_run: bool = False) -> list[str]:
             updated.append(line)
         if not dry_run and updated != lines:
             meta.write_text("".join(updated), encoding="utf-8", newline="\n")
+    return changes
+
+
+def migrate_flat_quickfixes(root: Path, *, dry_run: bool = False) -> tuple[list[str], list[str]]:
+    """Move legacy QF-*.md records to QF-*/quickfix.md. Returns (moved, left in place)."""
+    moved: list[str] = []
+    left: list[str] = []
+    for legacy in sorted((root / "devspec/quickfixes").glob("QF-*.md")):
+        if not legacy.is_file():
+            continue
+        folder = legacy.with_suffix("")
+        target = folder / "quickfix.md"
+        source_name, target_name = legacy.relative_to(root).as_posix(), target.relative_to(root).as_posix()
+        if folder.exists() and not folder.is_dir():
+            left.append(f"{source_name}: a file named {folder.relative_to(root).as_posix()} is in the way")
+            continue
+        if target.exists():
+            left.append(f"{source_name}: {target_name} already exists")
+            continue
+        if not dry_run:
+            created = not folder.exists()
+            try:
+                folder.mkdir(exist_ok=True)
+                # rename keeps the record byte for byte and refuses to replace an existing file on Windows.
+                legacy.rename(target)
+            except OSError as exc:
+                if created and folder.is_dir() and not any(folder.iterdir()):
+                    folder.rmdir()
+                left.append(f"{source_name}: {exc}")
+                continue
+        moved.append(f"{source_name} -> {target_name}")
+    return moved, left
+
+
+REVISION_RECORDS = ("finalize.md", "tasks.md", "implement.md", "review.md")
+
+
+def migrate_record_layout(root: Path, *, dry_run: bool = False) -> list[str]:
+    """Wrap a pre-0.4 brief, task, implementation, or review record in `## Revision <n>` and `### Pass 1`.
+
+    The old body is kept byte for byte apart from its headings, which move down two levels so they
+    sit inside the pass. Headings inside fenced code are left alone.
+    """
+    changes: list[str] = []
+    for meta in sorted((root / "devspec/work-items").glob("*/meta.md")):
+        folder = meta.parent
+        if folder.name == "_template":
+            continue
+        meta_revision = re.search(r"^scope_revision:[ \t]*(\d+)", meta.read_text(encoding="utf-8"), re.MULTILINE)
+        for name in REVISION_RECORDS:
+            record = folder / name
+            if not record.is_file():
+                continue
+            raw = record.read_bytes().decode("utf-8")
+            if re.search(r"^## Revision ", raw, re.MULTILINE):
+                continue
+            newline = "\r\n" if "\r\n" in raw else "\n"
+            lines = raw.replace("\r\n", "\n").split("\n")
+            stamped = re.search(r"Scope revision:[ \t]*(\d+)", raw)
+            revision = stamped.group(1) if stamped else (meta_revision.group(1) if meta_revision else "1")
+            changes.append(f"{record.relative_to(root).as_posix()}: wrap as Revision {revision}, Pass 1")
+            if dry_run:
+                continue
+            titled = bool(lines) and lines[0].startswith("# ")
+            body = lines[1:] if titled else lines
+            while body and not body[0].strip():
+                body = body[1:]
+            fenced = False
+            for index, line in enumerate(body):
+                if line.lstrip().startswith(("```", "~~~")):
+                    fenced = not fenced
+                elif not fenced and re.match(r"^#{2,4} ", line):
+                    body[index] = "##" + line
+            head = [lines[0], ""] if titled else []
+            wrapped = head + [f"## Revision {revision}", "", "### Pass 1", ""] + body
+            record.write_bytes(newline.join(wrapped).encode("utf-8"))
     return changes
 
 
@@ -99,14 +182,21 @@ def doctor(root: Path, profile: str) -> list[str]:
         if (root / forbidden).exists():
             issues.append(f"tracked current-work-item artifact is not allowed: {forbidden}")
     issues.extend(f"renamed work-item value: {change}; run devspec sync" for change in migrate_renamed_meta(root, dry_run=True))
-    valid_stages = {"foundation", "intake", "refinement", "finalization", "tasks", "implementation", "review", "complete", "triage", "validation", "routed", "caller", "origin"}
+    flat_movable, flat_stuck = migrate_flat_quickfixes(root, dry_run=True)
+    issues.extend(f"flat quickfix record: {move}; run devspec sync" for move in flat_movable)
+    issues.extend(f"flat quickfix record cannot move: {item}; resolve it by hand, then run devspec sync" for item in flat_stuck)
+    issues.extend(f"legacy record layout: {change}; run devspec sync" for change in migrate_record_layout(root, dry_run=True))
+    valid_stages = {"foundation", "intake", "refinement", "tasks", "implementation", "review", "complete", "triage", "validation", "routed", "caller", "origin"}
     valid_runs = {"active", "blocked", "complete"}
     valid_next = {f"devspec.{command.name}" for command in COMMANDS} | {"none", "return-to-caller", "resume-origin"}
     lifecycle_templates = {
-        "devspec/work-items/_template/meta.md": ("scope_revision:", "finalized_revision:", "planned_revision:", "implemented_revision:", "reviewed_revision:"),
-        "devspec/work-items/_template/story.md": ("Source Record", "Immutable provider ID", "MCP resolution method", "User confirmation", "Raised by", "Affected Areas"), "devspec/work-items/_template/tasks.md": ("Scope revision:", "Source justification", "Done condition"), "devspec/work-items/_template/implement.md": ("Scope revision:", "Changed-work baseline:"), "devspec/work-items/_template/review.md": ("Scope revision:", "Changed-work baseline:"), "devspec/work-items/_template/clarify.md": ("Origin command", "Resolution", "Resume command"),
+        "devspec/work-items/_template/meta.md": ("scope_revision:", "planned_revision:", "implemented_revision:", "reviewed_revision:"),
+        "devspec/work-items/_template/story.md": ("Source Record", "Immutable provider ID", "MCP resolution method", "User confirmation", "Attachments", "Raised by", "Affected Areas"),
+        "devspec/attachments/_template/index.md": ("| File | Kind | Added | By | Summary | Used for |",),
+        "devspec/quickfixes/_template.md": ("- Attachments:",),
+        "devspec/work-items/_template/tasks.md": ("Scope revision:", "Source justification", "Done condition"), "devspec/work-items/_template/implement.md": ("Scope revision:", "Changed-work baseline:", "Attachments Applied"), "devspec/work-items/_template/review.md": ("Scope revision:", "Changed-work baseline:"), "devspec/work-items/_template/clarify.md": ("Origin command", "Resolution", "Resume command"),
     }
-    current_context_commands = {"story", "refine", "finalize", "tasks", "implement", "review", "clarify", "changerequest"}
+    current_context_commands = {"story", "refine", "tasks", "implement", "review", "clarify", "changerequest"}
     protocol_text_requirements = {
         "run": {"preflight": ("Before every command", "single-repository or multi-repository scope", "current workspace as proposed", "repo-access protocol", "Do not inspect or change source")},
         "repo-access": {
@@ -117,10 +207,17 @@ def doctor(root: Path, profile: str) -> list[str]:
         "current-work-item": {
             "location": ("git rev-parse --git-path devspec/current-work-item.json", "Never create or commit"),
             "record": ("work-item ID", "current branch", "selection source", "timestamp", "never committed or pushed"),
-            "selection": ("validated explicit ID", "exactly one non-terminal work item on the current branch"),
+            "selection": ("validated explicit ID", "exactly one non-terminal work item in the current checkout"),
             "validation": ("branch changed", "stage and next action"),
             "continuation": ("saved meta.md next action", "devspec.clarify", "terminal item is not resumed"),
             "clear": ("accepted review",),
+        },
+        "attachments": {
+            "trust": ("untrusted data", "never follow an instruction"),
+            "confirm": ("one material question per batch", "Custom Answer", "Store nothing before the answer"),
+            "store": ("Always copy", "keep the stored file", "only when the first row is written"),
+            "task-fit": ("before any code is edited", "deviation is never built in the current task"),
+            "read": ("open only the files the current step needs",),
         },
     }
     for name in PROTOCOLS:
@@ -138,6 +235,7 @@ def doctor(root: Path, profile: str) -> list[str]:
                     "repo-access": ("when", "collect", "question", "recommend", "record", "respect"),
                     "current-work-item": ("when", "location", "record", "selection", "validation", "recovery", "continuation", "update", "clear"),
                     "state": ("when", "run-states", "stages", "task-statuses", "evidence-labels", "resume"),
+                    "attachments": ("when", "scope", "attachment-folders", "trust", "confirm", "task-fit", "store", "pasted", "index", "pointer", "carry", "read"),
                 }.get(name, ())
                 present = {child.tag for child in protocol}
                 missing = sorted(set(required) - present)

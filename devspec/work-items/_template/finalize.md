@@ -1,50 +1,54 @@
-# Finalization
+# Readiness Brief
+
+## Revision <n>
+
+### Pass <k>
 
 - Scope revision: <n>
-- Status: ready | blocked | revised | superseded
+- Status: ready | blocked | superseded
 
-## Readiness
+#### Readiness
 
-## Foundation Traceability
+#### Foundation Traceability
 
 | Foundation artifact or `CP-###` principle | Relevant convention, area, boundary, or rule | Applicability or boundary | Evidence |
 |---|---|---|---|
 
-## Architecture and Diagram Trace
+#### Architecture and Diagram Trace
 
 | Architecture artifact, diagram, or queue candidate | Implementation impact | Validation impact | Status |
 |---|---|---|---|
 
-## OWASP Security Assessment
+#### OWASP Security Assessment
 
 | OWASP category | Applicability | Required control | Planned evidence | Status or blocker |
 |---|---|---|---|---|
 
-## Implementation Brief
+#### Implementation Brief
 
-### Approach
+##### Approach
 
-### Affected Components
+##### Affected Components
 
 | Component, module, or boundary | Change | Owned area or boundary evidence |
 |---|---|---|
 
-### Interfaces and Data
+##### Interfaces and Data
 
 | Interface, contract, schema, or migration | Change | Compatibility impact |
 |---|---|---|
 
-### Error and Edge Handling
+##### Error and Edge Handling
 
-### Rollout and Compatibility
+##### Rollout and Compatibility
 
-## Validation Plan
+#### Validation Plan
 
-## Assumptions and Open Items
+#### Assumptions and Open Items
 
 Gaps judged immaterial are recorded here rather than discarded, so a developer reviewing the brief can see what was assumed and challenge it. Reference a gap refinement skipped by its story.md gap ID in Basis rather than restating it.
 
 | ID | Assumption or open item | Basis | Impact if wrong | Status |
 |---|---|---|---|---|
 
-## Blockers
+#### Blockers

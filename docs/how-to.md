@@ -20,11 +20,11 @@ For provider-backed story intake, pass one GitHub, Azure DevOps, Jira, GitLab, o
 |---|---|---|
 | `devspec/foundation/repository-state.md` says `existing` | `devspec.extract` | Start a work item after the baseline is ready. |
 | `devspec/foundation/repository-state.md` says `new` | `devspec.projectcontext` | Continue the new-foundation route. |
-| New feature, API contract, migration, security change, or multiple concerns | `devspec.story` | Refine, then finalize, plan, implement, and review. |
+| New feature, API contract, migration, security change, or multiple concerns | `devspec.story` | Refine, then plan tasks, implement, and review. |
 | One local, low-risk correction | `devspec.quickfix` | Complete directly, clarify a blocker, or route to a story. |
-| A recorded material decision blocks current work | `devspec.clarify` | Resume the exact saved command. |
-| A related requirement arrives after finalization | `devspec.changerequest` | Refine and re-finalize the new scope revision. |
-| One evidence-backed architecture or workflow visual is needed | `devspec.diagram` | Return to the caller's workflow, or clarify an evidence blocker. |
+| A recorded material decision blocks current work | `devspec.clarify` | Resume the exact saved command. Name a blocked quickfix or foundation command, such as `/devspec.clarify QF-7`, or give no argument to pick from every blocked record. |
+| A related requirement arrives after planning | `devspec.changerequest` | Refine and re-plan the new scope revision. |
+| One evidence-backed architecture or workflow visual is needed | `devspec.diagram` | Return to the caller's workflow and record any evidence gap on the queue row; a diagram requested on its own clarifies an evidence blocker. |
 | A known foundation artifact needs a narrow update | Its matching foundation command | Return to the caller, or clarify an evidence blocker. |
 
 ## Continue current work without an ID
@@ -89,10 +89,9 @@ uvx devspec doctor --target . --profile all
 
 1. Start one work item: `/devspec.story Add customer export API with authorization`.
 2. Run `/devspec.refine`. Every work item goes through it after intake: intake records only what the source supplied, lists the rest as open requirement gaps, and never reads the code. When the source was already complete, refinement records the affected areas and closes without questions.
-3. Run `/devspec.finalize`. It asks its own security, compliance, and delivery questions in the same run. If it finds an open or new requirement gap, it returns the work item to `/devspec.refine` without recording a blocker; run `/devspec.refine` again. After finalization reports `ready`, run the delivery route:
+3. Run `/devspec.tasks`. In one run it checks readiness, asks its own security, compliance, and delivery questions, and writes the readiness brief, the validation plan, and the ordered task list. If it finds an open or new requirement gap, it returns the work item to `/devspec.refine` without recording a blocker; run `/devspec.refine` again. When the plan is ready, run the delivery route:
 
 ```text
-/devspec.tasks
 /devspec.implement
 /devspec.review
 ```
@@ -103,7 +102,7 @@ uvx devspec doctor --target . --profile all
    - `rework-required`: run `/devspec.implement`. Review has already set the tasks its findings name back to `rework`; the rest stay complete.
    - `blocked`: run `/devspec.clarify`, then resume the saved command.
 
-**What to expect.** Finalization, tasks, implementation, and review are stamped with the same scope revision. Review checks the recorded changed-work baseline and the validation evidence, not just the code diff.
+**What to expect.** The brief, tasks, implementation, and review are stamped with the same scope revision. Each record keeps one `## Revision <n>` section per scope revision, with a `### Pass <k>` inside it for each run, newest first. To correct the plan before any task has started, run `/devspec.tasks` again: it adds a new pass and marks the earlier one superseded. Review checks the recorded changed-work baseline and the validation evidence, not just the code diff.
 
 ## 4. Work across an API and a web application repository
 
@@ -131,22 +130,51 @@ uvx devspec doctor --target . --profile all
 **Scenario.** The Orders page has an incorrect empty-state label and no contract, data, security, or cross-cutting behavior changes are involved.
 
 1. Run `/devspec.quickfix Fix Orders empty-state text` and select `UI` as the primary scope.
-2. Record the changed area and focused validation in the generated quickfix record.
+2. Record the changed area and focused validation in the generated quickfix record, `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`.
 
 **What to expect.** A quickfix completes directly only when the risk stays local. If investigation exposes authentication, a public API, a migration, unresolved risk, or unrelated work, it routes to `/devspec.story` without editing code.
+
+### Attach a mockup, document, or email
+
+**Scenario.** A story comes with a design mockup and an email thread from the product owner, and a later clarification arrives as a PDF.
+
+1. Give the file paths, or paste the text, with the command. For example:
+
+```text
+/devspec.story Add bulk order export. Mockup: D:\Design\export-dialog.png. Thread: C:\Users\me\Downloads\export-request.eml
+```
+
+2. Answer the one storage question. It lists each file with its stored name, destination, size, and any flag for personal data, credential-like text, or a file over 5 MB. It recommends storing the unflagged files and keeping only a summary of the flagged ones.
+3. Supply later files the same way with `/devspec.refine`, `/devspec.clarify`, `/devspec.changerequest`, or `/devspec.quickfix`. A file that only illustrates criteria already approved, such as a final mockup for AC-2, can also be supplied with `/devspec.tasks` or `/devspec.review`, which store it with those criteria in Used for. A file for the task being implemented goes with `/devspec.implement`; see [Use a mockup for the task being implemented](#use-a-mockup-for-the-task-being-implemented).
+
+**What to expect.** Files are copied, never moved, into `docs/` inside the work-item or quickfix folder, and each gets a row in `docs/index.md`. The folder appears only with the first attachment. Pasted text is saved as a redacted Markdown file; a pasted image is saved when the agent has its file, and otherwise you are asked once for a path. `tasks`, `implement`, and `review` read the index and open only the files they need. A quickfix routed to a story carries its attachments into the new work item. Stored files are committed with the record, so check them for secrets and personal data before confirming. `devspec/protocols/attachments.xml` owns these rules.
+
+### Use a mockup for the task being implemented
+
+**Scenario.** Implementation reaches the UI task, and you have a mockup for it.
+
+1. Attach it with the implement command. For example:
+
+```text
+/devspec.implement Use the attached mockup for the UI. Mockup: D:\Design\export-dialog.png
+```
+
+2. Before any code changes, answer one confirmation. It lists what will be built in the current task, each item traced to the approved criterion it meets, and any deviation: something the mockup shows that no criterion covers, or that contradicts one. Choose Confirm and continue, Confirm without storing the file, or Stop for a change request.
+
+**What to expect.** On confirm, the mockup is copied into `docs/` with the task ID in its index row, the task is built to the confirmed items in the same run, and each deviation is listed in the Attachments Applied table of `implement.md` as not built. An approved criterion always wins over the mockup. To get a deviation built, run `/devspec.changerequest`, which starts a new scope revision. Review checks the work against the confirmed items, not the whole mockup.
 
 ### Add a related requirement after implementation started
 
 **Scenario.** After export implementation begins, product asks for a new JSON format in the same feature.
 
 1. Run `/devspec.changerequest Add JSON export`.
-2. Follow the route back through `/devspec.refine`, `/devspec.finalize`, `/devspec.tasks`, implementation, and review.
+2. Follow the route back through `/devspec.refine`, `/devspec.tasks`, implementation, and review.
 
-**What to expect.** This is the post-finalization route: the command increments `scope_revision`, retains previous records as superseded history, and prevents implementation against stale tasks.
+**What to expect.** This is the post-planning route: the command increments `scope_revision`, retains previous records as superseded history, and prevents implementation against stale tasks.
 
 ### Resolve a material question without guessing
 
-**Scenario.** Finalization asked for the required data-retention period, and no one can confirm it yet, so the work item is blocked.
+**Scenario.** Planning asked for the required data-retention period, and no one can confirm it yet, so the work item is blocked.
 
 1. Run `/devspec.clarify` and answer the one recorded decision.
 

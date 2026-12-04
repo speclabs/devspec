@@ -25,6 +25,7 @@ Invocation: `/devspec.coding-standards`
   <outputs>
     <artifact path="devspec/foundation/coding-standards.md" />
     <artifact path="devspec/foundation/decisions.md" />
+    <artifact path="devspec/foundation/codebase-structure.md" />
   </outputs>
   <transitions>
     <transition outcome="foundation-updated" stage="foundation" run="active" next="devspec.rules" />

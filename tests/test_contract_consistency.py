@@ -7,6 +7,7 @@ validate the repository itself.
 
 from __future__ import annotations
 
+import html
 import re
 import sys
 import unittest
@@ -24,7 +25,7 @@ CONTRACTS = REPO / "devspec/contracts"
 UNINSTALLED = ("foundation/repository-state.md", "architecture/overview.md", "architecture/artifact-queue.md")
 # The stages lifecycle.md tables. A transition into one of these moves a work item; caller,
 # origin, foundation, triage and routed do not.
-WORK_ITEM_STAGES = {"intake", "refinement", "finalization", "tasks", "implementation", "review", "complete"}
+WORK_ITEM_STAGES = {"intake", "refinement", "tasks", "implementation", "review", "complete"}
 
 
 def contract_text(name: str) -> str:
@@ -146,17 +147,17 @@ class RouteGraphTests(unittest.TestCase):
                     if attrib["next"] == "none":
                         self.assertEqual("complete", attrib["run"])
 
-    def test_finalize_returns_open_requirement_gaps_to_refine(self) -> None:
-        # finalize once routed open gaps "through devspec.clarify to refinement", a route clarify
+    def test_planning_returns_open_requirement_gaps_to_refine(self) -> None:
+        # Planning once routed open gaps "through devspec.clarify to refinement", a route clarify
         # cannot take: it only resumes the command that recorded the blocker.
-        returns = [t for t in self.transitions("finalize") if t["next"] == "devspec.refine"]
+        returns = [t for t in self.transitions("tasks") if t["next"] == "devspec.refine"]
         self.assertEqual([("refinement", "active")], [(t["stage"], t["run"]) for t in returns])
         for command in COMMANDS:
             with self.subTest(command.name):
                 self.assertNotIn("through devspec.clarify to", contract_text(command.name))
 
-    def test_intake_and_change_requests_reach_finalize_only_through_refine(self) -> None:
-        # Neither story nor changerequest reads the code, so neither may judge a story ready to finalize.
+    def test_intake_and_change_requests_reach_planning_only_through_refine(self) -> None:
+        # Neither story nor changerequest reads the code, so neither may judge a story ready to plan.
         for name in ("story", "changerequest"):
             with self.subTest(name):
                 active = {t["next"] for t in self.transitions(name) if t["run"] == "active"}
@@ -164,13 +165,15 @@ class RouteGraphTests(unittest.TestCase):
         # An unclassified request is not yet part of the work item, so it must not move the item's stage.
         self.assertEqual({"active"}, {t["run"] for t in self.transitions("changerequest")})
 
-    def test_finalize_asks_its_own_topics_and_hands_requirement_gaps_to_refine(self) -> None:
-        # finalize owns security, compliance, and delivery questions, so it needs a full question
+    def test_planning_asks_its_own_topics_and_hands_requirement_gaps_to_refine(self) -> None:
+        # devspec.tasks owns security, compliance, and delivery questions, so it needs a full question
         # queue; requirement gaps it exposes go into story.md for refine, so it must write there.
-        ask = next(p for p in workflow("finalize").find("protocols") if p.attrib["ref"] == "ask")
+        ask = next(p for p in workflow("tasks").find("protocols") if p.attrib["ref"] == "ask")
         self.assertNotIn("queue", ask.attrib)
-        outputs = {a.attrib["path"] for a in workflow("finalize").find("outputs")}
-        self.assertIn("devspec/work-items/<id>/story.md", outputs)
+        outputs = {a.attrib["path"] for a in workflow("tasks").find("outputs")}
+        for name in ("story.md", "finalize.md", "tasks.md"):
+            self.assertIn(f"devspec/work-items/<id>/{name}", outputs)
+        self.assertFalse((REPO / "devspec/contracts/devspec.finalize.md").exists(), "finalize merged into tasks")
 
     def test_work_item_stages_match_the_lifecycle_table(self) -> None:
         text = (REPO / "devspec/lifecycle.md").read_text(encoding="utf-8")
@@ -203,20 +206,109 @@ class RouteGraphTests(unittest.TestCase):
                     )
 
     def test_a_contract_declares_every_artifact_its_rules_name(self) -> None:
-        # devspec.finalize promoted decisions into two foundation artifacts it never declared.
+        # Planning once promoted decisions into two foundation artifacts it never declared.
         # Templates and protocols are read, never written, so they are not outputs.
         for command in COMMANDS:
             element = workflow(command.name)
             outputs = {a.attrib["path"] for a in element.find("outputs")}
-            body = " ".join(
+            # tostring re-escapes the placeholders, which would hide every <id> path from the scan.
+            body = html.unescape(" ".join(
                 ElementTree.tostring(element.find(tag), encoding="unicode")
                 for tag in ("rules", "closure")
                 if element.find(tag) is not None
-            )
+            ))
             named = set(re.findall(r"devspec/[A-Za-z0-9_./<>-]+\.(?:md|xml)", body))
             named = {p for p in named if "_template" not in p and "/protocols/" not in p}
             with self.subTest(command.name):
                 self.assertEqual(set(), named - outputs, f"{command.name} writes an artifact it does not declare")
+
+    # Commands that take requirement input store attachments; implement stores only a file that
+    # fits the task in progress; tasks and review store only a file that adds no scope.
+    ATTACHMENT_WRITERS = {"story", "refine", "clarify", "changerequest", "quickfix"}
+    ATTACHMENT_TASK_FIT = {"implement"}
+    ATTACHMENT_SUPPORT = {"tasks", "review"}
+
+    def test_attachments_are_stored_by_requirement_stages_and_read_by_build_stages(self) -> None:
+        for command in COMMANDS:
+            element = workflow(command.name)
+            refs = [r for r in element.find("protocols") if r.attrib.get("ref") == "attachments"]
+            index_outputs = [a.attrib["path"] for a in element.find("outputs") if a.attrib["path"].endswith("/docs/index.md")]
+            rules = ElementTree.tostring(element.find("rules"), encoding="unicode")
+            with self.subTest(command.name):
+                if command.name in self.ATTACHMENT_WRITERS:
+                    self.assertEqual([None], [r.attrib.get("mode") for r in refs])
+                    self.assertTrue(index_outputs, "a command that stores attachments declares docs/index.md")
+                elif command.name in self.ATTACHMENT_TASK_FIT:
+                    self.assertEqual(["task"], [r.attrib.get("mode") for r in refs])
+                    self.assertTrue(index_outputs, "a command that stores attachments declares docs/index.md")
+                    self.assertIn("task-fit rule", rules)
+                    self.assertIn("Attachments Applied", rules)
+                elif command.name in self.ATTACHMENT_SUPPORT:
+                    self.assertEqual(["support"], [r.attrib.get("mode") for r in refs])
+                    self.assertTrue(index_outputs, "a support-mode command stores a file that adds no scope")
+                    self.assertIn("attachments under the attachments protocol", rules, "its Read only rule must admit them")
+                else:
+                    self.assertEqual([], refs)
+
+    def test_quickfix_record_path_is_stated_the_same_everywhere(self) -> None:
+        # The record moved from QF-<number>-<slug>.md into a folder; a surface left behind sends
+        # the agent to a path no other surface writes.
+        surfaces = {
+            name: (REPO / f"devspec/protocols/{name}.xml").read_text(encoding="utf-8") for name in ("run", "ask", "work")
+        } | {name: contract_text(name) for name in ("quickfix", "clarify")}
+        for name, text in surfaces.items():
+            with self.subTest(name):
+                self.assertIn("QF-&lt;number&gt;-&lt;slug&gt;/quickfix.md" if name != "work" else "initialize its quickfix.md", text)
+                if name != "work":
+                    self.assertNotIn("&lt;slug&gt;.md", text)
+
+    def test_a_command_that_asks_before_its_record_exists_declares_the_exemption(self) -> None:
+        # ask.xml allows a question to run before its decision record exists only for a command
+        # that says so in its own rules.
+        self.assertIn("must declare the exemption in its own rules", (REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8"))
+        for name in ("story", "quickfix"):
+            with self.subTest(name):
+                self.assertIn("this command's only exemption from the ask and run protocol checkpoint locations", contract_text(name))
+
+    def test_audited_routes_stay_resolvable(self) -> None:
+        # Each of these was an instruction an agent could not follow: a blocker with no record to
+        # hold it, a routed quickfix nobody closed, a status the next stage refused, a second
+        # resume pointer, and a single-blocker command required to ask a question.
+        story = self.transitions("story")
+        self.assertEqual({"active"}, {t["run"] for t in story}, "intake has no record to block in")
+        self.assertIn("devspec/quickfixes/QF-<number>-<slug>/quickfix.md", {a.attrib["path"] for a in workflow("story").find("outputs")})
+        self.assertIn("close the quickfix record", contract_text("story"))
+
+        diagram = self.transitions("diagram")
+        self.assertNotIn(("caller", "blocked"), {(t["stage"], t["run"]) for t in diagram}, "a diagram never blocks its caller")
+        self.assertFalse(any("work-items" in a.attrib["path"] for a in workflow("diagram").find("outputs")))
+
+        # A corrected plan is a new pass, so the brief keeps a status implement accepts.
+        template = (REPO / "devspec/work-items/_template/finalize.md").read_text(encoding="utf-8")
+        self.assertNotIn("revised", template.split("\n#### ")[0].split("Status:")[1].split("\n")[0])
+        self.assertIn("Add a new pass to the current revision", contract_text("tasks"))
+        lifecycle = (REPO / "devspec/lifecycle.md").read_text(encoding="utf-8")
+        self.assertIn("`devspec.tasks` to correct the current-revision plan before any task has started", lifecycle)
+
+        self.assertIn("not complete", workflow("changerequest").findtext("entry"))
+        security = (REPO / "devspec/protocols/security.xml").read_text(encoding="utf-8")
+        self.assertIn('queue="single-blocker"', security)
+        self.assertIn("The reviewer is devspec.review", security)
+
+    def test_an_attachment_supplied_during_implementation_serves_the_current_task(self) -> None:
+        # A mockup handed to implement was read but never kept, and implement's single-blocker
+        # queue left it no way to confirm what the mockup changed.
+        protocol = ElementTree.fromstring((REPO / "devspec/protocols/attachments.xml").read_text(encoding="utf-8"))
+        task_fit = protocol.findtext("task-fit")
+        for phrase in ("before any code is edited", "Confirm and continue", "Stop for a change request",
+                       "deviation is never built in the current task", "devspec.changerequest"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, task_fit)
+        self.assertIn('mode="task"', protocol.findtext("scope"))
+        ask_scope = ElementTree.fromstring((REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8")).findtext("scope")
+        self.assertIn("task-fit confirmation, are outside that limit", ask_scope)
+        self.assertIn("Attachments Applied", (REPO / "devspec/work-items/_template/implement.md").read_text(encoding="utf-8"))
+        self.assertIn("Attachments Applied", contract_text("review"))
 
     def test_registry_restates_the_contracts_exactly(self) -> None:
         text = (REPO / "devspec/command-registry.md").read_text(encoding="utf-8")
@@ -266,6 +358,10 @@ class ArtifactShapeTests(unittest.TestCase):
         roots = sorted((REPO / "devspec").rglob("*.md")) + sorted((REPO / "docs").rglob("*.md"))
         roots += [REPO / "README.md", REPO / "AGENTS.md"]
         for path in roots:
+            relative = path.relative_to(REPO).parts
+            if relative[0] == "devspec" and "docs" in relative[:-1] and path.name != "index.md":
+                # A stored attachment is the developer's file, not a framework-shaped artifact.
+                continue
             lines = path.read_text(encoding="utf-8").split("\n")
             for index, line in enumerate(lines[:-1]):
                 nxt = lines[index + 1].strip()
@@ -284,12 +380,13 @@ class ArtifactShapeTests(unittest.TestCase):
         "devspec/foundation/_template/project-context.md": ("Evidence label",),
         "devspec/foundation/_template/codebase-structure.md": ("Integration points", "Validation location"),
         "devspec/architecture/_template/artifact-queue.md": ("Duplicate check",),
-        "devspec/work-items/_template/story.md": ("Raised by", "Affected Areas"),
+        "devspec/work-items/_template/story.md": ("Raised by", "Affected Areas", "| Attachments |"),
+        "devspec/attachments/_template/index.md": ("| File | Kind | Added | By | Summary | Used for |",),
         "devspec/work-items/_template/finalize.md": ("CP-###", "Scope revision:"),
         "devspec/work-items/_template/tasks.md": ("Done condition", "Scope revision:"),
-        "devspec/work-items/_template/implement.md": ("Changed-work baseline:",),
+        "devspec/work-items/_template/implement.md": ("Changed-work baseline:", "## Attachments Applied", "| Task | Attachment | Built items and criteria | Deviations not built | Decision ID |"),
         "devspec/work-items/_template/review.md": ("Location", "implemented-as-decided", "Changed-work baseline:"),
-        "devspec/quickfixes/_template.md": ("last:", "resume:", "next:"),
+        "devspec/quickfixes/_template.md": ("last:", "resume:", "next:", "- Attachments:"),
     }
 
     def test_templates_carry_the_fields_contracts_require(self) -> None:
@@ -309,14 +406,165 @@ class ArtifactShapeTests(unittest.TestCase):
                 path = artifact.attrib["path"]
                 with self.subTest(command=command.name, path=path):
                     name = path.rsplit("/", 1)[-1]
-                    if path.startswith("devspec/work-items/"):
+                    if "/docs/" in path:
+                        # docs/ is created on the first attachment, so its index template lives
+                        # outside the record templates that are copied when a record is opened.
+                        self.assertIn(name, ("index.md", "<attachment>"))
+                        self.assertTrue((REPO / "devspec/attachments/_template/index.md").is_file())
+                    elif path.startswith("devspec/work-items/"):
                         self.assertIn(name, work_item_templates)
                     elif path.startswith("devspec/foundation/"):
                         self.assertIn(f"`{name}`", template_map)
+                    elif path.startswith("devspec/architecture/diagrams/"):
+                        # A diagram file starts from a family template, not a same-named file.
+                        self.assertRegex(name, r"^dia-###-<name>\.(svg|html|md)$")
+                        self.assertTrue((REPO / "devspec/architecture/_template/diagram.md").is_file())
+                        self.assertTrue((REPO / "devspec/architecture/_template/diagram.html").is_file())
                     elif path.startswith("devspec/quickfixes/"):
+                        self.assertEqual("quickfix.md", name)
                         self.assertTrue((REPO / "devspec/quickfixes/_template.md").is_file())
                     else:
                         self.assertTrue((REPO / path).is_file(), f"no home for {path}")
+
+    def test_work_item_files_are_created_by_their_owning_command(self) -> None:
+        # The work protocol initializes only the intake records; every later file is created
+        # lazily, so each one needs a command that declares it as an output.
+        intake = {"story.md", "meta.md", "decisions.md"}
+        initialize = ElementTree.fromstring(
+            (REPO / "devspec/protocols/work.xml").read_text(encoding="utf-8")
+        ).findtext("initialize")
+        self.assertIn("initialize story.md, meta.md, and decisions.md", initialize)
+        story_files = {
+            artifact.attrib["path"].rsplit("/", 1)[-1]
+            for artifact in workflow("story").find("outputs")
+            if artifact.attrib["path"].startswith("devspec/work-items/") and "/docs/" not in artifact.attrib["path"]
+        }
+        self.assertEqual(intake, story_files)
+        declared = {
+            artifact.attrib["path"].rsplit("/", 1)[-1]
+            for command in COMMANDS
+            for artifact in workflow(command.name).find("outputs")
+            if artifact.attrib["path"].startswith("devspec/work-items/") and "/docs/" not in artifact.attrib["path"]
+        }
+        for template in (REPO / "devspec/work-items/_template").glob("*.md"):
+            with self.subTest(template=template.name):
+                self.assertIn(template.name, declared, "no command creates this work-item file")
+
+    def test_medium_audit_findings_stay_resolved(self) -> None:
+        # Each assertion pins one fix from the prompt audit (F7, F11-F25).
+        protocol = lambda name: ElementTree.fromstring((REPO / f"devspec/protocols/{name}.xml").read_text(encoding="utf-8"))
+        template = lambda name: (REPO / f"devspec/work-items/_template/{name}.md").read_text(encoding="utf-8")
+
+        # F7: a retrieved type the mapping lacks is asked, never inferred.
+        self.assertIn("only for manual intake", contract_text("story"))
+        self.assertIn("mapped, confirmed, inferred", template("story"))
+        # F11: lifecycle sets no limit the planning contract does not state.
+        self.assertNotIn("re-run once", (REPO / "devspec/lifecycle.md").read_text(encoding="utf-8"))
+        # F12, F13: a correction's gap goes to changerequest; refine queues every open gap.
+        self.assertIn("including a requirement gap the correction exposes", contract_text("tasks"))
+        self.assertIn("every open entry in the Open Requirement Gaps table whoever raised it", contract_text("refine"))
+        # F15, F17: every repo-access command may record its access row and declares the file.
+        self.assertIn("Repositories table", protocol("repo-access").findtext("record"))
+        for command in COMMANDS:
+            element = workflow(command.name)
+            if any(r.attrib.get("ref") == "repo-access" for r in element.find("protocols")):
+                with self.subTest(command=command.name):
+                    self.assertIn("devspec/foundation/codebase-structure.md", {a.attrib["path"] for a in element.find("outputs")})
+        for name in ("rules", "projectcontext"):
+            self.assertTrue(any(r.attrib.get("ref") == "repo-access" for r in workflow(name).find("protocols")), name)
+        self.assertIn("a command that does not load it reads, edits, and validates no source", protocol("run").findtext("preflight"))
+        # F16: clarify records; the resumed command applies.
+        self.assertIn("leaves the artifact update to the originating command", protocol("ask").findtext("resolution"))
+        # F18: read mode names the keeping command.
+        self.assertIn("devspec.changerequest when it adds a requirement after planning", protocol("attachments").findtext("scope"))
+        # F19, F20: templates carry what the protocols and rules write.
+        self.assertIn("changed paths:", template("implement"))
+        for section in ("## Scope Boundaries", "## Constraints, Dependencies, and Compatibility"):
+            self.assertIn(section, template("story"))
+        # F21: no entry rejects what its rules route.
+        self.assertNotIn("reject any request this command must route", contract_text("quickfix"))
+        self.assertNotIn("independent bundled requests", workflow("story").findtext("entry").split("Ask the selection question")[0])
+        # F22: recovery needs no branch field.
+        self.assertIn("in the current checkout", protocol("current-work-item").findtext("selection"))
+        # F23: one revision section per scope revision.
+        self.assertIn("one `## Revision <n>` section per scope revision", protocol("revision").findtext("layout"))
+        self.assertIn("one `### Pass <k>` per run of the owning stage", protocol("revision").findtext("layout"))
+        for name in ("finalize", "tasks", "implement", "review"):
+            self.assertIn("## Revision <n>\n\n### Pass <k>", template(name).replace("\r\n", "\n"), name)
+        # F24: diagram records use the shared evidence labels.
+        self.assertIn("confirmed, observed, inferred, blocked", (REPO / "devspec/architecture/_template/diagram.md").read_text(encoding="utf-8"))
+        # F25: placeholder stages are declared as such.
+        self.assertIn("never written as a stage", protocol("state").findtext("stages"))
+
+    def test_final_review_findings_stay_resolved(self) -> None:
+        # Each assertion pins one fix from the final end-to-end review.
+        protocol = lambda name: ElementTree.fromstring((REPO / f"devspec/protocols/{name}.xml").read_text(encoding="utf-8"))
+        template = lambda name: (REPO / f"devspec/work-items/_template/{name}.md").read_text(encoding="utf-8")
+        refs = lambda name: {r.attrib["ref"]: r.attrib for r in workflow(name).find("protocols")}
+
+        # 1: a blocked plan correction stays at implementation and resumes devspec.tasks.
+        correction = [t.attrib for t in workflow("tasks").find("transitions") if t.attrib["outcome"] == "correction-blocker"]
+        self.assertEqual([{"outcome": "correction-blocker", "stage": "implementation", "run": "blocked", "next": "devspec.clarify"}], correction)
+        self.assertIn("devspec.tasks saved as its resume reference", contract_text("tasks"))
+        # 2, 13: a task is never blocked or superseded; implement resumes an in-progress task.
+        statuses = protocol("state").findtext("task-statuses")
+        self.assertIn("A task is pending, in-progress, rework, or complete.", statuses)
+        self.assertNotIn("blocked", workflow("implement").findtext("entry"))
+        self.assertIn("in-progress", workflow("implement").findtext("entry"))
+        # 3: clarify finds a blocked quickfix or foundation record itself.
+        self.assertIn("/devspec.clarify QF-7", contract_text("clarify"))
+        self.assertIn("list every blocked record", contract_text("clarify"))
+        # 4: an unclassified change request does not block the story.
+        self.assertIn("`pending classification`", contract_text("changerequest"))
+        self.assertEqual(["refinement"], [t.attrib["stage"] for t in workflow("changerequest").find("transitions")])
+        # 5: commands that edit or read source read the access records they must honor.
+        for name in ("implement", "review", "diagram"):
+            self.assertIn("the repository access records in codebase structure", contract_text(name), name)
+        # 6: readiness needs the developer confirmation; acceptance needs the reviewer's.
+        gate = protocol("security").findtext("gate")
+        self.assertIn("lacks its recorded developer confirmation", gate)
+        self.assertIn("lacks the reviewer confirmation", gate)
+        # 7, 12: a resumed run keeps its pass; superseding never creates a record.
+        layout = protocol("revision").findtext("layout")
+        self.assertIn("after devspec.clarify resolves its blocker, keeps writing its current pass", layout)
+        self.assertIn("never creating a record only to mark it", protocol("revision").findtext("supersede"))
+        # 8: preflight answers have a home before any folder exists.
+        self.assertIn("as one line in its own decision record", protocol("run").findtext("preflight"))
+        self.assertIn("need no such exemption", protocol("ask").findtext("checkpoint"))
+        # 9: diagram checkpoints on its queue row and loads no work-item revision protocol.
+        self.assertNotIn("revision", refs("diagram"))
+        self.assertIn("artifact-queue.md row is its state record", contract_text("diagram"))
+        # 10: a quickfix stays at triage and resumes from `last`.
+        self.assertIn("keeps `stage: triage` through its single run", protocol("state").findtext("stages"))
+        self.assertIn("Never re-triage code already implemented", contract_text("quickfix"))
+        # 11: projectcontext can be resumed after clarify.
+        self.assertIn("resumed by devspec.clarify", workflow("projectcontext").findtext("entry"))
+        # 14, 15, 16: templates hold what the rules write.
+        self.assertIn("| Finding | Task | Location |", template("review"))
+        self.assertIn("| Routed from quickfix |", template("story"))
+        self.assertIn("| Resolution or skip reason |", template("story"))
+        # 17: clarify accepts no scope change at any stage.
+        self.assertIn("Accept no scope change", contract_text("clarify"))
+        # 18: tasks and review keep a file that adds no scope.
+        for name in ("tasks", "review"):
+            self.assertEqual("support", refs(name)["attachments"].get("mode"), name)
+        self.assertIn('`mode="support"`', protocol("attachments").findtext("scope"))
+        self.assertNotIn('`mode="read"`', ElementTree.tostring(protocol("attachments"), encoding="unicode"))
+        # 19: examples use a named access requirement.
+        examples = (REPO / "docs/command-examples.md").read_text(encoding="utf-8")
+        self.assertNotIn("read/edit/validate", examples)
+        self.assertNotIn("Intake asks nothing else", examples)
+
+    def test_record_templates_start_at_a_registered_next_action(self) -> None:
+        # A record is dispatched by its saved next action, so a template must start at a
+        # command (the one that is creating the record), never at a free-form step.
+        registered = {f"devspec.{command.name}" for command in COMMANDS} | {"none"}
+        for template in ("devspec/work-items/_template/meta.md", "devspec/quickfixes/_template.md"):
+            with self.subTest(template=template):
+                text = (REPO / template).read_text(encoding="utf-8")
+                match = re.search(r"^next: (\S+)\s*$", text, re.MULTILINE)
+                self.assertIsNotNone(match, "template has no next field")
+                self.assertIn(match.group(1), registered)
 
 
 if __name__ == "__main__":

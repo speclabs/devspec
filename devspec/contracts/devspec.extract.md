@@ -49,6 +49,7 @@ Invocation: `/devspec.extract`
     <artifact path="devspec/foundation/discovery-exclusions.md" />
     <artifact path="devspec/architecture/artifact-queue.md" />
     <artifact path="devspec/architecture/overview.md" />
+    <artifact path="devspec/architecture/diagrams/dia-###-&lt;name&gt;.svg" />
     <artifact path="devspec/foundation/decisions.md" />
   </outputs>
   <transitions>
