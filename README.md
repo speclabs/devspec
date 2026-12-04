@@ -56,7 +56,9 @@ Follow the scenario-based [how-to guide](docs/how-to.md) to choose the right com
 
 Two rules apply throughout. Confirm single-repository or multi-repository scope before every `devspec.*` command, unless current canonical evidence already records it. After starting a story, run the work-item commands or `continue` without repeating its ID: private per-worktree context resumes only the recorded next action.
 
-## Contributing and releases
+## Versions, contributing, and releases
+
+[Versioning and compatibility](docs/versioning.md) defines what a version number promises, and the [changelog](CHANGELOG.md) records every release.
 
 Run the test suite with `uv run python -m unittest discover -s tests`. Release pipelines, one-time publishing setup, and the release checklist are in [packaging/README.md](packaging/README.md).
 

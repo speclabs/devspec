@@ -7,12 +7,12 @@ name = "devspec"
 dynamic = ["version"]
 description = "Compact, resumable spec-driven workflow templates for AI coding agents"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "Apache-2.0"
 authors = [{name = "devspec contributors"}]
 keywords = ["ai", "agents", "developer-tools", "workflow", "spec-driven-development"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",

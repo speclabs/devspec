@@ -102,7 +102,7 @@ devspec sync --target D:\Code\orders --profile all
 devspec doctor --target D:\Code\orders --profile all
 ```
 
-`sync` adds missing files and replaces packaged files that have not been locally edited. It never overwrites a locally modified framework-owned file unless `--force` is supplied, never overwrites project-owned artifacts, and never deletes retained obsolete wrappers. It also updates work-item `meta.md` stage, next, and resume values that a renamed or merged command left behind and drops retired `meta.md` keys, wraps each work-item record written before 0.4.0 in `## Revision <n>` and `### Pass 1`, and moves each flat `devspec/quickfixes/QF-<number>-<slug>.md` record into its own folder as `quickfix.md`; `doctor` reports any record or quickfix that still needs it. When `sync` reports a conflict it writes nothing at all, so review every listed file before using `--force`, which replaces all of them.
+`sync` adds missing files and replaces packaged files that have not been locally edited. It never overwrites a locally modified framework-owned file unless `--force` is supplied, never overwrites project-owned artifacts, and never deletes retained obsolete wrappers. It also updates work-item `meta.md` stage, next, and resume values that a renamed or merged command left behind and drops retired `meta.md` keys, wraps each work-item record written before 1.0.0 in `## Revision <n>` and `### Pass 1`, and moves each flat `devspec/quickfixes/QF-<number>-<slug>.md` record into its own folder as `quickfix.md`; `doctor` reports any record or quickfix that still needs it. When `sync` reports a conflict it writes nothing at all, so review every listed file before using `--force`, which replaces all of them.
 
 ## 6. Change or add a profile
 
@@ -123,13 +123,13 @@ For a new repository, start with `devspec.projectcontext`. For an existing repos
 
 ## Upgrade from devspec 0.3.x
 
-devspec 0.4.0 merges `devspec.finalize` into `devspec.tasks` and adds attachments.
+devspec 1.0.0 merges `devspec.finalize` into `devspec.tasks` and adds attachments.
 
 The work-item route is now `devspec.story → devspec.refine → devspec.tasks → devspec.implement → devspec.review`. `devspec.tasks` writes the readiness brief (still `finalize.md`), the validation plan, and the ordered task list (`tasks.md`) in one run, and corrects that plan before any task has started. The `finalization` stage and the `finalized_revision` key are gone; `planned_revision` is the one planning stamp. Each `finalize.md`, `tasks.md`, `implement.md`, and `review.md` now holds one `## Revision <n>` section per scope revision with a `### Pass <k>` inside it for each run, newest first.
 
 Each work item and quickfix can hold a `docs/` folder for the mockups, documents, and emails a developer supplies, governed by the new `devspec/protocols/attachments.xml`. To give a quickfix somewhere to keep them, its record moved from the flat file `devspec/quickfixes/QF-<number>-<slug>.md` to `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`. Work items need no migration.
 
-1. Upgrade the CLI with its package manager, and confirm `devspec --version` reports 0.4.0 or later.
+1. Upgrade the CLI with its package manager, and confirm `devspec --version` reports 1.0.0 or later.
 2. From a clean Git working tree in the target repository, preview the upgrade:
 
    ```powershell
@@ -155,7 +155,7 @@ Attachments are committed with their record. For large binary files consider Git
 
 ## Upgrade from devspec 0.2.x
 
-devspec 0.3.0 replaced the 0.2.x framework. Commands are now contracts in `devspec/contracts/` that load shared `devspec/protocols/`, every wrapper was regenerated, the CLI reports its version with `devspec --version` (the 0.2.x `devspec version` still works as an alias), and the `core` profile no longer exists. A 0.2.x installation upgrades in place:
+devspec 0.3.0 replaced the 0.2.x framework. Commands are now contracts in `devspec/contracts/` that load shared `devspec/protocols/`, every wrapper was regenerated, the CLI reports its version with `devspec --version` (the 0.2.x `devspec version` still works as an alias), and the `core` profile no longer exists. A 0.2.x installation upgrades in place, and one `sync` from 0.2.x to 1.0.0 also applies every 0.3.x change:
 
 1. Upgrade the CLI with its package manager, and confirm `devspec --version` reports 0.3.0 or later.
 2. From a clean Git working tree in the target repository, preview the upgrade:
