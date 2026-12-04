@@ -151,7 +151,7 @@ def doctor(root: Path, profile: str) -> list[str]:
         "current-work-item": {
             "location": ("git rev-parse --git-path devspec/current-work-item.json", "Never create or commit"),
             "record": ("work-item ID", "current branch", "selection source", "timestamp", "never committed or pushed"),
-            "selection": ("validated explicit ID", "exactly one non-terminal work item on the current branch"),
+            "selection": ("validated explicit ID", "exactly one non-terminal work item in the current checkout"),
             "validation": ("branch changed", "stage and next action"),
             "continuation": ("saved meta.md next action", "devspec.clarify", "terminal item is not resumed"),
             "clear": ("accepted review",),

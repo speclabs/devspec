@@ -11,6 +11,7 @@ Invocation: `/devspec.rules`
     <protocol ref="run" />
     <protocol ref="state" />
     <protocol ref="work" />
+    <protocol ref="repo-access" />
     <protocol ref="security" />
   </protocols>
   <scope>Use for new-repository foundation authoring or an explicitly requested targeted update. Use devspec.extract, not this command, to establish an existing-system baseline.</scope>
@@ -23,6 +24,7 @@ Invocation: `/devspec.rules`
   <outputs>
     <artifact path="devspec/foundation/rules.md" />
     <artifact path="devspec/foundation/decisions.md" />
+    <artifact path="devspec/foundation/codebase-structure.md" />
   </outputs>
   <transitions>
     <transition outcome="foundation-ready" stage="foundation" run="active" next="devspec.story" />

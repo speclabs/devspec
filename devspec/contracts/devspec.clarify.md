@@ -15,7 +15,7 @@ Invocation: `/devspec.clarify [work-item-id]`
     <protocol ref="work" />
     <protocol ref="attachments" />
   </protocols>
-  <scope>Use only to resolve one recorded material blocker and resume the command that recorded it. This command never advances a stage, changes scope, or answers a question its originating command has not recorded, apart from the attachments protocol's storage confirmation.</scope>
+  <scope>Use only to resolve one recorded material blocker and resume the command that recorded it. This command never advances a stage, changes scope, or answers a question its originating command has not recorded, apart from the attachments protocol's storage confirmation. It records the answer; the resumed command applies it to the affected artifact.</scope>
   <input>An optional work-item ID, or one foundation or quickfix record, with one active material blocker question.</input>
   <rules>
     <rule>Resolve the one question the originating command recorded as its active material blocker, never another queued question and never a question the originating command did not record, and append its answer to the originating command's decision record as the ask protocol maps it for a work item, foundation, or quickfix. When the originating command keeps a wider queue, leave the remaining questions to that command's own re-discovery on resume. For a work item, append the origin command, question, resolution, evidence, and exact resume command to clarify.md. A file supplied with the answer is stored under the attachments protocol in the blocked record's folder, and that confirmation is recorded in the same decision record.</rule>

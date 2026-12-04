@@ -282,7 +282,7 @@ class RouteGraphTests(unittest.TestCase):
         self.assertFalse(any("work-items" in a.attrib["path"] for a in workflow("diagram").find("outputs")))
 
         template = (REPO / "devspec/work-items/_template/finalize.md").read_text(encoding="utf-8")
-        self.assertNotIn("revised", template.split("\n## ")[0].split("Status:")[1].split("\n")[0])
+        self.assertNotIn("revised", template.split("\n### ")[0].split("Status:")[1].split("\n")[0])
         self.assertIn("Revised:", template)
         self.assertIn("keep its Status ready", contract_text("finalize"))
 
@@ -411,6 +411,11 @@ class ArtifactShapeTests(unittest.TestCase):
                         self.assertIn(name, work_item_templates)
                     elif path.startswith("devspec/foundation/"):
                         self.assertIn(f"`{name}`", template_map)
+                    elif path.startswith("devspec/architecture/diagrams/"):
+                        # A diagram file starts from a family template, not a same-named file.
+                        self.assertRegex(name, r"^dia-###-<name>\.(svg|html|md)$")
+                        self.assertTrue((REPO / "devspec/architecture/_template/diagram.md").is_file())
+                        self.assertTrue((REPO / "devspec/architecture/_template/diagram.html").is_file())
                     elif path.startswith("devspec/quickfixes/"):
                         self.assertEqual("quickfix.md", name)
                         self.assertTrue((REPO / "devspec/quickfixes/_template.md").is_file())
@@ -440,6 +445,51 @@ class ArtifactShapeTests(unittest.TestCase):
         for template in (REPO / "devspec/work-items/_template").glob("*.md"):
             with self.subTest(template=template.name):
                 self.assertIn(template.name, declared, "no command creates this work-item file")
+
+    def test_medium_audit_findings_stay_resolved(self) -> None:
+        # Each assertion pins one fix from the prompt audit (F7, F11-F25).
+        protocol = lambda name: ElementTree.fromstring((REPO / f"devspec/protocols/{name}.xml").read_text(encoding="utf-8"))
+        template = lambda name: (REPO / f"devspec/work-items/_template/{name}.md").read_text(encoding="utf-8")
+
+        # F7: a retrieved type the mapping lacks is asked, never inferred.
+        self.assertIn("only for manual intake", contract_text("story"))
+        self.assertIn("mapped, confirmed, inferred", template("story"))
+        # F11: lifecycle sets no limit finalize does not state.
+        self.assertNotIn("re-run once", (REPO / "devspec/lifecycle.md").read_text(encoding="utf-8"))
+        # F12, F13: a correction's gap goes to changerequest; refine queues every open gap.
+        self.assertIn("including a requirement gap the correction exposes", contract_text("finalize"))
+        self.assertIn("every open entry in the Open Requirement Gaps table whoever raised it", contract_text("refine"))
+        # F15, F17: every repo-access command may record its access row and declares the file.
+        self.assertIn("Repositories table", protocol("repo-access").findtext("record"))
+        for command in COMMANDS:
+            element = workflow(command.name)
+            if any(r.attrib.get("ref") == "repo-access" for r in element.find("protocols")):
+                with self.subTest(command=command.name):
+                    self.assertIn("devspec/foundation/codebase-structure.md", {a.attrib["path"] for a in element.find("outputs")})
+        for name in ("rules", "projectcontext"):
+            self.assertTrue(any(r.attrib.get("ref") == "repo-access" for r in workflow(name).find("protocols")), name)
+        self.assertIn("a command that does not load it reads, edits, and validates no source", protocol("run").findtext("preflight"))
+        # F16: clarify records; the resumed command applies.
+        self.assertIn("leaves the artifact update to the originating command", protocol("ask").findtext("resolution"))
+        # F18: read mode names the keeping command.
+        self.assertIn("devspec.changerequest when it adds a requirement after finalization", protocol("attachments").findtext("scope"))
+        # F19, F20: templates carry what the protocols and rules write.
+        self.assertIn("changed paths:", template("implement"))
+        for section in ("## Scope Boundaries", "## Constraints, Dependencies, and Compatibility"):
+            self.assertIn(section, template("story"))
+        # F21: no entry rejects what its rules route.
+        self.assertNotIn("reject any request this command must route", contract_text("quickfix"))
+        self.assertNotIn("independent bundled requests", workflow("story").findtext("entry").split("Ask the selection question")[0])
+        # F22: recovery needs no branch field.
+        self.assertIn("in the current checkout", protocol("current-work-item").findtext("selection"))
+        # F23: one revision section per scope revision.
+        self.assertIn("one `## Revision <n>` section per scope revision", protocol("revision").findtext("layout"))
+        for name in ("finalize", "tasks", "implement", "review"):
+            self.assertIn("## Revision <n>", template(name), name)
+        # F24: diagram records use the shared evidence labels.
+        self.assertIn("confirmed, observed, inferred, blocked", (REPO / "devspec/architecture/_template/diagram.md").read_text(encoding="utf-8"))
+        # F25: placeholder stages are declared as such.
+        self.assertIn("never written as a stage", protocol("state").findtext("stages"))
 
     def test_record_templates_start_at_a_registered_next_action(self) -> None:
         # A record is dispatched by its saved next action, so a template must start at a

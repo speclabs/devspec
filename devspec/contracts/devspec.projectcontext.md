@@ -11,6 +11,7 @@ Invocation: `/devspec.projectcontext`
     <protocol ref="run" />
     <protocol ref="state" />
     <protocol ref="work" />
+    <protocol ref="repo-access" />
   </protocols>
   <scope>Use for new-repository foundation authoring or an explicitly requested targeted update. Use devspec.extract, not this command, to establish an existing-system baseline.</scope>
   <input>Product context, a confirmed source, or an explicit durable-principle promotion or retirement.</input>
@@ -22,6 +23,7 @@ Invocation: `/devspec.projectcontext`
     <artifact path="devspec/foundation/project-context.md" />
     <artifact path="devspec/constitution.md" />
     <artifact path="devspec/foundation/decisions.md" />
+    <artifact path="devspec/foundation/codebase-structure.md" />
   </outputs>
   <transitions>
     <transition outcome="foundation-updated" stage="foundation" run="active" next="devspec.techstack" />

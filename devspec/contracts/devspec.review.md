@@ -20,7 +20,7 @@ Invocation: `/devspec.review [work-item-id]`
   <scope>Use to judge completed implementation against the current scope revision's approved scope and recorded evidence. This command records findings; devspec.implement applies them.</scope>
   <input>An optional work-item ID with finalization, tasks, implementation record, and changed work.</input>
   <rules>
-    <rule>Read only the changed-work baseline's changed paths and their direct callers, the current-revision finalization, tasks, and implementation records, the canonical rules those records cite, and the work item's attachments under the attachments protocol. Do not re-review unchanged code or unrelated work items.</rule>
+    <rule>Read only the changed-work baseline's changed paths and their direct callers, the current-revision finalization, tasks, and implementation records, the work item's decisions, the canonical rules and the foundation and architecture entries those records cite, the repository access records in codebase structure, and the work item's attachments under the attachments protocol. Do not re-review unchanged code or unrelated work items.</rule>
     <rule>Compare changed work to approved scope, task source coverage, finalization foundation and architecture traces, validation evidence, and every applicable accepted material decision or canonical rule.</rule>
     <rule>Check work built from an attachment against the confirmed items in implement.md's Attachments Applied table, not against the whole attachment. A listed deviation that was built anyway is a scope finding; an unbuilt deviation is not.</rule>
     <rule>Verify the work against every protocol this work item loaded, and report a violation as a finding: evidence labels and changed-work baseline from state, revision currency from revision, scope and change discipline from work, access boundaries from repo-access, and the security gate from security.</rule>
@@ -38,6 +38,7 @@ Invocation: `/devspec.review [work-item-id]`
     <artifact path="devspec/work-items/&lt;id&gt;/tasks.md" />
     <artifact path="devspec/work-items/&lt;id&gt;/meta.md" />
     <artifact path="devspec/work-items/&lt;id&gt;/decisions.md" />
+    <artifact path="devspec/foundation/codebase-structure.md" />
   </outputs>
   <transitions>
     <transition outcome="accepted" stage="complete" run="complete" next="none" />

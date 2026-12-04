@@ -20,7 +20,7 @@ Invocation: `/devspec.implement [work-item-id]`
   <scope>Use to execute the ordered pending tasks of the current scope revision. This command does not re-plan, widen scope, or review its own output.</scope>
   <input>An optional work-item ID with ready finalization and pending or reopened rework task records.</input>
   <rules>
-    <rule>Read only the tasks being implemented, the finalization traces they cite, the code area and direct dependencies each task names, and the work item's attachments under the attachments protocol. Do not scan unrelated work items, unrelated code areas, or historical decision records.</rule>
+    <rule>Read only the tasks being implemented, the current finalization brief and validation plan, the finalization traces they cite with the coding standards and examples those traces name, the decisions the tasks cite, the code area and direct dependencies each task names, and the work item's attachments under the attachments protocol. Do not scan unrelated work items, unrelated code areas, or decision records the tasks do not cite.</rule>
     <rule>Confirm every task is in finalized scope, unblocked, and ordered before editing code.</rule>
     <rule>Checkpoint before edits and focused validation; stop for a material ambiguity instead of expanding scope.</rule>
     <rule>Implementation choices inside an approved task are made under the work protocol, not asked. A material ambiguity becomes one recorded blocker; never ask a requirement question mid-edit.</rule>
@@ -38,6 +38,7 @@ Invocation: `/devspec.implement [work-item-id]`
     <artifact path="devspec/work-items/&lt;id&gt;/story.md" />
     <artifact path="devspec/work-items/&lt;id&gt;/docs/index.md" />
     <artifact path="devspec/work-items/&lt;id&gt;/docs/&lt;attachment&gt;" />
+    <artifact path="devspec/foundation/codebase-structure.md" />
   </outputs>
   <transitions>
     <transition outcome="implementation-complete" stage="review" run="active" next="devspec.review" />

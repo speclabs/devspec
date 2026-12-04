@@ -11,7 +11,7 @@
 | Retrieved at (UTC) | |
 | MCP resolution method | |
 | Retrieval consent | granted, declined, not applicable |
-| Type basis | mapped, inferred |
+| Type basis | mapped, confirmed, inferred |
 | Fields used | |
 | Resolved summary shown | |
 | Confirmation basis | `devspec/foundation/provider-integrations.md` |
@@ -29,6 +29,14 @@ Record a concise, redacted summary of the provider title, description, acceptanc
 
 | ID | Observable outcome | Scope |
 |---|---|---|
+
+## Scope Boundaries
+
+devspec.refine records what is in and out of scope.
+
+## Constraints, Dependencies, and Compatibility
+
+devspec.refine records only the technical constraints that change behavior or scope, the dependencies the work relies on, and who must not break. Edge cases are recorded as acceptance criteria.
 
 ## Open Requirement Gaps
 
