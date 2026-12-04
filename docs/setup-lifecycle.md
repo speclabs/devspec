@@ -102,7 +102,7 @@ devspec sync --target D:\Code\orders --profile all
 devspec doctor --target D:\Code\orders --profile all
 ```
 
-`sync` adds missing files and replaces packaged files that have not been locally edited. It never overwrites a locally modified framework-owned file unless `--force` is supplied, never overwrites project-owned artifacts, and never deletes retained obsolete wrappers. It also updates work-item `meta.md` stage and next values that a renamed command left behind, and moves each flat `devspec/quickfixes/QF-<number>-<slug>.md` record into its own folder as `quickfix.md`; `doctor` reports any that remain. When `sync` reports a conflict it writes nothing at all, so review every listed file before using `--force`, which replaces all of them.
+`sync` adds missing files and replaces packaged files that have not been locally edited. It never overwrites a locally modified framework-owned file unless `--force` is supplied, never overwrites project-owned artifacts, and never deletes retained obsolete wrappers. It also updates work-item `meta.md` stage, next, and resume values that a renamed or merged command left behind and drops retired `meta.md` keys, wraps each work-item record written before 0.4.0 in `## Revision <n>` and `### Pass 1`, and moves each flat `devspec/quickfixes/QF-<number>-<slug>.md` record into its own folder as `quickfix.md`; `doctor` reports any record or quickfix that still needs it. When `sync` reports a conflict it writes nothing at all, so review every listed file before using `--force`, which replaces all of them.
 
 ## 6. Change or add a profile
 
@@ -123,7 +123,11 @@ For a new repository, start with `devspec.projectcontext`. For an existing repos
 
 ## Upgrade from devspec 0.3.x
 
-devspec 0.4.0 adds attachments. Each work item and quickfix can hold a `docs/` folder for the mockups, documents, and emails a developer supplies, governed by the new `devspec/protocols/attachments.xml`. To give a quickfix somewhere to keep them, its record moved from the flat file `devspec/quickfixes/QF-<number>-<slug>.md` to `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`. Work items need no migration.
+devspec 0.4.0 merges `devspec.finalize` into `devspec.tasks` and adds attachments.
+
+The work-item route is now `devspec.story → devspec.refine → devspec.tasks → devspec.implement → devspec.review`. `devspec.tasks` writes the readiness brief (still `finalize.md`), the validation plan, and the ordered task list (`tasks.md`) in one run, and corrects that plan before any task has started. The `finalization` stage and the `finalized_revision` key are gone; `planned_revision` is the one planning stamp. Each `finalize.md`, `tasks.md`, `implement.md`, and `review.md` now holds one `## Revision <n>` section per scope revision with a `### Pass <k>` inside it for each run, newest first.
+
+Each work item and quickfix can hold a `docs/` folder for the mockups, documents, and emails a developer supplies, governed by the new `devspec/protocols/attachments.xml`. To give a quickfix somewhere to keep them, its record moved from the flat file `devspec/quickfixes/QF-<number>-<slug>.md` to `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`. Work items need no migration.
 
 1. Upgrade the CLI with its package manager, and confirm `devspec --version` reports 0.4.0 or later.
 2. From a clean Git working tree in the target repository, preview the upgrade:
@@ -133,7 +137,7 @@ devspec 0.4.0 adds attachments. Each work item and quickfix can hold a `docs/` f
    devspec sync --target . --profile all --dry-run
    ```
 
-   `doctor` lists each flat quickfix record, and the dry run lists it under "Quickfix records that would be moved".
+   `doctor` lists each flat quickfix record and each record that still has the old layout. The dry run lists them under "Quickfix records that would be moved" and "Work-item records that would be wrapped", and lists every `meta.md` value it would change.
 3. Apply the upgrade and validate it:
 
    ```powershell
@@ -141,10 +145,11 @@ devspec 0.4.0 adds attachments. Each work item and quickfix can hold a `docs/` f
    devspec doctor --target . --profile all
    ```
 
-   `sync` moves each record unchanged. A record whose folder already holds a `quickfix.md` is left in place and reported; merge those two files by hand.
-4. Stage the result with `git add -A devspec` so Git records the moves as renames, then commit it, including `devspec/.install-manifest.json`.
+   `sync` moves each quickfix record unchanged. A record whose folder already holds a `quickfix.md` is left in place and reported; merge those two files by hand. It changes `stage: finalization` to `stage: tasks` and `next: devspec.finalize` to `next: devspec.tasks`, removes `finalized_revision`, and wraps each old record under the revision it was stamped with; the body is kept as it was, with its headings moved down two levels.
+4. Remove the retired `devspec.finalize` files. `sync` never deletes a file, and `diff` keeps listing them as retained obsolete files until they are gone: `devspec/contracts/devspec.finalize.md` and, for the hosts you installed, `.agents/skills/devspec-finalize.md`, `.claude/skills/devspec-finalize/`, `.gemini/commands/devspec/finalize.toml`, `.github/agents/devspec.finalize.agent.md`, and `.github/prompts/devspec.finalize.prompt.md`. Keep `devspec/work-items/_template/finalize.md`: it is the brief template.
+5. Stage the result with `git add -A devspec` so Git records the moves as renames, then commit it, including `devspec/.install-manifest.json`.
 
-Run `sync` again after merging a branch that still carried flat quickfix records. A manual-copy installation has no `sync`: move each record by hand as the [manual copy guide](manual-copy.md#5-update-manually) describes.
+Run `sync` again after merging a branch that still carried flat quickfix records or old-layout work items. A manual-copy installation has no `sync`: move each record by hand as the [manual copy guide](manual-copy.md#5-update-manually) describes.
 
 Attachments are committed with their record. For large binary files consider Git LFS. devspec does not edit `.gitattributes` or `.gitignore`: when `.gitattributes` forces text conversion on every file, exempt stored attachments with `devspec/**/docs/** -text`, and a stored file that `.gitignore` excludes is reported by the command instead of being stored.
 

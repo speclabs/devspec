@@ -68,7 +68,6 @@ LIFECYCLE_ORDER = (
     "refine",
     "clarify",
     "changerequest",
-    "finalize",
     "tasks",
     "implement",
     "review",

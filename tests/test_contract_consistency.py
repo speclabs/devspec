@@ -25,7 +25,7 @@ CONTRACTS = REPO / "devspec/contracts"
 UNINSTALLED = ("foundation/repository-state.md", "architecture/overview.md", "architecture/artifact-queue.md")
 # The stages lifecycle.md tables. A transition into one of these moves a work item; caller,
 # origin, foundation, triage and routed do not.
-WORK_ITEM_STAGES = {"intake", "refinement", "finalization", "tasks", "implementation", "review", "complete"}
+WORK_ITEM_STAGES = {"intake", "refinement", "tasks", "implementation", "review", "complete"}
 
 
 def contract_text(name: str) -> str:
@@ -147,17 +147,17 @@ class RouteGraphTests(unittest.TestCase):
                     if attrib["next"] == "none":
                         self.assertEqual("complete", attrib["run"])
 
-    def test_finalize_returns_open_requirement_gaps_to_refine(self) -> None:
-        # finalize once routed open gaps "through devspec.clarify to refinement", a route clarify
+    def test_planning_returns_open_requirement_gaps_to_refine(self) -> None:
+        # Planning once routed open gaps "through devspec.clarify to refinement", a route clarify
         # cannot take: it only resumes the command that recorded the blocker.
-        returns = [t for t in self.transitions("finalize") if t["next"] == "devspec.refine"]
+        returns = [t for t in self.transitions("tasks") if t["next"] == "devspec.refine"]
         self.assertEqual([("refinement", "active")], [(t["stage"], t["run"]) for t in returns])
         for command in COMMANDS:
             with self.subTest(command.name):
                 self.assertNotIn("through devspec.clarify to", contract_text(command.name))
 
-    def test_intake_and_change_requests_reach_finalize_only_through_refine(self) -> None:
-        # Neither story nor changerequest reads the code, so neither may judge a story ready to finalize.
+    def test_intake_and_change_requests_reach_planning_only_through_refine(self) -> None:
+        # Neither story nor changerequest reads the code, so neither may judge a story ready to plan.
         for name in ("story", "changerequest"):
             with self.subTest(name):
                 active = {t["next"] for t in self.transitions(name) if t["run"] == "active"}
@@ -165,13 +165,15 @@ class RouteGraphTests(unittest.TestCase):
         # An unclassified request is not yet part of the work item, so it must not move the item's stage.
         self.assertEqual({"active"}, {t["run"] for t in self.transitions("changerequest")})
 
-    def test_finalize_asks_its_own_topics_and_hands_requirement_gaps_to_refine(self) -> None:
-        # finalize owns security, compliance, and delivery questions, so it needs a full question
+    def test_planning_asks_its_own_topics_and_hands_requirement_gaps_to_refine(self) -> None:
+        # devspec.tasks owns security, compliance, and delivery questions, so it needs a full question
         # queue; requirement gaps it exposes go into story.md for refine, so it must write there.
-        ask = next(p for p in workflow("finalize").find("protocols") if p.attrib["ref"] == "ask")
+        ask = next(p for p in workflow("tasks").find("protocols") if p.attrib["ref"] == "ask")
         self.assertNotIn("queue", ask.attrib)
-        outputs = {a.attrib["path"] for a in workflow("finalize").find("outputs")}
-        self.assertIn("devspec/work-items/<id>/story.md", outputs)
+        outputs = {a.attrib["path"] for a in workflow("tasks").find("outputs")}
+        for name in ("story.md", "finalize.md", "tasks.md"):
+            self.assertIn(f"devspec/work-items/<id>/{name}", outputs)
+        self.assertFalse((REPO / "devspec/contracts/devspec.finalize.md").exists(), "finalize merged into tasks")
 
     def test_work_item_stages_match_the_lifecycle_table(self) -> None:
         text = (REPO / "devspec/lifecycle.md").read_text(encoding="utf-8")
@@ -204,7 +206,7 @@ class RouteGraphTests(unittest.TestCase):
                     )
 
     def test_a_contract_declares_every_artifact_its_rules_name(self) -> None:
-        # devspec.finalize promoted decisions into two foundation artifacts it never declared.
+        # Planning once promoted decisions into two foundation artifacts it never declared.
         # Templates and protocols are read, never written, so they are not outputs.
         for command in COMMANDS:
             element = workflow(command.name)
@@ -224,7 +226,7 @@ class RouteGraphTests(unittest.TestCase):
     # fits the task in progress; the other build stages only read them.
     ATTACHMENT_WRITERS = {"story", "refine", "clarify", "changerequest", "quickfix"}
     ATTACHMENT_TASK_FIT = {"implement"}
-    ATTACHMENT_READERS = {"finalize", "tasks", "review"}
+    ATTACHMENT_READERS = {"tasks", "review"}
 
     def test_attachments_are_stored_by_requirement_stages_and_read_by_build_stages(self) -> None:
         for command in COMMANDS:
@@ -281,10 +283,12 @@ class RouteGraphTests(unittest.TestCase):
         self.assertNotIn(("caller", "blocked"), {(t["stage"], t["run"]) for t in diagram}, "a diagram never blocks its caller")
         self.assertFalse(any("work-items" in a.attrib["path"] for a in workflow("diagram").find("outputs")))
 
+        # A corrected plan is a new pass, so the brief keeps a status implement accepts.
         template = (REPO / "devspec/work-items/_template/finalize.md").read_text(encoding="utf-8")
-        self.assertNotIn("revised", template.split("\n### ")[0].split("Status:")[1].split("\n")[0])
-        self.assertIn("Revised:", template)
-        self.assertIn("keep its Status ready", contract_text("finalize"))
+        self.assertNotIn("revised", template.split("\n#### ")[0].split("Status:")[1].split("\n")[0])
+        self.assertIn("Add a new pass to the current revision", contract_text("tasks"))
+        lifecycle = (REPO / "devspec/lifecycle.md").read_text(encoding="utf-8")
+        self.assertIn("`devspec.tasks` to correct the current-revision plan before any task has started", lifecycle)
 
         self.assertIn("not complete", workflow("changerequest").findtext("entry"))
         security = (REPO / "devspec/protocols/security.xml").read_text(encoding="utf-8")
@@ -454,10 +458,10 @@ class ArtifactShapeTests(unittest.TestCase):
         # F7: a retrieved type the mapping lacks is asked, never inferred.
         self.assertIn("only for manual intake", contract_text("story"))
         self.assertIn("mapped, confirmed, inferred", template("story"))
-        # F11: lifecycle sets no limit finalize does not state.
+        # F11: lifecycle sets no limit the planning contract does not state.
         self.assertNotIn("re-run once", (REPO / "devspec/lifecycle.md").read_text(encoding="utf-8"))
         # F12, F13: a correction's gap goes to changerequest; refine queues every open gap.
-        self.assertIn("including a requirement gap the correction exposes", contract_text("finalize"))
+        self.assertIn("including a requirement gap the correction exposes", contract_text("tasks"))
         self.assertIn("every open entry in the Open Requirement Gaps table whoever raised it", contract_text("refine"))
         # F15, F17: every repo-access command may record its access row and declares the file.
         self.assertIn("Repositories table", protocol("repo-access").findtext("record"))
@@ -472,7 +476,7 @@ class ArtifactShapeTests(unittest.TestCase):
         # F16: clarify records; the resumed command applies.
         self.assertIn("leaves the artifact update to the originating command", protocol("ask").findtext("resolution"))
         # F18: read mode names the keeping command.
-        self.assertIn("devspec.changerequest when it adds a requirement after finalization", protocol("attachments").findtext("scope"))
+        self.assertIn("devspec.changerequest when it adds a requirement after planning", protocol("attachments").findtext("scope"))
         # F19, F20: templates carry what the protocols and rules write.
         self.assertIn("changed paths:", template("implement"))
         for section in ("## Scope Boundaries", "## Constraints, Dependencies, and Compatibility"):
@@ -484,8 +488,9 @@ class ArtifactShapeTests(unittest.TestCase):
         self.assertIn("in the current checkout", protocol("current-work-item").findtext("selection"))
         # F23: one revision section per scope revision.
         self.assertIn("one `## Revision <n>` section per scope revision", protocol("revision").findtext("layout"))
+        self.assertIn("one `### Pass <k>` per run of the owning stage", protocol("revision").findtext("layout"))
         for name in ("finalize", "tasks", "implement", "review"):
-            self.assertIn("## Revision <n>", template(name), name)
+            self.assertIn("## Revision <n>\n\n### Pass <k>", template(name).replace("\r\n", "\n"), name)
         # F24: diagram records use the shared evidence labels.
         self.assertIn("confirmed, observed, inferred, blocked", (REPO / "devspec/architecture/_template/diagram.md").read_text(encoding="utf-8"))
         # F25: placeholder stages are declared as such.

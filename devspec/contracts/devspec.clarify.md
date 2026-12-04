@@ -19,7 +19,7 @@ Invocation: `/devspec.clarify [work-item-id]`
   <input>An optional work-item ID, or one foundation or quickfix record, with one active material blocker question.</input>
   <rules>
     <rule>Resolve the one question the originating command recorded as its active material blocker, never another queued question and never a question the originating command did not record, and append its answer to the originating command's decision record as the ask protocol maps it for a work item, foundation, or quickfix. When the originating command keeps a wider queue, leave the remaining questions to that command's own re-discovery on resume. For a work item, append the origin command, question, resolution, evidence, and exact resume command to clarify.md. A file supplied with the answer is stored under the attachments protocol in the blocked record's folder, and that confirmation is recorded in the same decision record.</rule>
-    <rule>Do not accept scope changes after finalization; route them to changerequest.</rule>
+    <rule>Do not accept scope changes after planning; route them to changerequest.</rule>
     <rule>Return to the saved stage and next action after resolution.</rule>
   </rules>
   <entry>Exactly one active material blocker in a foundation, work-item, or quickfix decision record with a saved originating command; reject unblocked or ambiguous records.</entry>

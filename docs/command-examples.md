@@ -73,15 +73,14 @@ Supply mockups, technical documents, emails, or screenshots with `/devspec.story
 | `devspec.rules` | The new foundation needs enforceable engineering and security rules. | `/devspec.rules Require pull-request review, secret scanning, and OWASP controls with test evidence.` |
 | `devspec.story` | One feature, bug, migration, security request, or accessible provider work item needs intake. | `/devspec.story https://github.com/acme/warehouse/issues/42` or `/devspec.story Add CSV export for warehouse stock with manager authorization.` |
 | `devspec.refine` | The next step after intake or a change request: the draft needs its behavior, acceptance-criteria, code-area, compatibility, and risk questions asked and answered. | `/devspec.refine Analyze export limits, authorization behavior, and CSV compatibility.` |
-| `devspec.finalize` | The active story is complete enough for a readiness and validation plan, or its brief needs correcting before implementation begins. | `/devspec.finalize` |
-| `devspec.tasks` | Finalization is ready and implementation work needs ordered tasks. | `/devspec.tasks` |
+| `devspec.tasks` | Refinement is complete and the story needs its readiness brief, validation plan, and ordered tasks, or the current plan needs correcting before any task has started. | `/devspec.tasks` |
 | `devspec.implement` | Current-revision tasks are ready to change code. | `/devspec.implement` |
 | `devspec.review` | Implementation and its recorded validation are complete. | `/devspec.review` |
 | `devspec.clarify` | One active material blocker has a recorded question. | `/devspec.clarify The retention period is seven years.` |
-| `devspec.changerequest` | A related requirement arrives after finalization. | `/devspec.changerequest Also support JSON export for the same authorized managers.` |
+| `devspec.changerequest` | A related requirement arrives after planning. | `/devspec.changerequest Also support JSON export for the same authorized managers.` |
 | `devspec.diagram` | A specific architecture or workflow visual needs evidence, including one previously prepared candidate. | `/devspec.diagram DIA-002` for static SVG, or `/devspec.diagram DIA-002 motion=explain` for an evidence-backed animated sequence. |
 | `devspec.quickfix` | One localized, low-risk correction has one primary scope. | `/devspec.quickfix Fix the misspelled Orders empty-state label; scope: UI.` |
 
-For `refine`, `finalize`, `tasks`, `implement`, `review`, `clarify`, and `changerequest`, omit an ID only when the current per-worktree context selects the right active work item. Give an explicit ID to switch stories; when several eligible stories exist, select one instead of guessing.
+For `refine`, `tasks`, `implement`, `review`, `clarify`, and `changerequest`, omit an ID only when the current per-worktree context selects the right active work item. Give an explicit ID to switch stories; when several eligible stories exist, select one instead of guessing.
 
 Diagram motion accepts `motion=none|explain` and defaults to `none`. A plain request for an animated diagram maps to `motion=explain`. Animated output remains SVG, is recorded as `svg; motion=explain` in the queue, and must retain complete static and reduced-motion meaning. Add `format=html` separately when a presentation shell is required.
