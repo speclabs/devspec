@@ -131,7 +131,7 @@ REVISION_RECORDS = ("finalize.md", "tasks.md", "implement.md", "review.md")
 
 
 def migrate_record_layout(root: Path, *, dry_run: bool = False) -> list[str]:
-    """Wrap a pre-0.4 brief, task, implementation, or review record in `## Revision <n>` and `### Pass 1`.
+    """Wrap a pre-1.0 brief, task, implementation, or review record in `## Revision <n>` and `### Pass 1`.
 
     The old body is kept byte for byte apart from its headings, which move down two levels so they
     sit inside the pass. Headings inside fenced code are left alone.

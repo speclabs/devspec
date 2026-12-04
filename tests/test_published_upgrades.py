@@ -1,0 +1,160 @@
+"""Upgrade real installations made by published devspec releases.
+
+Each fixture zip is the unmodified output of `devspec init --profile all --repo-state existing` run
+with the release's wheel from PyPI. See tests/fixtures/README.md for provenance and regeneration.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+from devspec import __version__
+from devspec.cli import main
+from devspec.framework import diff_framework, read_install_manifest
+
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+RETIRED_FINALIZE = (
+    "devspec/contracts/devspec.finalize.md",
+    ".agents/skills/devspec-finalize.md",
+    ".claude/skills/devspec-finalize/SKILL.md",
+    ".gemini/commands/devspec/finalize.toml",
+    ".github/agents/devspec.finalize.agent.md",
+    ".github/prompts/devspec.finalize.prompt.md",
+)
+
+
+def extract(version: str, target: Path) -> None:
+    with zipfile.ZipFile(FIXTURES / f"install-{version}-all.zip") as archive:
+        archive.extractall(target)
+
+
+def run_cli(arguments: list[str]) -> tuple[int, str]:
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+        code = main(arguments)
+    return code, output.getvalue()
+
+
+class PublishedReleaseUpgradeTests(unittest.TestCase):
+    def assert_upgrades_cleanly(self, target: Path) -> str:
+        """Preview, apply, and validate an upgrade; return the sync output."""
+        root = str(target)
+        before = {path: path.read_bytes() for path in target.rglob("*") if path.is_file()}
+        code, preview = run_cli(["sync", "--target", root, "--profile", "all", "--dry-run"])
+        self.assertEqual(0, code, preview)
+        after_preview = {path: path.read_bytes() for path in target.rglob("*") if path.is_file()}
+        self.assertEqual(before, after_preview, "a dry run must not write")
+
+        code, output = run_cli(["sync", "--target", root, "--profile", "all"])
+        self.assertEqual(0, code, output)
+        self.assertNotIn("Sync conflicts", output)
+
+        code, report = run_cli(["doctor", "--target", root, "--profile", "all"])
+        self.assertEqual(0, code, report)
+        self.assertEqual(__version__, read_install_manifest(target)["devspec_version"])
+
+        drift = diff_framework(target, "all")
+        for key in ("profile", "missing", "modified", "stale"):
+            self.assertEqual([], drift[key], f"{key} after upgrade")
+        code, again = run_cli(["sync", "--target", root, "--profile", "all", "--dry-run"])
+        self.assertEqual(0, code, again)
+        self.assertNotIn("Files that would be written", again, "a second sync must have nothing left to do")
+        return output
+
+    def test_untouched_0_3_0_install_upgrades_in_one_sync(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            extract("0.3.0", target)
+            self.assertEqual("0.3.0", read_install_manifest(target)["devspec_version"])
+            self.assert_upgrades_cleanly(target)
+            obsolete = diff_framework(target, "all")["obsolete"]
+            self.assertEqual(sorted(RETIRED_FINALIZE), sorted(obsolete))
+            for path in RETIRED_FINALIZE:
+                self.assertTrue((target / path).is_file(), f"sync must never delete {path}")
+
+    def test_0_3_0_install_with_work_in_progress_migrates_every_record(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            extract("0.3.0", target)
+            template = target / "devspec/work-items/_template"
+            meta = (template / "meta.md").read_text(encoding="utf-8").replace("<yyyy-mm-dd>", "2026-11-01")
+
+            waiting = target / "devspec/work-items/WI-001-checkout"
+            waiting.mkdir()
+            (waiting / "meta.md").write_text(
+                meta.replace("<id>", "WI-001")
+                .replace("stage: intake", "stage: finalization")
+                .replace("finalized_revision: none", "finalized_revision: 1")
+                .replace("next: devspec.story", "next: devspec.finalize"),
+                encoding="utf-8",
+            )
+            brief = (template / "finalize.md").read_text(encoding="utf-8").replace("<n>", "1")
+            (waiting / "finalize.md").write_text(brief, encoding="utf-8")
+
+            building = target / "devspec/work-items/WI-002-refund"
+            building.mkdir()
+            (building / "meta.md").write_text(
+                meta.replace("<id>", "WI-002")
+                .replace("stage: intake", "stage: implementation")
+                .replace("scope_revision: 1", "scope_revision: 2")
+                .replace("finalized_revision: none", "finalized_revision: 2")
+                .replace("planned_revision: none", "planned_revision: 2")
+                .replace("resume: none", "resume: devspec.finalize")
+                .replace("next: devspec.story", "next: devspec.implement"),
+                encoding="utf-8",
+            )
+            for name in ("tasks.md", "implement.md"):
+                (building / name).write_text((template / name).read_text(encoding="utf-8").replace("<n>", "2"), encoding="utf-8")
+
+            quickfix = "# QF-009 Fix the typo\n\nDone.\n"
+            (target / "devspec/quickfixes/QF-009-typo.md").write_text(quickfix, encoding="utf-8")
+            constitution = (target / "devspec/constitution.md").read_text(encoding="utf-8") + "\n| CP-001 | keep me |\n"
+            (target / "devspec/constitution.md").write_text(constitution, encoding="utf-8")
+
+            code, report = run_cli(["doctor", "--target", str(target), "--profile", "all"])
+            self.assertEqual(1, code)
+            self.assertIn("run devspec sync", report)
+
+            output = self.assert_upgrades_cleanly(target)
+            self.assertIn("Work-item values renamed", output)
+            self.assertIn("Quickfix records moved", output)
+            self.assertIn("Work-item records wrapped", output)
+
+            first = (waiting / "meta.md").read_text(encoding="utf-8")
+            self.assertIn("stage: tasks\n", first)
+            self.assertIn("next: devspec.tasks\n", first)
+            self.assertNotIn("finalized_revision", first)
+            second = (building / "meta.md").read_text(encoding="utf-8")
+            self.assertIn("resume: devspec.tasks\n", second)
+            self.assertIn("planned_revision: 2\n", second)
+            self.assertNotIn("finalized_revision", second)
+
+            wrapped = (waiting / "finalize.md").read_text(encoding="utf-8")
+            self.assertTrue(wrapped.startswith("# Finalization\n\n## Revision 1\n\n### Pass 1\n"), wrapped[:120])
+            self.assertIn("\n#### Readiness\n", wrapped)
+            for name in ("tasks.md", "implement.md"):
+                self.assertIn("## Revision 2\n\n### Pass 1\n", (building / name).read_text(encoding="utf-8"))
+
+            self.assertFalse((target / "devspec/quickfixes/QF-009-typo.md").exists())
+            self.assertEqual(quickfix, (target / "devspec/quickfixes/QF-009-typo/quickfix.md").read_text(encoding="utf-8"))
+            self.assertEqual(constitution, (target / "devspec/constitution.md").read_text(encoding="utf-8"))
+
+    def test_untouched_0_2_0_install_upgrades_in_one_sync(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            extract("0.2.0", target)
+            self.assert_upgrades_cleanly(target)
+            obsolete = diff_framework(target, "all")["obsolete"]
+            for path in ("GEMINI.md", "devspec/adapters/README.md", ".agents/rules/devspec-workflow.md"):
+                self.assertIn(path, obsolete)
+                self.assertTrue((target / path).is_file(), f"sync must never delete {path}")
+
+
+if __name__ == "__main__":
+    unittest.main()
