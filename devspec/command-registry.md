@@ -16,7 +16,7 @@ Purpose and next route are the contract's own `<purpose>` and `<transition next>
 | `devspec.changerequest` | Append one related post-planning requirement without rewriting history. | `devspec.refine` |
 | `devspec.tasks` | Produce the readiness brief, validation plan, and ordered, independently verifiable implementation tasks. | `devspec.implement`, `devspec.refine`, `devspec.clarify` |
 | `devspec.implement` | Implement ready tasks, review and security-check the change once, and close on developer confirmation. | `none`, `devspec.review`, `devspec.implement`, `devspec.tasks`, `devspec.clarify` |
-| `devspec.review` | Review changed work against readiness, tasks, and validation evidence. | `none`, `devspec.implement`, `devspec.clarify` |
+| `devspec.review` | Review changed work against readiness, tasks, and validation evidence. | `none`, `devspec.implement`, `devspec.tasks`, `devspec.clarify` |
 | `devspec.diagram` | Create one evidence-backed diagram with duplicate checks and durable queue state. | `return-to-caller`, `none`, `devspec.clarify` |
 | `devspec.quickfix` | Implement and validate one localized, low-risk enhancement or bug fix. | `none`, `devspec.clarify`, `devspec.story` |
 

@@ -310,6 +310,33 @@ class RouteGraphTests(unittest.TestCase):
         self.assertIn("Attachments Applied", (REPO / "devspec/work-items/_template/implement.md").read_text(encoding="utf-8"))
         self.assertIn("Attachments Applied", contract_text("review"))
 
+    def test_findings_trace_to_the_agreed_plan(self) -> None:
+        # Reviews kept raising items refine and tasks never settled, and a rule only a person can
+        # check, such as a screen-reader pass, stayed not-verified forever and hid Close story.
+        for phrase in ("Scrutinize every acceptance criterion", "Turn each applicable behavior rule into an acceptance criterion"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, contract_text("refine"))
+        for phrase in ("accessibility", "Do not mark the brief ready while a traced rule", "Mark each validation-plan check `automated` or `manual`"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, contract_text("tasks"))
+        for phrase in ("A row with no planned check", "Never attest a manual check yourself", "Correct the plan",
+                       "current-revision tasks the outstanding `implementation` observations name", "A deferred observation never blocks the close"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, contract_text("implement"))
+        review = contract_text("review")
+        for phrase in ("Give it a Source", "`plan-gap`", "`pre-existing` when the issue lies outside the changed paths",
+                       "Only an `implementation` finding names a task, and only a current-revision task",
+                       "A security finding is never deferred", "Verify a decision or rule only against the changed paths"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, review)
+        self.assertIn(("plan-correction", "implementation", "active", "devspec.tasks"),
+                      [(t["outcome"], t["stage"], t["run"], t["next"]) for t in self.transitions("review")])
+        finalize_template = (REPO / "devspec/work-items/_template/finalize.md").read_text(encoding="utf-8")
+        for field in ("Planned verification", "| Check | Proves | Kind | Performed by | Pass result |"):
+            with self.subTest(field=field):
+                self.assertIn(field, finalize_template)
+        self.assertIn("deferred", (REPO / "devspec/work-items/_template/review.md").read_text(encoding="utf-8"))
+
     def test_implement_reviews_once_and_closes_on_developer_confirmation(self) -> None:
         # Implement used to hand every work item to devspec.review. It now runs one built-in
         # review-and-fix round and a security review, then the developer decides how to finish.
@@ -617,7 +644,7 @@ class ArtifactShapeTests(unittest.TestCase):
         # 11: projectcontext can be resumed after clarify.
         self.assertIn("resumed by devspec.clarify", workflow("projectcontext").findtext("entry"))
         # 14, 15, 16: templates hold what the rules write.
-        self.assertIn("| Finding | Task | Location |", template("review"))
+        self.assertIn("| Finding | Source | Origin | Task | Location |", template("review"))
         self.assertIn("| Routed from quickfix |", template("story"))
         self.assertIn("| Resolution or skip reason |", template("story"))
         # 17: clarify accepts no scope change at any stage.
