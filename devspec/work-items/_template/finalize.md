@@ -11,8 +11,10 @@
 
 #### Foundation Traceability
 
-| Foundation artifact or `CP-###` principle | Relevant convention, area, boundary, or rule | Applicability or boundary | Evidence |
-|---|---|---|---|
+| Foundation artifact or `CP-###` principle | Relevant convention, area, boundary, or rule | Applicability or boundary | Evidence | Planned verification |
+|---|---|---|---|---|
+
+Every canonical rule, principle, and accepted decision a review will verify names the Validation Plan check that proves it, scoped to the paths the change touches. A row without one keeps the brief from being ready.
 
 #### Architecture and Diagram Trace
 
@@ -50,6 +52,11 @@ One row per suspected false-positive or not-applicable category, recorded under 
 ##### Rollout and Compatibility
 
 #### Validation Plan
+
+| Check | Proves | Kind | Performed by | Pass result |
+|---|---|---|---|---|
+
+Kind is `automated` or `manual`. Plan `manual` only when no automated check can prove it; `devspec.implement` asks the developer to attest each manual check and never attests one itself.
 
 #### Assumptions and Open Items
 

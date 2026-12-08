@@ -272,8 +272,8 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("material classification question", change_request)
             review = (target / "devspec/contracts/devspec.review.md").read_text(encoding="utf-8")
             review_template = (target / "devspec/work-items/_template/review.md").read_text(encoding="utf-8")
-            self.assertIn("accepted, rework-required, or blocked", review)
-            self.assertIn("Outcome: accepted | rework-required | blocked", review_template)
+            self.assertIn("accepted, rework-required, plan-correction, or blocked", review)
+            self.assertIn("Outcome: accepted | rework-required | plan-correction | blocked", review_template)
             self.assertIn("Next action:", review_template)
     def test_installs_complete_compact_artifact_structure(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

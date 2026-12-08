@@ -7,7 +7,7 @@
 - Scope revision: <n>
 - Reviewed by: devspec.implement (built-in) | devspec.implement (built-in, self-review) | devspec.review
 - Changed-work baseline: <same baseline recorded by implementation>
-- Outcome: accepted | rework-required | blocked | superseded (devspec.review); closed | kept-open-for-review | rework-now | blocked | superseded (built-in review in devspec.implement)
+- Outcome: accepted | rework-required | plan-correction | blocked | superseded (devspec.review); closed | kept-open-for-review | rework-now | plan-correction | blocked | superseded (built-in review in devspec.implement)
 - Next action:
 
 #### Foundation, Decision and Rule Verification
@@ -31,7 +31,7 @@ Use `remediated`, `proposed-not-applicable`, `proposed-false-positive`, `confirm
 
 #### Findings
 
-| Finding | Task | Location | Difficulty | Priority | Evidence | Required action | Status |
-|---|---|---|---|---|---|---|---|
+| Finding | Source | Origin | Task | Location | Difficulty | Priority | Evidence | Required action | Status |
+|---|---|---|---|---|---|---|---|---|---|
 
-Start each Finding cell with a stable ID such as `F-01`. Difficulty is low, medium, or high; priority is high, medium, or low. Status is fixed, outstanding, skipped, or dropped. The built-in review fixes only a low-difficulty finding inside an approved task's scope that needs no new requirement, dependency, or decision; skipped records the developer's Close story decision and is never used for a security finding. A finding dropped during verification stays in the table with Status dropped and the reason in Evidence.
+Start each Finding cell with a stable ID such as `F-01`. Difficulty is low, medium, or high; priority is high, medium, or low. Source is the ID of the criterion, decision, rule, principle, task, validation check, OWASP category, or protocol rule the finding breaks. Origin is `implementation`, `plan-gap`, `requirement-gap`, `pre-existing`, or `advisory`; only an `implementation` finding names a task, and only a current-revision task. Status is fixed, outstanding, deferred, skipped, or dropped. Deferred records a finding whose Origin is not `implementation`, with its route in Required action; it never blocks the close or acceptance and is never used for a security finding or for a `plan-gap` finding that leaves a verification `not-verified`, which stays outstanding. Verify a rule or decision only against the changed paths; a violation outside them is `pre-existing`. A manual check's evidence is the developer's attestation, labelled developer-attested; a check the developer has not attested is an outstanding `implementation` finding with no task. The built-in review fixes only a low-difficulty finding inside an approved task's scope that needs no new requirement, dependency, or decision; skipped records the developer's Close story decision and is never used for a security finding. A finding dropped during verification stays in the table with Status dropped and the reason in Evidence.
