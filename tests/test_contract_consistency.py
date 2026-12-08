@@ -350,6 +350,9 @@ class RouteGraphTests(unittest.TestCase):
                        "Correct the plan only when a `plan-gap` observation is outstanding or deferred"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, implement)
+        self.assertIn("a check no task's validation includes, is a plan gap", implement)
+        self.assertIn("when no task's validation includes it, an outstanding `plan-gap` finding", implement)
+        self.assertIn("Put every validation-plan check, `automated` or `manual`, in the validation of at least one task", contract_text("tasks"))
         interaction = ElementTree.fromstring((REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8")).find("interaction")
         self.assertIn("the one question with no recommendation", interaction.findtext("attestation", default=""))
 
