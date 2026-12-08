@@ -174,7 +174,7 @@ uvx devspec doctor --target . --profile all
 **Scenario.** Extraction and reviews should finish faster, or token use should drop.
 
 1. Open `devspec/foundation/preferences.md`. Set `Subagents` to `auto` to let commands hand read-only evidence gathering and review lenses to subagents, or `off` to run every step in order. Set `Subagent cap` to the most subagents one step may run at once, from 1 to 5.
-2. A missing row means `auto` with a cap of 3. To record a change with its decision, run a targeted `/devspec.techstack` update instead of editing the file by hand.
+2. A missing row means `auto` with a cap of 4. To record a change with its decision, run a targeted `/devspec.techstack` update instead of editing the file by hand.
 
 **What to expect.** Records are the same either way. Subagents never edit code or records and never ask you anything; the command verifies what they return before recording it.
 

@@ -19,6 +19,7 @@ Invocation: `/devspec.techstack`
     <rule>Inspect manifests, lockfiles, runtime configuration, and CI before asking material questions.</rule>
     <rule>Record runtime, languages, frameworks, data stores, tooling, supported versions, and material constraints.</rule>
     <rule>Record the visual-samples project default in `devspec/foundation/preferences.md` once during the new foundation chain. When the recorded stack includes a UI layer, such as a web, desktop, or mobile front end or server-rendered views, ask one material question offering `off`, `on`, and `ask-per-story` and recommending `on`; when it has no UI layer, record `off` as inferred without asking. Link the value to its decision, or to its evidence when inferred. Never re-ask a recorded value except in a targeted update that asks to change it or that records a new UI layer over an inferred `off`.</rule>
+    <rule>Change the `Subagents` or `Subagent cap` preference only in a targeted update that asks for it: set `Subagents` to `auto` or `off` and `Subagent cap` to a whole number from 1 to 5, add the row from the template when it is missing, and link the value to the decision that records the request. Never ask about either in the foundation chain; the template default applies until the developer asks to change it.</rule>
   </rules>
   <entry>Completed project context in the new foundation chain, or an explicit targeted update, including a visual-samples or subagents preference change in a repository devspec.extract baselined; reject an existing-system baseline request.</entry>
   <outputs>

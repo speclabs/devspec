@@ -342,7 +342,7 @@ class RouteGraphTests(unittest.TestCase):
         # Parallel subagents must not cost quality: they never edit, write records, or ask, and
         # nothing they return is recorded until the invoking agent has checked its evidence.
         protocol = ElementTree.fromstring((REPO / "devspec/protocols/parallel.xml").read_text(encoding="utf-8"))
-        for tag, phrase in (("setting", "A missing row means `auto` with a cap of 3"),
+        for tag, phrase in (("setting", "A missing row means `auto` with a cap of 4"),
                             ("fallback", "run the same steps in order yourself"),
                             ("delegate", "A subagent is read-only"),
                             ("delegate", "never asks the developer anything"),
@@ -360,7 +360,8 @@ class RouteGraphTests(unittest.TestCase):
                 self.assertIn("not the implementing agent's reasoning", contract_text(name))
         preferences = (REPO / "devspec/foundation/_template/preferences.md").read_text(encoding="utf-8")
         self.assertIn("| Subagents | auto |", preferences)
-        self.assertIn("| Subagent cap | 3 |", preferences)
+        self.assertIn("| Subagent cap | 4 |", preferences)
+        self.assertIn("Change the `Subagents` or `Subagent cap` preference only in a targeted update", contract_text("techstack"))
 
     def test_registry_restates_the_contracts_exactly(self) -> None:
         text = (REPO / "devspec/command-registry.md").read_text(encoding="utf-8")
