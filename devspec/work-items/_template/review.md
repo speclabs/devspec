@@ -5,9 +5,11 @@
 ### Pass <k>
 
 - Scope revision: <n>
+- Reviewed by: devspec.implement (built-in) | devspec.review
 - Changed-work baseline: <same baseline recorded by implementation>
 - Outcome: accepted | rework-required | blocked | superseded
 - Next action:
+- Developer decision: close | keep-open-for-review | rework-now (built-in review only)
 
 #### Foundation, Decision and Rule Verification
 
@@ -30,5 +32,7 @@ Use `remediated`, `confirmed-not-applicable`, `confirmed-false-positive`, or `un
 
 #### Findings
 
-| Finding | Task | Location | Severity | Evidence | Required action |
-|---|---|---|---|---|---|
+| Finding | Task | Location | Severity | Difficulty | Priority | Evidence | Required action | Status |
+|---|---|---|---|---|---|---|---|---|
+
+Difficulty is low, medium, or high; priority is high, medium, or low. Status is fixed, outstanding, or skipped. The built-in review fixes only a low-difficulty finding inside an approved task's scope that needs no new requirement, dependency, or decision; skipped records the developer's Close story decision.

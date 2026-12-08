@@ -121,6 +121,26 @@ Changing to a narrower profile does not delete wrappers from other agents. `diff
 
 For a new repository, start with `devspec.projectcontext`. For an existing repository, start with `devspec.extract`. Then follow the route in [the workflow guide](workflows.md). Use `devspec.quickfix` only for one localized, low-risk change.
 
+## Upgrade to the built-in implementation review
+
+`devspec.implement` now finishes a work item in one run. It checks the pending tasks once for the best approach, builds them one by one, runs exactly one built-in review-and-fix round and a security review, then shows every outstanding observation with its difficulty and priority and asks whether to close the story, keep it open for an explicit `devspec.review`, or rework the outstanding observations now. The work-item route is now `devspec.story → devspec.refine → devspec.tasks → devspec.implement`; `devspec.review` runs only when the developer keeps the work item open for it.
+
+The built-in review is written to `review.md` as a pass marked `Reviewed by: devspec.implement (built-in)`. The `review.md` template gains `Reviewed by:` and `Developer decision:` lines and Difficulty, Priority, and Status columns in its Findings table, and the `implement.md` template gains an Approach Pre-pass section. No record is migrated: a work item already at `stage: review` still runs `devspec.review`, and an earlier review pass keeps its old columns.
+
+1. Upgrade the CLI with its package manager.
+2. From a clean Git working tree in the target repository, preview and apply the upgrade:
+
+   ```powershell
+   devspec sync --target . --profile all --dry-run
+   devspec sync --target . --profile all
+   devspec doctor --target . --profile all
+   ```
+
+   `sync` replaces the implement and review contracts, the shared protocols, the work-item templates, and the implement wrappers when they have not been edited locally; it reports a locally edited file instead of overwriting it.
+3. Commit the result, including `devspec/.install-manifest.json`.
+
+A manual-copy installation updates the same files by hand as the [manual copy guide](manual-copy.md#5-update-manually) describes.
+
 ## Upgrade from devspec 0.3.x
 
 devspec 0.4.0 merges `devspec.finalize` into `devspec.tasks` and adds attachments.

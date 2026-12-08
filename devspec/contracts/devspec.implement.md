@@ -1,11 +1,11 @@
 # devspec.implement
 
-Implement pending ready tasks with focused checkpoints and validation.
+Implement ready tasks, review and security-check the change once, and close on developer confirmation.
 
 Invocation: `/devspec.implement [work-item-id]`
 
 <workflow command="devspec.implement">
-  <purpose>Implement pending ready tasks with focused checkpoints and validation.</purpose>
+  <purpose>Implement ready tasks, review and security-check the change once, and close on developer confirmation.</purpose>
   <protocols>
     <protocol ref="ask" queue="single-blocker" />
     <protocol ref="run" />
@@ -17,11 +17,13 @@ Invocation: `/devspec.implement [work-item-id]`
     <protocol ref="security" />
     <protocol ref="attachments" mode="task" />
   </protocols>
-  <scope>Use to execute the ordered pending tasks of the current scope revision. This command does not re-plan, widen scope, or review its own output.</scope>
+  <scope>Use to execute the ordered pending tasks of the current scope revision and finish the work item in one run: an approach pre-pass, the tasks one by one, exactly one built-in review-and-fix round, a security review, and the developer's close decision. This command does not re-plan or widen scope. devspec.review stays available as an explicit review when the developer keeps the work item open for it.</scope>
   <input>An optional work-item ID with a ready current-revision plan and pending or reopened rework task records.</input>
   <rules>
-    <rule>Read only the tasks being implemented, the current brief and validation plan, the brief's traces they cite with the coding standards and examples those traces name, the decisions the tasks cite and the visual samples those decisions link, the code area and direct dependencies each task names, the repository access records in codebase structure, and the work item's attachments under the attachments protocol. Do not scan unrelated work items, unrelated code areas, or decision records the tasks do not cite.</rule>
+    <rule>Read only the tasks being implemented, the current brief and validation plan, the brief's traces they cite with the coding standards and examples those traces name, the decisions the tasks cite and the visual samples those decisions link, the code area and direct dependencies each task names, the repository access records in codebase structure, and the work item's attachments under the attachments protocol. For the built-in review and security review, also read what devspec.review's read rule names for the changed-work baseline. Do not scan unrelated work items, unrelated code areas, or decision records the tasks do not cite.</rule>
     <rule>Confirm every task is in planned scope and ordered before editing code. A blocker never changes a task's status: the task stays in-progress, and when devspec.clarify resumes this command, continue that task first.</rule>
+    <rule>Approach pre-pass: before the first edit of a pass, read every pending and rework task once and record in implement.md's Approach Pre-pass the existing code to reuse, edits that overlap across tasks, and any order inside the plan's dependencies that lowers risk. The pre-pass never adds, drops, or merges tasks or breaks a task dependency; a plan that needs any of those is a correction for devspec.tasks and stops the run before code is edited.</rule>
+    <rule>Implement the tasks one by one, in plan order or the pre-pass order, each with its own checkpoint, edits, and focused validation, before starting the next.</rule>
     <rule>Checkpoint before edits and focused validation; stop for a material ambiguity instead of expanding scope.</rule>
     <rule>Implementation choices inside an approved task are made under the work protocol, not asked. A material ambiguity becomes one recorded blocker; never ask a requirement question mid-edit.</rule>
     <rule>Use a mockup, document, or other file the developer supplies for the task being implemented in that same task, under the attachments protocol's task-fit rule: confirm the items to build and the deviations before editing, record that confirmation in decisions.md, build only the confirmed items, and list each deviation in implement.md's Attachments Applied table for devspec.changerequest. A supplied file never widens scope or reopens planning.</rule>
@@ -29,10 +31,16 @@ Invocation: `/devspec.implement [work-item-id]`
     <rule>Before editing, apply the relevant foundation trace from the brief: coding standards and their follow examples, owned code areas and boundaries, canonical rules, and applicable OWASP controls.</rule>
     <rule>Record changed areas, applied decision or canonical rule IDs, and validation evidence after each meaningful task.</rule>
     <rule>Express a business or validation decision through named code and tests. Add a developer comment only when its rationale is not evident from the code or test; reference the canonical rule ID, never an old work-item decision as the sole authority.</rule>
+    <rule>After every task is complete, record the changed-work baseline and run exactly one built-in review round of it, applying every check devspec.review's rules name without restating them here. Write it as a new pass in review.md marked `Reviewed by: devspec.implement (built-in)`, and give each finding a difficulty (low, medium, or high) and a priority (high, medium, or low). There is no second review round in the same run.</rule>
+    <rule>Fix a review or security finding inside the round only when its difficulty is low, the fix stays inside an approved task's scope and the baseline's changed paths, and it needs no new requirement, dependency, or decision; then re-run that task's recorded validation and mark the finding fixed. Every other finding stays outstanding with its suggested action.</rule>
+    <rule>Then run the security review: check the changed work against the brief's OWASP trace and the security protocol's gate, record each result in review.md's Security Verification table, and fix quick findings under the same rule. This command never records the reviewer confirmation of a proposed exception; the security protocol keeps that with devspec.review.</rule>
+    <rule>Close decision: ask the developer one interactive question, which the ask protocol places outside the single-blocker limit. Before asking, show the tasks completed with their validation, the quick fixes applied, the security result, and every outstanding observation with its ID, location, difficulty, priority, and suggested action, plus what each choice does. Offer, with one recommended and justified: Close story, which records the outstanding observations as skipped and completes the work item; Keep open for devspec.review, which hands the recorded built-in review to an explicit devspec.review; and Rework outstanding now, which sets the tasks the outstanding observations name to `rework` and starts a new implement pass. Record the question and answer in decisions.md and the choice as review.md's Developer decision.</rule>
+    <rule>Do not offer Close story while the security protocol's gate is unresolved or a proposed exception lacks the reviewer confirmation; show why, and offer only Keep open for devspec.review and Rework outstanding now. Rework outstanding now is offered only when an outstanding observation names a task. When those limits leave a single choice, do not ask: show why, record the reason in decisions.md, and take Keep open for devspec.review.</rule>
   </rules>
-  <entry>Active work item at implementation with a current-revision ready brief and ordered pending, in-progress, or rework tasks; reject stale plans or changed scope.</entry>
+  <entry>Active work item at implementation with a current-revision ready brief and ordered pending, in-progress, or rework tasks, or with every task complete and the current pass's built-in review, security review, or close decision not yet recorded, which devspec.clarify resumes at that step; reject stale plans or changed scope.</entry>
   <outputs>
     <artifact path="devspec/work-items/&lt;id&gt;/implement.md" />
+    <artifact path="devspec/work-items/&lt;id&gt;/review.md" />
     <artifact path="devspec/work-items/&lt;id&gt;/tasks.md" />
     <artifact path="devspec/work-items/&lt;id&gt;/meta.md" />
     <artifact path="devspec/work-items/&lt;id&gt;/decisions.md" />
@@ -42,8 +50,10 @@ Invocation: `/devspec.implement [work-item-id]`
     <artifact path="devspec/foundation/codebase-structure.md" />
   </outputs>
   <transitions>
-    <transition outcome="implementation-complete" stage="review" run="active" next="devspec.review" />
+    <transition outcome="closed" stage="complete" run="complete" next="none" />
+    <transition outcome="kept-open-for-review" stage="review" run="active" next="devspec.review" />
+    <transition outcome="rework-now" stage="implementation" run="active" next="devspec.implement" />
     <transition outcome="material-blocker" stage="implementation" run="blocked" next="devspec.clarify" />
   </transitions>
-  <closure>Record the changed-work baseline and mark a task complete only after its recorded validation passes.</closure>
+  <closure>Record the changed-work baseline, mark a task complete only after its recorded validation passes, and record the developer's close decision. Every outcome but a blocker stamps `implemented_revision`. Closed also stamps `reviewed_revision` and clears current-work-item context; kept-open and rework preserve it.</closure>
 </workflow>

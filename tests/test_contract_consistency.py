@@ -310,6 +310,34 @@ class RouteGraphTests(unittest.TestCase):
         self.assertIn("Attachments Applied", (REPO / "devspec/work-items/_template/implement.md").read_text(encoding="utf-8"))
         self.assertIn("Attachments Applied", contract_text("review"))
 
+    def test_implement_reviews_once_and_closes_on_developer_confirmation(self) -> None:
+        # Implement used to hand every work item to devspec.review. It now runs one built-in
+        # review-and-fix round and a security review, then the developer decides how to finish.
+        self.assertEqual(
+            [("closed", "complete", "complete", "none"),
+             ("kept-open-for-review", "review", "active", "devspec.review"),
+             ("rework-now", "implementation", "active", "devspec.implement"),
+             ("material-blocker", "implementation", "blocked", "devspec.clarify")],
+            [(t["outcome"], t["stage"], t["run"], t["next"]) for t in self.transitions("implement")],
+        )
+        text = contract_text("implement")
+        for phrase in ("Approach pre-pass", "one by one", "exactly one built-in review round", "There is no second review round",
+                       "its difficulty is low", "run the security review", "Close story", "Keep open for devspec.review",
+                       "Rework outstanding now", "Do not offer Close story while the security protocol's gate is unresolved",
+                       "leave a single choice, do not ask"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+        self.assertIn("devspec/work-items/<id>/review.md", {a.attrib["path"] for a in workflow("implement").find("outputs")})
+        ask_scope = ElementTree.fromstring((REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8")).findtext("scope")
+        self.assertIn("devspec.implement's close decision", ask_scope)
+        clear = ElementTree.fromstring((REPO / "devspec/protocols/current-work-item.xml").read_text(encoding="utf-8")).findtext("clear")
+        self.assertIn("devspec.implement closes the work item", clear)
+        review_template = (REPO / "devspec/work-items/_template/review.md").read_text(encoding="utf-8")
+        for field in ("Reviewed by:", "Developer decision:", "| Difficulty | Priority |"):
+            with self.subTest(field=field):
+                self.assertIn(field, review_template)
+        self.assertIn("#### Approach Pre-pass", (REPO / "devspec/work-items/_template/implement.md").read_text(encoding="utf-8"))
+
     def test_registry_restates_the_contracts_exactly(self) -> None:
         text = (REPO / "devspec/command-registry.md").read_text(encoding="utf-8")
         rows = table_rows(text, "Command")

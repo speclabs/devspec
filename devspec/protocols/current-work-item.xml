@@ -7,5 +7,5 @@
   <recovery>When no valid selection exists, recover only one eligible work item; otherwise ask the developer to select one or start a work item.</recovery>
   <continuation>For a clear continuation request, dispatch only the selected saved meta.md next action. A blocked item uses devspec.clarify; a terminal item is not resumed.</continuation>
   <update>Set local context after story creation, validated explicit selection, or unique recovery. Preserve it while clarify restores the saved command.</update>
-  <clear>Clear local context after accepted review. Context is convenience state; meta.md remains canonical workflow truth.</clear>
+  <clear>Clear local context after accepted review or when devspec.implement closes the work item. Context is convenience state; meta.md remains canonical workflow truth.</clear>
 </protocol>

@@ -8,6 +8,18 @@
 - Changed-work baseline: base <revision>; compared <revision or working-tree>; changed paths: <list>
 - Status: active | blocked | complete | superseded
 
+#### Approach Pre-pass
+
+Recorded once before the first edit of the pass. It never adds, drops, or merges tasks or breaks a task dependency.
+
+| Topic | Tasks | Approach |
+|---|---|---|
+| Reuse | | |
+| Overlapping edits | | |
+| Order | | |
+
+#### Tasks
+
 | Task | Decision or rule IDs | Changed areas | Validation | Outcome |
 |---|---|---|---|---|
 
