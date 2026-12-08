@@ -12,7 +12,7 @@ Run states, work-item and quickfix stages, task statuses, evidence labels, the c
 - Attachment: a file or pasted block the developer supplies as source material, such as a mockup, document, or email, copied into the `docs/` folder of its work item or quickfix and listed in that folder's `index.md`. `devspec/protocols/attachments.xml` owns how it is confirmed, stored, indexed, and read.
 - Visual sample: an illustrative wireframe shown with each choice of a question whose choices differ in something a screen shows. It is labelled `Illustrative`. Only the chosen choice's sample is saved, beside its decision record, and later commands treat it as a reference, never a pixel-perfect specification. `devspec/protocols/ask.xml` owns when samples are shown, how they are built, and where they are saved; `devspec/foundation/preferences.md` holds the project setting and a work item's meta.md `visual_samples` overrides it.
 - Subagent: a read-only helper a command may hand evidence gathering or a review lens to under `devspec/protocols/parallel.xml`. It never edits code or records and never asks the developer anything; the invoking agent verifies what it returns before recording it.
-- OWASP exception: a reviewer-confirmed false-positive or not-applicable finding supported by enforceable evidence; it is distinct from an unresolved vulnerability. `devspec/protocols/security.xml` owns its confirmation rules.
+- OWASP exception: a false-positive or not-applicable finding supported by enforceable evidence, confirmed by the developer and approved by a named human reviewer other than that developer; it is distinct from an unresolved vulnerability. `devspec/protocols/security.xml` owns its confirmation rules.
 
 ## Repository access requirements
 

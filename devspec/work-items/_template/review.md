@@ -27,7 +27,7 @@ Use `implemented-as-decided`, `intentionally-superseded` with a recorded replace
 | Finding ID | OWASP category | Disposition | Developer confirmation | Rationale and enforceable evidence | Reviewer confirmation | Revalidate when | Status or action |
 |---|---|---|---|---|---|---|---|
 
-Use `remediated`, `proposed-not-applicable`, `proposed-false-positive`, `confirmed-not-applicable`, `confirmed-false-positive`, or `unresolved`. The built-in review records a suspected exception as proposed and leaves Reviewer confirmation empty; only devspec.review confirms it. A confirmed exception requires both confirmations and enforceable evidence. Do not use an exception disposition for a known unresolved vulnerability.
+Use `remediated`, `proposed-not-applicable`, `proposed-false-positive`, `confirmed-not-applicable`, `confirmed-false-positive`, or `unresolved`. The built-in review records a suspected exception as proposed and leaves Reviewer confirmation empty. Only devspec.review fills it, as `<reviewer name>, <date>, <approval evidence>`, after a named human reviewer other than the confirming developer approves the exception. `remediated` needs a regression test that fails without the fix. A confirmed exception requires both confirmations and enforceable evidence. Do not use an exception disposition for a known unresolved vulnerability.
 
 #### Findings
 

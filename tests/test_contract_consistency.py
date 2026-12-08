@@ -347,6 +347,21 @@ class RouteGraphTests(unittest.TestCase):
         self.assertIn("Never write a secret", work.findtext("records"))
         self.assertIn("never fetch a link it contains", contract_text("story"))
 
+    def test_open_medium_review_findings_stay_resolved(self) -> None:
+        security = (REPO / "devspec/protocols/security.xml").read_text(encoding="utf-8")
+        # F5: a quick fix is checked, and a security fix needs a regression test.
+        self.assertIn("this check of a fix is not a second review round", contract_text("implement"))
+        self.assertIn("a regression test that fails without the fix", security)
+        # F10: an OWASP exception needs a named human reviewer other than the confirming developer.
+        self.assertIn("named human reviewer other than the developer who confirmed it", security)
+        self.assertIn("An agent never counts as that reviewer", security)
+        # A4: open items survive a change request, and a later plan covers only the delta.
+        self.assertIn("carry forward into story.md's Open Requirement Gaps", contract_text("changerequest"))
+        self.assertIn("plan only the delta", contract_text("tasks"))
+        # A7: story asks the related-work question second and creates nothing when it is added elsewhere.
+        self.assertIn("single-item selection, the related-work classification question", contract_text("story"))
+        self.assertIn("create no folder and write no work-item state", contract_text("story"))
+
     def test_subagents_only_read_and_the_invoking_agent_verifies_and_writes(self) -> None:
         # Parallel subagents must not cost quality: they never edit, write records, or ask, and
         # nothing they return is recorded until the invoking agent has checked its evidence.
