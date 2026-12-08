@@ -337,6 +337,22 @@ class RouteGraphTests(unittest.TestCase):
                 self.assertIn(field, finalize_template)
         self.assertIn("deferred", (REPO / "devspec/work-items/_template/review.md").read_text(encoding="utf-8"))
 
+    def test_plan_gaps_that_block_the_close_stay_reachable(self) -> None:
+        # A plan gap that leaves a rule not-verified must stay outstanding, or Correct the plan is never
+        # offered and the close is stuck at Keep open; a manual check gets no recommended result.
+        review = contract_text("review")
+        self.assertIn("A `plan-gap` finding that leaves a decision or rule verification `not-verified` stays outstanding", review)
+        self.assertIn("Origin `implementation` with no task when the planned evidence is a `manual` check", review)
+        implement = contract_text("implement")
+        for phrase in ("which that rule keeps outstanding", "with no recommendation under the ask protocol's attestation rule",
+                       "not run leaves the row `not-verified` and records an outstanding `implementation` finding",
+                       "When nothing is outstanding or deferred, say so", "records any outstanding observations as skipped",
+                       "Correct the plan only when a `plan-gap` observation is outstanding or deferred"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, implement)
+        interaction = ElementTree.fromstring((REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8")).find("interaction")
+        self.assertIn("the one question with no recommendation", interaction.findtext("attestation", default=""))
+
     def test_implement_reviews_once_and_closes_on_developer_confirmation(self) -> None:
         # Implement used to hand every work item to devspec.review. It now runs one built-in
         # review-and-fix round and a security review, then the developer decides how to finish.

@@ -10,6 +10,7 @@
     <recommendation required="true" justification-required="true" />
     <custom-answer required="true" />
     <fallback>Render identical text choices only when the host lacks interactive controls.</fallback>
+    <attestation>A manual-check attestation, asked by devspec.implement or by devspec.clarify for a blocker devspec.review raised over an unattested check, asks for a result only the developer observed, so it is the one question with no recommendation: offer its fixed values, passed, failed, and not run, with none recommended or preselected and no justification. A Custom Answer must resolve to one of them.</attestation>
   </interaction>
   <visual-samples>
     <trigger>Applies only to a material question whose choices differ in something a screen shows, such as layout, which component to use, visual hierarchy, or how loading, empty, and error states appear. Ask every other question exactly as this protocol does without this rule.</trigger>
