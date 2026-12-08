@@ -650,13 +650,39 @@ class ArtifactShapeTests(unittest.TestCase):
             self.assertIn(phrase, text("consistency"))
         self.assertIn("text wireframe", text("fidelity"))
         self.assertIn("explicitly asks", text("fidelity"))
-        self.assertIn("show the text wireframe instead", text("fallback"))
+        self.assertIn("full-page HTML sample per choice", text("fidelity"))
+        self.assertIn("show the text wireframe and the sample links instead", text("fallback"))
+        # Full-page HTML costs many more tokens, so each story or quickfix confirms it once.
+        for phrase in ("meta.md `html_samples`", "HTML samples bullet", "many more tokens", "never asked again for that record", "outside the single-blocker limit"):
+            self.assertIn(phrase, text("html-setting"))
+        self.assertIn("the HTML-samples confirmation", (REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8"))
+        # Samples are opened while deciding: rendered when the host can, linked from a CLI.
+        for phrase in ("before asking", "clickable link"):
+            self.assertIn(phrase, text("display"))
         for phrase in ("`Illustrative`", "no real personal data", "no external assets, scripts"):
             self.assertIn(phrase, text("safety"))
-        folders = {child.tag for child in rule.find("sample-folders")}
-        self.assertEqual({"work-item", "quickfix", "foundation"}, folders)
+        folders = {child.tag: child.text for child in rule.find("sample-folders")}
+        self.assertEqual({"work-item", "quickfix", "foundation"}, set(folders))
+        self.assertEqual("devspec/work-items/<id>/docs/visual-samples/", folders["work-item"])
+        self.assertEqual("devspec/quickfixes/QF-<number>-<slug>/docs/visual-samples/", folders["quickfix"])
+        self.assertEqual("devspec/foundation/samples/", folders["foundation"])
+        # A sample's name traces it to the decision, request, or observation it illustrates.
+        for phrase in ("`<decision-id>-<choice-slug>`", "`request-<slug>`", "`observation-<observation-id>-<slug>`", "`-v2`"):
+            self.assertIn(phrase, text("naming"))
         self.assertIn("only the chosen choice's sample", text("save"))
-        self.assertIn("never commit an unchosen sample", text("save"))
+        # A rejected sample is kept until the record closes, so revisiting a choice costs no
+        # regeneration, but it is never linked or read as the decided design.
+        for phrase in ("`rejected/` subfolder under the same name", "Tell the developer", "never linked from a decision"):
+            self.assertIn(phrase, text("save"))
+        for phrase in ("`stage: complete`", "routed quickfix", "`docs/visual-samples/rejected/`"):
+            self.assertIn(phrase, text("cleanup"))
+        for name in ("implement", "review", "quickfix"):
+            with self.subTest(name):
+                self.assertIn("cleanup rule", contract_text(name))
+        self.assertIn("never answers a material question or widens scope", text("on-request"))
+        attachments = (REPO / "devspec/protocols/attachments.xml").read_text(encoding="utf-8")
+        self.assertIn("never index, count, or summarize them here", attachments)
+        self.assertIn("Do not carry the quickfix's `docs/visual-samples/`", attachments)
         self.assertIn("not a devspec.diagram family template", text("fidelity"))
         self.assertIn("never a pixel-perfect specification", text("use"))
 
@@ -669,6 +695,12 @@ class ArtifactShapeTests(unittest.TestCase):
             (REPO / "devspec/work-items/_template/meta.md").read_text(encoding="utf-8"),
             r"(?m)^visual_samples: inherit$",
         )
+        self.assertRegex(
+            (REPO / "devspec/work-items/_template/meta.md").read_text(encoding="utf-8"),
+            r"(?m)^html_samples: ask$",
+        )
+        self.assertIn("- HTML samples: ask | on | off", (REPO / "devspec/quickfixes/_template.md").read_text(encoding="utf-8"))
+        self.assertIn("meta.md `html_samples`", contract_text("refine"))
         for name in ("techstack", "extract"):
             with self.subTest(name):
                 outputs = {a.attrib["path"] for a in workflow(name).find("outputs")}
@@ -680,9 +712,10 @@ class ArtifactShapeTests(unittest.TestCase):
         for name in ("tasks", "implement", "review"):
             with self.subTest(name):
                 self.assertIn("visual sample", contract_text(name))
-        for template in ("devspec/work-items/_template/decisions.md", "devspec/foundation/_template/decisions.md", "devspec/quickfixes/_template.md"):
+        for template in ("devspec/work-items/_template/decisions.md", "devspec/quickfixes/_template.md"):
             with self.subTest(template):
-                self.assertIn("`samples/<file>`", (REPO / template).read_text(encoding="utf-8"))
+                self.assertIn("`docs/visual-samples/<file>`", (REPO / template).read_text(encoding="utf-8"))
+        self.assertIn("`samples/<file>`", (REPO / "devspec/foundation/_template/decisions.md").read_text(encoding="utf-8"))
 
     def test_record_templates_start_at_a_registered_next_action(self) -> None:
         # A record is dispatched by its saved next action, so a template must start at a

@@ -162,6 +162,16 @@ uvx devspec doctor --target . --profile all
 
 **What to expect.** On confirm, the mockup is copied into `docs/` with the task ID in its index row, the task is built to the confirmed items in the same run, and each deviation is listed in the Attachments Applied table of `implement.md` as not built. An approved criterion always wins over the mockup. To get a deviation built, run `/devspec.changerequest`, which starts a new scope revision. Review checks the work against the confirmed items, not the whole mockup.
 
+### Compare UI choices with full-page samples
+
+**Scenario.** A refinement question asks how the export dialog should lay out its filters, and you want to see each option as a whole screen before choosing.
+
+1. With visual samples on, the first visual question of a story asks once whether this story builds a full-page HTML sample for each choice. HTML samples use many more tokens than text wireframes, so the answer is kept in `meta.md` `html_samples` (or the quickfix's HTML samples bullet) and is not asked again for that story.
+2. Each choice's sample is written to `docs/visual-samples/` before the question is asked. A host that can render HTML shows it beside the choice. A terminal CLI lists each file path as a link to open in a browser.
+3. To see a sample of a request or an observation outside a question, ask for one, for example `/devspec.implement Show observation OBS-2 as a sample`.
+
+**What to expect.** Each file is named after its source: `<decision-id>-<choice-slug>.html` for a question's choice, `request-<slug>.html` for a request, and `observation-<observation-id>-<slug>.html` for an observation. Once you answer, the chosen sample stays and is linked from its decision row. The rejected samples move to `docs/visual-samples/rejected/` under the same names, and you are told which ones moved, so you can revisit the decision without regenerating them. They are never linked or read as the design, and the `rejected/` folder is deleted when the story or quickfix closes. Samples are not attachments, so they never appear in `docs/index.md`. Every sample is labelled `Illustrative` and is a reference, never a pixel-perfect specification. `devspec/protocols/ask.xml` owns these rules.
+
 ### Add a related requirement after implementation started
 
 **Scenario.** After export implementation begins, product asks for a new JSON format in the same feature.

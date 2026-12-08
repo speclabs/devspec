@@ -16,6 +16,7 @@ updated: <yyyy-mm-dd>
 - Risk basis: <why the change is localized and low risk>
 - Evidence:
 - Attachments: none | `docs/index.md` (N files)
+- HTML samples: ask | on | off
 - Changed areas:
 - Validation:
 - Outcome:
@@ -25,7 +26,7 @@ updated: <yyyy-mm-dd>
 
 ## Decisions
 
-One row per material question, in the shape `devspec/protocols/ask.xml` requires. When the ask protocol saves a visual sample for the chosen answer, link it in Answer or skip reason as `samples/<file>`.
+One row per material question, in the shape `devspec/protocols/ask.xml` requires. When the ask protocol saves a visual sample for the chosen answer, link it in Answer or skip reason as `docs/visual-samples/<file>`.
 
 | ID | Material question | Evidence | Impact | Choices | Recommended | Recommendation justification | Applicability | Canonical rule link | Answer or skip reason | Status |
 |---|---|---|---|---|---|---|---|---|---|---|

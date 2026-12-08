@@ -10,7 +10,7 @@ The package version has one source: `__version__` in `src/devspec/__init__.py`. 
 
 | Workflow | Trigger | Builds | Publishes |
 |---|---|---|---|
-| `python-package-ci.yml` | Push to `main`, pull request, manual | Tests on Ubuntu, macOS, and Windows with Python 3.10 and 3.14; wheel and sdist; wheel smoke test | Nothing |
+| `python-package-ci.yml` | Push to `main`, pull request, manual | Tests on Ubuntu, macOS, and Windows with Python 3.11 and 3.14; wheel and sdist; wheel smoke test | Nothing |
 | `python-package-publish.yml` | `v*` tag, manual | Wheel, sdist, and `devspec-python-package-checksums.txt` | PyPI and the GitHub release on a tag; TestPyPI only when a manual run selects `testpypi` |
 | `winget-package-publish.yml` | `v*` tag, manual | Portable `devspec.exe`, `devspec.exe.sha256`, and versioned WinGet manifests | The GitHub release on a tag |
 | `homebrew-package-publish.yml` | `v*` tag, manual | Tap-ready `Formula/devspec.rb` and the PyPI sdist SHA-256 | Nothing |
@@ -39,7 +39,7 @@ uvx --from dist/devspec-X.Y.Z-py3-none-any.whl devspec --version
 
 ## Release checklist
 
-1. Update `__version__` in `src/devspec/__init__.py`, merge to `main`, and confirm `Python Package CI` passes.
+1. Update `__version__` in `src/devspec/__init__.py`, replace `Unreleased` with the release date in `CHANGELOG.md`, merge to `main`, and confirm `Python Package CI` passes.
 2. Optional rehearsal: run `WinGet Package Publish` manually on `main` to prove the executable builds, and run `Python Package Publish` with `testpypi` to rehearse the upload.
 3. Tag the merged commit and push the tag:
 
@@ -48,7 +48,7 @@ uvx --from dist/devspec-X.Y.Z-py3-none-any.whl devspec --version
    git push origin vX.Y.Z
    ```
 
-4. Confirm that the three tag workflows pass, PyPI lists the version, and the GitHub release carries the Python artifacts, `devspec.exe`, `devspec.exe.sha256`, and the WinGet manifests.
+4. Copy the version's `CHANGELOG.md` section into the GitHub release notes. Confirm that the three tag workflows pass, PyPI lists the version, and the GitHub release carries the Python artifacts, `devspec.exe`, `devspec.exe.sha256`, and the WinGet manifests.
 5. **WinGet.** Download the `devspec-winget-package` artifact and validate its `manifests/s/SpecLabs/Devspec/X.Y.Z/` folder:
 
    ```powershell

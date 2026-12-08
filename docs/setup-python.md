@@ -1,6 +1,6 @@
 # Python and uvx setup
 
-Use this route on Windows, macOS, or Linux when Python 3.10 or newer is available. Choose `uvx` for one-off use, or `uv tool` or `pipx` for a persistent CLI installation.
+Use this route on Windows, macOS, or Linux when Python 3.11 or newer is available. Choose `uvx` for one-off use, or `uv tool` or `pipx` for a persistent CLI installation.
 
 These guides describe devspec 0.3.0 and later. Releases 0.2.x and earlier shipped a different CLI and framework layout. If `devspec --version` fails or reports 0.2.x, upgrade the CLI with the commands below and then follow [Upgrade from devspec 0.2.x](setup-lifecycle.md#upgrade-from-devspec-02x). If the newest published release is still 0.2.x, or PyPI is unreachable, use [manual copy from `main`](manual-copy.md), which never requires Python or a package manager.
 

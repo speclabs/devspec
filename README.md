@@ -11,7 +11,6 @@ devspec is a compact, resumable spec-driven workflow for AI coding agents. Git-t
 | Windows package-manager installation | [WinGet](docs/setup-winget.md) |
 | macOS/Linux package-manager installation | [Homebrew](docs/setup-homebrew.md) |
 | Already installed the CLI; need init, upgrade, or profile changes | [CLI lifecycle](docs/setup-lifecycle.md) |
-| A repository already uses devspec 0.4.x | [Upgrade to devspec 1.0.0](docs/setup-lifecycle.md#upgrade-to-devspec-100) |
 | A repository already uses devspec 0.3.x | [Upgrade from devspec 0.3.x](docs/setup-lifecycle.md#upgrade-from-devspec-03x) |
 | A repository already uses devspec 0.2.x | [Upgrade from devspec 0.2.x](docs/setup-lifecycle.md#upgrade-from-devspec-02x) |
 
@@ -57,7 +56,9 @@ Follow the scenario-based [how-to guide](docs/how-to.md) to choose the right com
 
 Two rules apply throughout. Confirm single-repository or multi-repository scope before every `devspec.*` command, unless current canonical evidence already records it. After starting a story, run the work-item commands or `continue` without repeating its ID: private per-worktree context resumes only the recorded next action.
 
-## Contributing and releases
+## Versions, contributing, and releases
+
+[Versioning and compatibility](docs/versioning.md) defines what a version number promises, and the [changelog](CHANGELOG.md) records every release.
 
 Run the test suite with `uv run python -m unittest discover -s tests`. Release pipelines, one-time publishing setup, and the release checklist are in [packaging/README.md](packaging/README.md).
 

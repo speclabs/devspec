@@ -164,7 +164,7 @@ REVISION_RECORDS = ("finalize.md", "tasks.md", "implement.md", "review.md")
 
 
 def migrate_record_layout(root: Path, *, dry_run: bool = False) -> list[str]:
-    """Wrap a pre-0.4 brief, task, implementation, or review record in `## Revision <n>` and `### Pass 1`.
+    """Wrap a pre-1.0 brief, task, implementation, or review record in `## Revision <n>` and `### Pass 1`.
 
     The old body is kept byte for byte apart from its headings, which move down two levels so they
     sit inside the pass. Headings inside fenced code are left alone.
@@ -226,7 +226,7 @@ def doctor(root: Path, profile: str) -> list[str]:
     valid_runs = {"active", "blocked", "complete"}
     valid_next = {f"devspec.{command.name}" for command in COMMANDS} | {"none", "return-to-caller", "resume-origin"}
     lifecycle_templates = {
-        "devspec/work-items/_template/meta.md": ("scope_revision:", "planned_revision:", "implemented_revision:", "reviewed_revision:", "visual_samples:"),
+        "devspec/work-items/_template/meta.md": ("scope_revision:", "planned_revision:", "implemented_revision:", "reviewed_revision:", "visual_samples:", "html_samples:"),
         "devspec/foundation/_template/preferences.md": ("| Visual samples |", "`ask-per-story`"),
         "devspec/work-items/_template/story.md": ("Source Record", "Immutable provider ID", "MCP resolution method", "User confirmation", "Attachments", "Raised by", "Affected Areas"),
         "devspec/attachments/_template/index.md": ("| File | Kind | Added | By | Summary | Used for |",),
