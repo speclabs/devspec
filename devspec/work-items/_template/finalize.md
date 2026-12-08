@@ -24,6 +24,13 @@
 | OWASP category | Applicability | Required control | Planned evidence | Status or blocker |
 |---|---|---|---|---|
 
+##### Proposed Exceptions
+
+One row per suspected false-positive or not-applicable category, recorded under the security protocol before the brief can be ready. A real unresolved vulnerability is never recorded here.
+
+| OWASP category | Disposition | Developer confirmation | Rationale and enforceable evidence | Revalidate when |
+|---|---|---|---|---|
+
 #### Implementation Brief
 
 ##### Approach

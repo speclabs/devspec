@@ -12,13 +12,15 @@ updated: <yyyy-mm-dd>
 # Quickfix
 
 - Request:
+- Scope: UI | internal API | function/job | library | configuration | tests | <bounded scope>
+- Risk basis: <why the change is localized and low risk>
 - Evidence:
 - Attachments: none | `docs/index.md` (N files)
 - Changed areas:
 - Validation:
 - Outcome:
 
-- Route: complete | blocked (`devspec.clarify`) | routed (`devspec.story`)
+- Route: complete | routed (`devspec.story`); a blocker sets `run: blocked` and keeps the route open
 - Routed to work item: <id or none>
 
 ## Decisions

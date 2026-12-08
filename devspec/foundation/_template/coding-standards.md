@@ -11,11 +11,11 @@ Record only standards that change implementation or review behavior. Give each r
 
 Give each reusable code or test snippet a stable `EX-###` ID. State every standard it demonstrates, cite the local source path for observed code, and use the source form `user directive, YYYY-MM-DD` for a developer-defined example. Keep snippets focused, language-fenced, and free of secrets. A single example may apply to multiple standards.
 
-### EX-001: &lt;short example title&gt;
+### EX-001: <short example title>
 
 Applies to: CS-001
-Source: `&lt;repository-relative source path&gt;` | user directive, YYYY-MM-DD
+Source: `<repository-relative source path>` | user directive, YYYY-MM-DD
 
-```&lt;language&gt;
-&lt;concise code or test snippet&gt;
+```<language>
+<concise code or test snippet>
 ```

@@ -17,7 +17,7 @@ Invocation: `/devspec.quickfix Fix Orders empty-state text`
   <scope>Use only for one localized, low-risk change that needs no work item. Route anything outside that boundary to devspec.story before editing code.</scope>
   <input>One localized bug fix or small enhancement, or the ID of an existing quickfix record to continue.</input>
   <rules>
-    <rule>Select one primary scope: UI, internal API, function/job, library, configuration, tests, or a user-defined bounded scope.</rule>
+    <rule>Select one primary scope: UI, internal API, function/job, library, configuration, tests, or a user-defined bounded scope. Record it in the record's Scope field and the front-matter `type` as `bug` or `enhancement`.</rule>
     <rule>A user-defined scope is allowed only when it is documented as localized and low risk; otherwise route it to story before editing code.</rule>
     <rule>Create a QF record, implement, and run focused validation in the same command. Keep `stage: triage` until the record ends complete or routed, and checkpoint each step in `last` as triaged, implemented, or validated.</rule>
     <rule>Given the ID of an existing quickfix record, or when devspec.clarify resumes one, continue that record's quickfix.md from the progress its `last` records: triaged, implemented, or validated. Never re-triage code already implemented. Do not create a folder, ask the number question again, or reselect the scope the record already holds. A record at `routed` or `complete` is not continued here: report its recorded next action instead.</rule>

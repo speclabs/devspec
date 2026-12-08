@@ -4,7 +4,7 @@ Canonical contracts in `devspec/contracts/` own command behavior. This document 
 
 ## State records
 
-- A diagram records queue status, and its queue row is its state record, then returns to its invoking workflow without changing that workflow's state.
+- A diagram that serves a calling command records queue status, and its queue row is its state record; a directly requested diagram uses the foundation decision record. It then returns to its invoking workflow without changing that workflow's state.
 - The selected current work item is private convenience state, never workflow evidence and never committed. `devspec/protocols/current-work-item.xml` owns where it is stored and how it is selected, validated, and cleared.
 
 ## Work-item stages
@@ -14,7 +14,7 @@ Canonical contracts in `devspec/contracts/` own command behavior. This document 
 | `intake` | `devspec.story` |
 | `refinement` | `devspec.refine` or `devspec.clarify` |
 | `tasks` | `devspec.tasks` or `devspec.clarify` |
-| `implementation` | `devspec.implement`, `devspec.clarify`, or `devspec.tasks` to correct the current-revision plan before any task has started; a correction that blocks stays at `implementation` and resumes `devspec.tasks` |
+| `implementation` | `devspec.implement`, `devspec.clarify`, or `devspec.tasks` to correct the current-revision plan before any task has started or when `devspec.implement`'s pre-pass requests a plan correction; a correction that blocks stays at `implementation` and resumes `devspec.tasks` |
 | `review` | `devspec.review` or `devspec.clarify` |
 | `complete` | terminal (`next: none`) |
 
@@ -26,6 +26,6 @@ A work-item stage that records a material blocker routes to `devspec.clarify` an
 
 - Existing repository: `devspec.extract → devspec.story`.
 - New repository: `devspec.projectcontext → devspec.techstack → devspec.codebase-structure → devspec.coding-standards → devspec.rules → devspec.story`. A targeted foundation update returns to its caller after completing its declared artifact.
-- Work item: `devspec.story → devspec.refine → devspec.tasks → devspec.implement → devspec.review`. `devspec.tasks` writes the readiness brief, validation plan, and task list in one run. From `tasks`, it returns a story with an open or newly exposed requirement gap to `devspec.refine` as an active route, not a blocker. From `implementation`, it may re-run to correct its own plan at the same scope revision while no task is in-progress or complete, adding a new pass as `devspec/protocols/revision.xml` lays out. A new or widened requirement is not a correction and goes to `devspec.changerequest`. Review results are `accepted → complete`, `rework-required → devspec.implement`, or `blocked → devspec.clarify`.
+- Work item: `devspec.story → devspec.refine → devspec.tasks → devspec.implement`, with `devspec.review` only when the developer keeps the work item open for it. `devspec.tasks` writes the readiness brief, validation plan, and task list in one run. From `tasks`, it returns a story with an open or newly exposed requirement gap to `devspec.refine` as an active route, not a blocker. From `implementation`, it may re-run to correct its own plan at the same scope revision while no task is in-progress or complete, adding a new pass as `devspec/protocols/revision.xml` lays out. A new or widened requirement is not a correction and goes to `devspec.changerequest`. `devspec.implement` implements the tasks one by one, runs exactly one built-in review-and-fix round and a security review, then asks the developer to decide, or records `kept-open-for-review` without asking when that is the only choice left: `closed → complete`, `kept-open-for-review → devspec.review`, or `rework-now → devspec.implement`; a pre-pass that finds the plan needs changing ends with `plan-correction → devspec.tasks`. An explicit review's results are `accepted → complete`, `rework-required → devspec.implement`, or `blocked → devspec.clarify`.
 - Work-item IDs are optional selectors for switching or resolving ambiguity. Without one, the current-work-item protocol resolves which work item a command acts on.
 - `devspec.clarify` resolves one decision and resumes its saved originating command. It finds the blocked work item, quickfix, or foundation record itself, from an ID, a QF ID, or a foundation command name, or by listing every blocked record when none is given. `devspec.changerequest` is allowed only after planning and before the work item is complete, and always routes to `devspec.refine` with a new revision before `devspec.tasks` runs again. `devspec.quickfix` ends complete, blocks to `devspec.clarify`, or routes to `devspec.story`. `devspec.diagram` returns to its caller, recording an evidence gap on its queue row instead of blocking the caller; a directly requested diagram ends terminal or blocks to `devspec.clarify`.
