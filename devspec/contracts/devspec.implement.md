@@ -57,5 +57,5 @@ Invocation: `/devspec.implement [work-item-id]`
     <transition outcome="plan-correction" stage="implementation" run="active" next="devspec.tasks" />
     <transition outcome="material-blocker" stage="implementation" run="blocked" next="devspec.clarify" />
   </transitions>
-  <closure>Record the changed-work baseline, mark a task complete only after its recorded validation passes, and record the developer's close decision. Closed, kept-open, and rework stamp `implemented_revision`; a plan correction and a blocker do not. Closed also stamps `reviewed_revision` and clears current-work-item context; every other outcome preserves it.</closure>
+  <closure>Record the changed-work baseline, mark a task complete only after its recorded validation passes, and record the developer's close decision. Closed, kept-open, and rework stamp `implemented_revision`; a plan correction and a blocker do not. Closed also stamps `reviewed_revision`, deletes the rejected visual samples under the ask protocol's cleanup rule, and clears current-work-item context; every other outcome preserves it.</closure>
 </workflow>

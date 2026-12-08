@@ -38,5 +38,5 @@ Invocation: `/devspec.quickfix Fix Orders empty-state text`
     <transition outcome="material-blocker" stage="triage" run="blocked" next="devspec.clarify" />
     <transition outcome="routed" stage="routed" run="active" next="devspec.story" />
   </transitions>
-  <closure>Record the selected route, validation evidence, and terminal next action. Direct implementation is allowed only for the declared low-risk scope.</closure>
+  <closure>Record the selected route, validation evidence, and terminal next action. Complete deletes the rejected visual samples under the ask protocol's cleanup rule. Direct implementation is allowed only for the declared low-risk scope.</closure>
 </workflow>

@@ -226,7 +226,7 @@ def doctor(root: Path, profile: str) -> list[str]:
     valid_runs = {"active", "blocked", "complete"}
     valid_next = {f"devspec.{command.name}" for command in COMMANDS} | {"none", "return-to-caller", "resume-origin"}
     lifecycle_templates = {
-        "devspec/work-items/_template/meta.md": ("scope_revision:", "planned_revision:", "implemented_revision:", "reviewed_revision:", "visual_samples:"),
+        "devspec/work-items/_template/meta.md": ("scope_revision:", "planned_revision:", "implemented_revision:", "reviewed_revision:", "visual_samples:", "html_samples:"),
         "devspec/foundation/_template/preferences.md": ("| Visual samples |", "`ask-per-story`"),
         "devspec/work-items/_template/story.md": ("Source Record", "Immutable provider ID", "MCP resolution method", "User confirmation", "Attachments", "Raised by", "Affected Areas"),
         "devspec/attachments/_template/index.md": ("| File | Kind | Added | By | Summary | Used for |",),

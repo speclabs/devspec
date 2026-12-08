@@ -52,5 +52,5 @@ Invocation: `/devspec.review [work-item-id]`
     <transition outcome="rework-required" stage="implementation" run="active" next="devspec.implement" />
     <transition outcome="blocked" stage="review" run="blocked" next="devspec.clarify" />
   </transitions>
-  <closure>Verify the recorded changed-work baseline. Accepted is terminal and clears current-work-item context; rework returns only affected tasks to implementation and blocked work preserves context.</closure>
+  <closure>Verify the recorded changed-work baseline. Accepted is terminal, deletes the rejected visual samples under the ask protocol's cleanup rule, and clears current-work-item context; rework returns only affected tasks to implementation and blocked work preserves context.</closure>
 </workflow>

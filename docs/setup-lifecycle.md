@@ -121,35 +121,19 @@ Changing to a narrower profile does not delete wrappers from other agents. `diff
 
 For a new repository, start with `devspec.projectcontext`. For an existing repository, start with `devspec.extract`. Then follow the route in [the workflow guide](workflows.md). Use `devspec.quickfix` only for one localized, low-risk change.
 
-## Upgrade to devspec 1.0.0
-
-devspec 1.0.0 adds a built-in review to `devspec.implement`, which now finishes a work item in one run. It checks the pending tasks once for the best approach, builds them one by one, runs exactly one built-in review-and-fix round and a security review, then shows every outstanding observation with its difficulty and priority and asks whether to close the story, keep it open for an explicit `devspec.review`, or rework the outstanding observations now. The work-item route is now `devspec.story → devspec.refine → devspec.tasks → devspec.implement`; `devspec.review` runs only when the developer keeps the work item open for it.
-
-The built-in review is written to `review.md` as a pass marked `Reviewed by: devspec.implement (built-in)`. The `review.md` template gains a `Reviewed by:` line (with `self-review` when the review lenses could not run as subagents), the built-in outcomes `closed`, `kept-open-for-review`, and `rework-now`, the `proposed-not-applicable` and `proposed-false-positive` dispositions, and Difficulty, Priority, and Status columns in place of Severity in its Findings table. The `implement.md` template gains an Approach Pre-pass section and no longer has its own security table; security results live in `review.md`. `finalize.md` gains a Proposed Exceptions table, `decisions.md` defines its Status values with `blocker` marking the active blocker, and the quickfix record gains Scope and Risk basis fields. A new `plan-correction` outcome lets the pre-pass hand a plan that needs changing back to `devspec.tasks`. Each quick fix is checked once against its finding, and a security finding counts as fixed only with a regression test that fails without the fix. An OWASP false-positive or not-applicable exception now needs approval from a named human reviewer other than the developer who confirmed it; `devspec.review` asks for the reviewer's name and approval evidence through `devspec.clarify`, so an existing exception confirmed only by an agent stays proposed until a person approves it. A change request carries the earlier revision's outstanding findings, unfinished tasks, and unbuilt attachment deviations into the story, and a revision 2 or later plan covers only that change. No record is migrated: a work item already at `stage: review` still runs `devspec.review`, and an earlier review pass keeps its old columns.
-
-1. Upgrade the CLI with its package manager.
-2. From a clean Git working tree in the target repository, preview and apply the upgrade:
-
-   ```powershell
-   devspec sync --target . --profile all --dry-run
-   devspec sync --target . --profile all
-   devspec doctor --target . --profile all
-   ```
-
-   `sync` replaces every framework file the release changed that has not been edited locally; it reports a locally edited file instead of overwriting it.
-3. Commit the result, including `devspec/.install-manifest.json`.
-
-The same upgrade adds `devspec/protocols/parallel.xml`. `devspec.extract`, `devspec.refine`, `devspec.tasks`, `devspec.implement`, `devspec.review`, and `devspec.diagram` may hand read-only evidence gathering and review lenses to subagents when the host supports them. `sync` never writes `foundation/preferences.md`, which commands create from its template, so an existing file has no `Subagents` or `Subagent cap` row; a missing row means `auto` with a cap of 4. To turn subagents off or change the cap, run a targeted `/devspec.techstack` update, such as `/devspec.techstack Set Subagents to off`; do not edit `preferences.md` by hand.
-
-A manual-copy installation updates the same files by hand as the [manual copy guide](manual-copy.md#5-update-manually) describes.
-
 ## Upgrade from devspec 0.3.x
 
-devspec 1.0.0 merges `devspec.finalize` into `devspec.tasks` and adds attachments.
+devspec 1.0.0 merges `devspec.finalize` into `devspec.tasks`, gives `devspec.implement` a built-in review and close decision, and adds attachments and read-only subagents. A repository copied from `main` before the 1.0.0 release upgrades the same way; `sync` applies only what it still lacks.
 
-The work-item route is now `devspec.story → devspec.refine → devspec.tasks → devspec.implement → devspec.review`. `devspec.tasks` writes the readiness brief (still `finalize.md`), the validation plan, and the ordered task list (`tasks.md`) in one run, and corrects that plan before any task has started. The `finalization` stage and the `finalized_revision` key are gone; `planned_revision` is the one planning stamp. Each `finalize.md`, `tasks.md`, `implement.md`, and `review.md` now holds one `## Revision <n>` section per scope revision with a `### Pass <k>` inside it for each run, newest first.
+The work-item route is now `devspec.story → devspec.refine → devspec.tasks → devspec.implement`; `devspec.review` runs only when the developer keeps the work item open for it. `devspec.tasks` writes the readiness brief (still `finalize.md`), the validation plan, and the ordered task list (`tasks.md`) in one run, and corrects that plan before any task has started. The `finalization` stage and the `finalized_revision` key are gone; `planned_revision` is the one planning stamp. Each `finalize.md`, `tasks.md`, `implement.md`, and `review.md` now holds one `## Revision <n>` section per scope revision with a `### Pass <k>` inside it for each run, newest first.
+
+`devspec.implement` gains a built-in review and now finishes a work item in one run. It checks the pending tasks once for the best approach, builds them one by one, runs exactly one built-in review-and-fix round and a security review, then shows every outstanding observation with its difficulty and priority and asks whether to close the story, keep it open for an explicit `devspec.review`, or rework the outstanding observations now.
+
+The built-in review is written to `review.md` as a pass marked `Reviewed by: devspec.implement (built-in)`. The `review.md` template gains a `Reviewed by:` line (with `self-review` when the review lenses could not run as subagents), the built-in outcomes `closed`, `kept-open-for-review`, and `rework-now`, the `proposed-not-applicable` and `proposed-false-positive` dispositions, and Difficulty, Priority, and Status columns in place of Severity in its Findings table. The `implement.md` template gains an Approach Pre-pass section and no longer has its own security table; security results live in `review.md`. `finalize.md` gains a Proposed Exceptions table, `decisions.md` defines its Status values with `blocker` marking the active blocker, and the quickfix record gains Scope and Risk basis fields. A new `plan-correction` outcome lets the pre-pass hand a plan that needs changing back to `devspec.tasks`. Each quick fix is checked once against its finding, and a security finding counts as fixed only with a regression test that fails without the fix. An OWASP false-positive or not-applicable exception now needs approval from a named human reviewer other than the developer who confirmed it; `devspec.review` asks for the reviewer's name and approval evidence through `devspec.clarify`, so an existing exception confirmed only by an agent stays proposed until a person approves it. A change request carries the earlier revision's outstanding findings, unfinished tasks, and unbuilt attachment deviations into the story, and a revision 2 or later plan covers only that change. These changes migrate no record: a work item already at `stage: review` still runs `devspec.review`, and an earlier review pass keeps its old columns.
 
 Each work item and quickfix can hold a `docs/` folder for the mockups, documents, and emails a developer supplies, governed by the new `devspec/protocols/attachments.xml`. To give a quickfix somewhere to keep them, its record moved from the flat file `devspec/quickfixes/QF-<number>-<slug>.md` to `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`. Work items need no migration.
+
+The upgrade also adds `devspec/protocols/parallel.xml`. `devspec.extract`, `devspec.refine`, `devspec.tasks`, `devspec.implement`, `devspec.review`, and `devspec.diagram` may hand read-only evidence gathering and review lenses to subagents when the host supports them. `sync` never writes `foundation/preferences.md`, which commands create from its template, so an existing file has no `Subagents` or `Subagent cap` row; a missing row means `auto` with a cap of 4. To turn subagents off or change the cap, run a targeted `/devspec.techstack` update, such as `/devspec.techstack Set Subagents to off`; do not edit `preferences.md` by hand.
 
 1. Upgrade the CLI with its package manager, and confirm `devspec --version` reports 1.0.0 or later.
 2. From a clean Git working tree in the target repository, preview the upgrade:
@@ -179,7 +163,7 @@ Attachments are committed with their record. For large binary files consider Git
 
 devspec 0.3.0 replaced the 0.2.x framework. Commands are now contracts in `devspec/contracts/` that load shared `devspec/protocols/`, every wrapper was regenerated, the CLI reports its version with `devspec --version` (the 0.2.x `devspec version` still works as an alias), and the `core` profile no longer exists. A 0.2.x installation upgrades in place, and one `sync` from 0.2.x to 1.0.0 also applies every 0.3.x change:
 
-1. Upgrade the CLI with its package manager, and confirm `devspec --version` reports 0.3.0 or later.
+1. Upgrade the CLI with its package manager, and confirm `devspec --version` reports 1.0.0 or later.
 2. From a clean Git working tree in the target repository, preview the upgrade:
 
    ```powershell
