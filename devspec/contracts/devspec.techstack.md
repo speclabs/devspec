@@ -20,7 +20,7 @@ Invocation: `/devspec.techstack`
     <rule>Record runtime, languages, frameworks, data stores, tooling, supported versions, and material constraints.</rule>
     <rule>Record the visual-samples project default in `devspec/foundation/preferences.md` once during the new foundation chain. When the recorded stack includes a UI layer, such as a web, desktop, or mobile front end or server-rendered views, ask one material question offering `off`, `on`, and `ask-per-story` and recommending `on`; when it has no UI layer, record `off` as inferred without asking. Link the value to its decision, or to its evidence when inferred. Never re-ask a recorded value except in a targeted update that asks to change it or that records a new UI layer over an inferred `off`.</rule>
   </rules>
-  <entry>Completed project context in the new foundation chain, or an explicit targeted update, including a visual-samples preference change in a repository devspec.extract baselined; reject an existing-system baseline request.</entry>
+  <entry>Completed project context in the new foundation chain, or an explicit targeted update, including a visual-samples or subagents preference change in a repository devspec.extract baselined; reject an existing-system baseline request.</entry>
   <outputs>
     <artifact path="devspec/foundation/tech-stack.md" />
     <artifact path="devspec/foundation/decisions.md" />

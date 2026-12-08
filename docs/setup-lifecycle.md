@@ -139,6 +139,8 @@ The built-in review is written to `review.md` as a pass marked `Reviewed by: dev
    `sync` replaces the implement and review contracts, the shared protocols, the work-item templates, and the implement wrappers when they have not been edited locally; it reports a locally edited file instead of overwriting it.
 3. Commit the result, including `devspec/.install-manifest.json`.
 
+The same upgrade adds `devspec/protocols/parallel.xml`. `devspec.extract`, `devspec.refine`, `devspec.tasks`, `devspec.implement`, `devspec.review`, and `devspec.diagram` may hand read-only evidence gathering and review lenses to subagents when the host supports them. `sync` never writes `foundation/preferences.md`, which commands create from its template, so an existing file has no `Subagents` or `Subagent cap` row; a missing row means `auto` with a cap of 3. Add the rows by hand, or run a targeted `/devspec.techstack` update, to turn subagents off or change the cap.
+
 A manual-copy installation updates the same files by hand as the [manual copy guide](manual-copy.md#5-update-manually) describes.
 
 ## Upgrade from devspec 0.3.x

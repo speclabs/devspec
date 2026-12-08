@@ -16,12 +16,14 @@ Invocation: `/devspec.review [work-item-id]`
     <protocol ref="repo-access" />
     <protocol ref="security" />
     <protocol ref="attachments" mode="support" />
+    <protocol ref="parallel" />
   </protocols>
   <scope>Use to judge completed implementation against the current scope revision's approved scope and recorded evidence. It runs when the developer keeps a work item open after devspec.implement's built-in review, and reads that built-in pass as an earlier pass of the current revision before writing its own. This command records findings; devspec.implement applies them.</scope>
   <input>An optional work-item ID with a brief, tasks, implementation record, and changed work.</input>
   <rules>
     <rule>Read only the changed-work baseline's changed paths and their direct callers, the current-revision brief, tasks, implementation, and earlier review records, including devspec.implement's built-in pass, the work item's decisions and the visual samples they link, the canonical rules and the foundation and architecture entries those records cite, the repository access records in codebase structure, and the work item's attachments under the attachments protocol. Do not re-review unchanged code or unrelated work items.</rule>
     <rule>Compare changed work to approved scope, task source coverage, the brief's foundation and architecture traces, validation evidence, and every applicable accepted material decision or canonical rule.</rule>
+    <rule>Under the parallel protocol, run the review as independent lenses, one subagent each: scope, task coverage, and decisions; correctness and validation evidence; complexity under the work protocol; and security. Each sees the changed-work baseline and the records it checks against, not the implementing agent's reasoning; verify, merge, and record their findings yourself.</rule>
     <rule>Check work built from an attachment against the confirmed items in implement.md's Attachments Applied table, not against the whole attachment. A listed deviation that was built anyway is a scope finding; an unbuilt deviation is not.</rule>
     <rule>Check UI work built from a decision with a linked visual sample against the difference that decision chose, not against the sample's exact pixels, spacing, or placeholder content. Built work that contradicts the chosen difference is a finding; a visual detail the sample merely illustrates is not.</rule>
     <rule>Verify the work against every protocol this work item loaded, and report a violation as a finding: evidence labels and changed-work baseline from state, revision currency from revision, scope and change discipline from work, access boundaries from repo-access, and the security gate from security.</rule>

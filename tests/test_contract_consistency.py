@@ -338,6 +338,30 @@ class RouteGraphTests(unittest.TestCase):
                 self.assertIn(field, review_template)
         self.assertIn("#### Approach Pre-pass", (REPO / "devspec/work-items/_template/implement.md").read_text(encoding="utf-8"))
 
+    def test_subagents_only_read_and_the_invoking_agent_verifies_and_writes(self) -> None:
+        # Parallel subagents must not cost quality: they never edit, write records, or ask, and
+        # nothing they return is recorded until the invoking agent has checked its evidence.
+        protocol = ElementTree.fromstring((REPO / "devspec/protocols/parallel.xml").read_text(encoding="utf-8"))
+        for tag, phrase in (("setting", "A missing row means `auto` with a cap of 3"),
+                            ("fallback", "run the same steps in order yourself"),
+                            ("delegate", "A subagent is read-only"),
+                            ("delegate", "never asks the developer anything"),
+                            ("delegate", "never the implementing agent's reasoning"),
+                            ("single-writer", "writes every record"),
+                            ("verify", "check each claim against its cited evidence"),
+                            ("cap", "Never run more subagents at once")):
+            with self.subTest(tag=tag, phrase=phrase):
+                self.assertIn(phrase, protocol.findtext(tag))
+        loaders = {c.name for c in COMMANDS if "parallel" in {r.attrib["ref"] for r in workflow(c.name).find("protocols")}}
+        self.assertEqual({"extract", "refine", "tasks", "implement", "review", "diagram"}, loaders)
+        for name in ("implement", "review"):
+            with self.subTest(name):
+                self.assertIn("correctness and validation evidence; complexity under the work protocol; and security", contract_text(name))
+                self.assertIn("not the implementing agent's reasoning", contract_text(name))
+        preferences = (REPO / "devspec/foundation/_template/preferences.md").read_text(encoding="utf-8")
+        self.assertIn("| Subagents | auto |", preferences)
+        self.assertIn("| Subagent cap | 3 |", preferences)
+
     def test_registry_restates_the_contracts_exactly(self) -> None:
         text = (REPO / "devspec/command-registry.md").read_text(encoding="utf-8")
         rows = table_rows(text, "Command")

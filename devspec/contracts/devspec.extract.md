@@ -13,6 +13,7 @@ Invocation: `/devspec.extract`
     <protocol ref="work" />
     <protocol ref="repo-access" />
     <protocol ref="security" />
+    <protocol ref="parallel" />
   </protocols>
   <scope>Use for the existing-system baseline of an approved source scope. This command completes the whole foundation chain in one run; do not also run the individual foundation commands for the same repository. It prepares diagram candidates and offers generation once; devspec.diagram owns every later diagram.</scope>
   <input>Explicitly confirmed source repository scope, or current canonical evidence that names each repository's role, local path, and allowed access.</input>
@@ -31,6 +32,7 @@ Invocation: `/devspec.extract`
     <rule>Generate exactly what the answer selects — every listed non-duplicate candidate, none, or only the entered IDs or subjects — validate each SVG XML file, update its queue status, and index completed durable output in the overview. Leave every ungenerated candidate listed in the queue, and keep the overview limited to completed diagram links.</rule>
     <rule>Record every path deliberately left out of inspection in `devspec/foundation/discovery-exclusions.md` with its reason, so a later run does not re-explore it or mistake the gap for missing evidence.</rule>
     <rule>Keep one extraction coverage item active and write discovered facts to their destination artifact, not queue state. Reuse recorded discovery methods and do not repeat a failed method unless its condition changed.</rule>
+    <rule>Under the parallel protocol, gather evidence for the foundation areas with one subagent each, inside the approved source scope: technology stack, codebase structure and layout, coding standards and their examples, OWASP baseline evidence, and roles and workflows; and gather each approved diagram candidate's evidence the same way. Keep one coverage item active while you verify and write each area's findings yourself.</rule>
   </rules>
   <entry>Existing system with confirmed source scope and no active incompatible extraction run; reject new-repository foundation authoring or an assumed workspace target.</entry>
   <outputs>

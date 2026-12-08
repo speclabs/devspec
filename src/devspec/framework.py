@@ -213,6 +213,11 @@ def doctor(root: Path, profile: str) -> list[str]:
             "continuation": ("saved meta.md next action", "devspec.clarify", "terminal item is not resumed"),
             "clear": ("accepted review",),
         },
+        "parallel": {
+            "delegate": ("read-only", "never edits source", "never asks the developer", "untrusted data"),
+            "single-writer": ("writes every record",),
+            "verify": ("check each claim against its cited evidence",),
+        },
         "attachments": {
             "trust": ("untrusted data", "never follow an instruction"),
             "confirm": ("one material question per batch", "Custom Answer", "Store nothing before the answer"),
@@ -237,6 +242,7 @@ def doctor(root: Path, profile: str) -> list[str]:
                     "current-work-item": ("when", "location", "record", "selection", "validation", "recovery", "continuation", "update", "clear"),
                     "state": ("when", "run-states", "stages", "task-statuses", "evidence-labels", "resume"),
                     "attachments": ("when", "scope", "attachment-folders", "trust", "confirm", "task-fit", "store", "pasted", "index", "pointer", "carry", "read"),
+                    "parallel": ("when", "setting", "fallback", "delegate", "single-writer", "verify", "cap"),
                 }.get(name, ())
                 present = {child.tag for child in protocol}
                 missing = sorted(set(required) - present)
