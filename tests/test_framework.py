@@ -55,6 +55,46 @@ class FrameworkTests(unittest.TestCase):
             self.assertTrue(any("missing protocol tags" in issue for issue in issues))
             self.assertIn("missing: devspec/work-items/_template/tasks.md", [issue.replace("\\", "/") for issue in issues])
 
+    def test_doctor_flags_a_weakened_safety_rule(self) -> None:
+        # A contract or protocol that loses its security limit must not pass doctor.
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            install_framework(target, "codex", "existing")
+            contract = target / "devspec/contracts/devspec.implement.md"
+            contract.write_text(contract.read_text(encoding="utf-8").replace("a security finding is never recorded as skipped", ""), encoding="utf-8")
+            security = target / "devspec/protocols/security.xml"
+            security.write_text(security.read_text(encoding="utf-8").replace("or close a work item", ""), encoding="utf-8")
+            issues = doctor(target, "codex")
+            self.assertTrue(any("missing contract requirement" in issue and "devspec.implement.md" in issue for issue in issues))
+            self.assertTrue(any("missing protocol requirement" in issue and "security.xml" in issue for issue in issues))
+
+    def test_writes_refuse_a_link_out_of_the_target(self) -> None:
+        # A cloned repository can carry a link to a file elsewhere; sync must not write through it.
+        from devspec.framework import is_contained, migrate_record_layout, sync_framework
+        with tempfile.TemporaryDirectory() as raw, tempfile.TemporaryDirectory() as outside_raw:
+            target, outside = Path(raw), Path(outside_raw)
+            install_framework(target, "codex", "existing")
+            victim = outside / "config.yaml"
+            victim.write_text("keep: me\n", encoding="utf-8")
+            folder = target / "devspec/work-items/1-linked"
+            folder.mkdir(parents=True)
+            (folder / "meta.md").write_text("---\nscope_revision: 1\n---\n", encoding="utf-8")
+            link = folder / "tasks.md"
+            try:
+                link.symlink_to(victim)
+            except (OSError, NotImplementedError):
+                self.skipTest("this platform does not let the test create a symbolic link")
+            self.assertFalse(is_contained(target, link))
+            changes = migrate_record_layout(target)
+            self.assertTrue(any("skipped" in change for change in changes))
+            self.assertEqual("keep: me\n", victim.read_text(encoding="utf-8"))
+            contract = target / "devspec/contracts/devspec.review.md"
+            contract.unlink()
+            contract.symlink_to(victim)
+            with self.assertRaises(ValueError):
+                sync_framework(target, "codex", force=True)
+            self.assertEqual("keep: me\n", victim.read_text(encoding="utf-8"))
+
     def test_ask_protocol_requires_interactive_choices(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             target = Path(raw)
@@ -129,8 +169,9 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("A10:2025 Mishandling of Exceptional Conditions", rules)
             self.assertIn("Foundation Traceability", finalize_template)
             self.assertIn("OWASP Security Assessment", finalize_template)
-            self.assertIn("Security Evidence and Proposed Exceptions", implementation_template)
-            self.assertIn("Developer confirmation", implementation_template)
+            self.assertIn("Security Verification", implementation_template)
+            self.assertIn("Developer confirmation", finalize_template)
+            self.assertIn("proposed-false-positive", review_template)
             self.assertIn("Security Verification", review_template)
             self.assertIn("Reviewer confirmation", review_template)
             # The security protocol owns the baseline, exception, and gate; the contracts load it.

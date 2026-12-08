@@ -20,7 +20,7 @@ For provider-backed story intake, pass one GitHub, Azure DevOps, Jira, GitLab, o
 |---|---|---|
 | `devspec/foundation/repository-state.md` says `existing` | `devspec.extract` | Start a work item after the baseline is ready. |
 | `devspec/foundation/repository-state.md` says `new` | `devspec.projectcontext` | Continue the new-foundation route. |
-| New feature, API contract, migration, security change, or multiple concerns | `devspec.story` | Refine, then plan tasks, implement, and review. |
+| New feature, API contract, migration, security change, or multiple concerns | `devspec.story` | Refine, then plan tasks and implement; implement reviews and security-checks the change before you close it. |
 | One local, low-risk correction | `devspec.quickfix` | Complete directly, clarify a blocker, or route to a story. |
 | A recorded material decision blocks current work | `devspec.clarify` | Resume the exact saved command. Name a blocked quickfix or foundation command, such as `/devspec.clarify QF-7`, or give no argument to pick from every blocked record. |
 | A related requirement arrives after planning | `devspec.changerequest` | Refine and re-plan the new scope revision. |
@@ -83,26 +83,25 @@ uvx devspec doctor --target . --profile all
 
 **What to expect.** Each command records its artifact and advances to the next command, or records an evidence blocker and routes to `/devspec.clarify`. After `devspec.rules`, the foundation is ready for `/devspec.story`.
 
-## 3. Deliver a feature from request to accepted review
+## 3. Deliver a feature from request to a closed story
 
 **Scenario.** Product asks for a customer-export API with authorization, audit evidence, and automated validation.
 
 1. Start one work item: `/devspec.story Add customer export API with authorization`.
 2. Run `/devspec.refine`. Every work item goes through it after intake: intake records only what the source supplied, lists the rest as open requirement gaps, and never reads the code. When the source was already complete, refinement records the affected areas and closes without questions.
-3. Run `/devspec.tasks`. In one run it checks readiness, asks its own security, compliance, and delivery questions, and writes the readiness brief, the validation plan, and the ordered task list. If it finds an open or new requirement gap, it returns the work item to `/devspec.refine` without recording a blocker; run `/devspec.refine` again. When the plan is ready, run the delivery route:
+3. Run `/devspec.tasks`. In one run it checks readiness, asks its own security, compliance, and delivery questions, and writes the readiness brief, the validation plan, and the ordered task list. If it finds an open or new requirement gap, it returns the work item to `/devspec.refine` without recording a blocker; run `/devspec.refine` again. When the plan is ready, run `/devspec.implement`.
+4. Implement checks the pending tasks once for the best approach (code to reuse, overlapping edits, a safer order) without adding, dropping, or merging tasks, builds and validates the tasks one by one, then runs exactly one built-in review-and-fix round and a security review. It fixes only quick findings: low difficulty, inside an approved task, and needing no new requirement, dependency, or decision.
+5. Implement then shows the tasks done, the quick fixes, the security result, and every outstanding observation with its difficulty and priority, and asks you to choose:
 
-```text
-/devspec.implement
-/devspec.review
-```
+   - Close story: the work item is complete and the outstanding observations are recorded as skipped. Close is not offered while a security finding is outstanding or a Security Verification row is `unresolved` (security findings are never skipped), while a proposed OWASP exception still needs reviewer confirmation (`/devspec.review` records it only after a named human reviewer other than you approves the exception), while any decision or rule verification is `not-verified`, or while a scope violation is outstanding.
+   - Keep open for devspec.review: run `/devspec.review` yourself for an explicit review. Its outcome is `accepted` (complete), `rework-required` (only the tasks its findings name are set back to `rework`; run `/devspec.implement`, which runs its pre-pass, those tasks, the built-in review, and the close question again), or `blocked` (run `/devspec.clarify`).
+   - Rework outstanding now: offered only when an outstanding observation names a task. Those tasks are set back to `rework` and the run ends; run `/devspec.implement` again for the new pass.
 
-4. Follow the review outcome exactly:
+   When these limits leave only one choice, implement does not ask: it records the reason and keeps the work item open for `/devspec.review`. When the review lenses could not run as separate subagents (`Subagents` is `off`, or the host has no subagents), the built-in review is recorded as a self-review and implement recommends Keep open for devspec.review.
 
-   - `accepted`: the work item is complete; no next command is required.
-   - `rework-required`: run `/devspec.implement`. Review has already set the tasks its findings name back to `rework`; the rest stay complete.
-   - `blocked`: run `/devspec.clarify`, then resume the saved command.
+   A material blocker at any point routes to `/devspec.clarify`, which resumes the saved command.
 
-**What to expect.** The brief, tasks, implementation, and review are stamped with the same scope revision. Each record keeps one `## Revision <n>` section per scope revision, with a `### Pass <k>` inside it for each run, newest first. To correct the plan before any task has started, run `/devspec.tasks` again: it adds a new pass and marks the earlier one superseded. Review checks the recorded changed-work baseline and the validation evidence, not just the code diff.
+**What to expect.** The brief, tasks, implementation, and review are stamped with the same scope revision. The built-in review is written to `review.md` as a pass marked `Reviewed by: devspec.implement (built-in)`, with your close decision; its security results go to the Security Verification table in `review.md`. Each record keeps one `## Revision <n>` section per scope revision, with a `### Pass <k>` inside it for each run, newest first. To correct the plan before any task has started, run `/devspec.tasks` again: it adds a new pass and marks the earlier one superseded. Review checks the recorded changed-work baseline and the validation evidence, not just the code diff.
 
 ## 4. Work across an API and a web application repository
 
@@ -168,9 +167,18 @@ uvx devspec doctor --target . --profile all
 **Scenario.** After export implementation begins, product asks for a new JSON format in the same feature.
 
 1. Run `/devspec.changerequest Add JSON export`.
-2. Follow the route back through `/devspec.refine`, `/devspec.tasks`, implementation, and review.
+2. Follow the route back through `/devspec.refine`, `/devspec.tasks`, and `/devspec.implement`, with `/devspec.review` only if you keep the story open for it.
 
 **What to expect.** This is the post-planning route: the command increments `scope_revision`, retains previous records as superseded history, and prevents implementation against stale tasks.
+
+### Turn subagents on or off
+
+**Scenario.** Extraction and reviews should finish faster, or token use should drop.
+
+1. Run a targeted `/devspec.techstack` update, for example `/devspec.techstack Set Subagents to off` or `/devspec.techstack Set Subagent cap to 2`. `Subagents` is `auto`, which lets commands hand read-only evidence gathering and review lenses to subagents, or `off`, which runs every step in order. `Subagent cap` is the most subagents one step may run at once, from 1 to 5.
+2. Do not edit `devspec/foundation/preferences.md` by hand; the techstack update records the change with its decision. A missing row means `auto` with a cap of 4.
+
+**What to expect.** Records are the same either way. Subagents never edit code or records and never ask you anything; the command verifies what they return before recording it.
 
 ### Resolve a material question without guessing
 
@@ -178,4 +186,4 @@ uvx devspec doctor --target . --profile all
 
 1. Run `/devspec.clarify` and answer the one recorded decision.
 
-**What to expect.** Clarification resumes the exact saved stage and next command. It does not add new scope or bypass a required review.
+**What to expect.** Clarification resumes the exact saved stage and next command. It does not add new scope or skip implement's built-in review.

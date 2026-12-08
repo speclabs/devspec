@@ -20,12 +20,12 @@ uvx devspec doctor --target . --profile all
 
 ## 2. Start the right workflow
 
-Every `devspec.*` command begins by confirming repository scope: it asks for each repository path, then one named access requirement per repository. Answer those before the command inspects any source. The route itself comes from `devspec/foundation/repository-state.md`, which `init` writes from `--repo-state`.
+Every `devspec.*` command begins by confirming repository scope: unless current canonical evidence already records it, it asks for each repository path, then one named access requirement per repository. Answer those before the command inspects any source. The route itself comes from `devspec/foundation/repository-state.md`, which `init` writes from `--repo-state`.
 
 - New repository: author the foundation intentionally with `devspec.projectcontext → devspec.techstack → devspec.codebase-structure → devspec.coding-standards → devspec.rules`.
 - Existing repository: run `devspec.extract` once. It creates the evidence-backed technical, business, workflow, and rule baseline, then asks whether to generate all the candidate diagrams, none, or a chosen subset. Any candidate left in the queue can be generated later with `/devspec.diagram DIA-002`, or `/devspec.diagram DIA-002 motion=explain` for an evidence-backed animated sequence.
 
-Work route: `devspec.story → devspec.refine → devspec.tasks → devspec.implement → devspec.review`. `devspec.tasks` writes the readiness brief, the validation plan, and the ordered tasks in one run. Every work item goes through refinement after intake, even when the source carried acceptance criteria.
+Work route: `devspec.story → devspec.refine → devspec.tasks → devspec.implement`. `devspec.tasks` writes the readiness brief, the validation plan, and the ordered tasks in one run. `devspec.implement` builds the tasks one by one after an approach pre-pass, runs exactly one built-in review-and-fix round and a security review, then shows what is still outstanding, with difficulty and priority, and asks whether to close the story, keep it open for an explicit `devspec.review`, or rework the outstanding observations now. Every work item goes through refinement after intake, even when the source carried acceptance criteria.
 
 When a command reports a blocker, run `devspec.clarify`: it resolves the one recorded decision and resumes the exact saved command. When a related requirement arrives after planning, run `devspec.changerequest` to append it, then refine and re-plan the new scope revision.
 
