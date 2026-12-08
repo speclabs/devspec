@@ -32,7 +32,7 @@ Invocation: `/devspec.refine [work-item-id]`
     <rule>Improve behavior, acceptance criteria, scope, technical constraints, edge cases, dependencies, compatibility risks, and blockers in place under story.md's matching sections, and resolve each answered question into the artifact it affects rather than leaving it only in decisions.md.</rule>
     <rule>At a scope revision above 1, limit discovery to the current revision's CR-### criteria, every open entry in the Open Requirement Gaps table whoever raised it, and the areas they touch. Never edit criteria or gaps a planned revision recorded; route a new requirement after planning to changerequest.</rule>
   </rules>
-  <entry>Active work item at refinement for the current scope revision, whether routed from intake or a change request, or returned by devspec.tasks with an open requirement gap, or at tasks before planning when the developer adds related scope; reject a planned revision, blocked, stale, or unrelated scope.</entry>
+  <entry>Active work item at refinement for the current scope revision, whether routed from intake or a change request, or returned by devspec.tasks with an open requirement gap, or at tasks before planning when the developer adds related scope; reject a planned revision, stale, or unrelated scope, and reject blocked work unless devspec.clarify routed here because the answer to its active blocker is new scope; then record that blocker as answered by this scope in decisions.md, set the run active, and refine the scope.</entry>
   <outputs>
     <artifact path="devspec/work-items/&lt;id&gt;/story.md" />
     <artifact path="devspec/work-items/&lt;id&gt;/decisions.md" />

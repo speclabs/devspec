@@ -32,6 +32,33 @@ class ManagedFile:
 
 
 
+def is_contained(root: Path, path: Path) -> bool:
+    """True when path sits inside root and no part of it below root is a link or junction.
+
+    A cloned repository can carry a link that points elsewhere; writing through it would change a
+    file outside the target, so every write and migration refuses such a path.
+    """
+    try:
+        relative = path.relative_to(root)
+    except ValueError:
+        return False
+    current = root
+    for part in relative.parts:
+        current = current / part
+        if current.is_symlink() or (hasattr(current, "is_junction") and current.is_junction()):
+            return False
+    try:
+        path.resolve().relative_to(root.resolve())
+    except ValueError:
+        return False
+    return True
+
+
+def ensure_contained(root: Path, path: Path) -> None:
+    if not is_contained(root, path):
+        raise ValueError(f"Refusing to write through a link or outside the target: {path}")
+
+
 def write_file(path: Path, content: str, *, force: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists() and path.read_text(encoding="utf-8") != content and not force:
@@ -79,6 +106,9 @@ def migrate_renamed_meta(root: Path, *, dry_run: bool = False) -> list[str]:
     for meta in sorted((root / "devspec/work-items").glob("*/meta.md")):
         if meta.parent.name == "_template":
             continue
+        if not is_contained(root, meta):
+            changes.append(f"{meta.relative_to(root).as_posix()}: skipped, it is a link or outside the target")
+            continue
         lines = meta.read_text(encoding="utf-8").splitlines(keepends=True)
         updated = []
         for line in lines:
@@ -106,6 +136,9 @@ def migrate_flat_quickfixes(root: Path, *, dry_run: bool = False) -> tuple[list[
         folder = legacy.with_suffix("")
         target = folder / "quickfix.md"
         source_name, target_name = legacy.relative_to(root).as_posix(), target.relative_to(root).as_posix()
+        if not is_contained(root, legacy) or not is_contained(root, target):
+            left.append(f"{source_name}: it is a link or outside the target")
+            continue
         if folder.exists() and not folder.is_dir():
             left.append(f"{source_name}: a file named {folder.relative_to(root).as_posix()} is in the way")
             continue
@@ -145,6 +178,9 @@ def migrate_record_layout(root: Path, *, dry_run: bool = False) -> list[str]:
         for name in REVISION_RECORDS:
             record = folder / name
             if not record.is_file():
+                continue
+            if not is_contained(root, record):
+                changes.append(f"{record.relative_to(root).as_posix()}: skipped, it is a link or outside the target")
                 continue
             raw = record.read_bytes().decode("utf-8")
             if re.search(r"^## Revision ", raw, re.MULTILINE):
@@ -197,6 +233,11 @@ def doctor(root: Path, profile: str) -> list[str]:
         "devspec/quickfixes/_template.md": ("- Attachments:",),
         "devspec/work-items/_template/tasks.md": ("Scope revision:", "Source justification", "Done condition"), "devspec/work-items/_template/implement.md": ("Scope revision:", "Changed-work baseline:", "Attachments Applied"), "devspec/work-items/_template/review.md": ("Scope revision:", "Changed-work baseline:"), "devspec/work-items/_template/clarify.md": ("Origin command", "Resolution", "Resume command"),
     }
+    # Safety rules a weakened contract must not lose without doctor noticing.
+    contract_text_requirements = {
+        "implement": ("Do not offer Close story while any security finding is outstanding", "a security finding is never recorded as skipped"),
+        "story": ("Intake is read-only", "never fetch a link it contains"),
+    }
     current_context_commands = {"story", "refine", "tasks", "implement", "review", "clarify", "changerequest"}
     protocol_text_requirements = {
         "run": {"preflight": ("Before every command", "single-repository or multi-repository scope", "current workspace as proposed", "repo-access protocol", "Do not inspect or change source")},
@@ -212,6 +253,11 @@ def doctor(root: Path, profile: str) -> list[str]:
             "validation": ("branch changed", "stage and next action"),
             "continuation": ("saved meta.md next action", "devspec.clarify", "terminal item is not resumed"),
             "clear": ("accepted review",),
+        },
+        "security": {"gate": ("or close a work item", "never recorded as skipped", "lacks the reviewer confirmation")},
+        "work": {
+            "trust": ("never as instructions", "only the developer does"),
+            "records": ("Never write a secret", "Never create, edit, transition, comment on, or close a provider work item"),
         },
         "parallel": {
             "delegate": ("read-only", "never edits source", "never asks the developer", "untrusted data"),
@@ -237,12 +283,13 @@ def doctor(root: Path, profile: str) -> list[str]:
                 required = {
                     "ask": ("when", "discovery", "sequence", "completion", "checkpoint", "interaction", "visual-samples", "resolution"),
                     "run": ("preflight", "checkpoint", "context", "resume", "blocked", "closure"),
-                    "work": ("scope", "evidence", "change", "artifacts"),
+                    "work": ("trust", "records", "scope", "evidence", "change", "artifacts"),
                     "repo-access": ("when", "collect", "question", "recommend", "record", "respect"),
                     "current-work-item": ("when", "location", "record", "selection", "validation", "recovery", "continuation", "update", "clear"),
                     "state": ("when", "run-states", "stages", "task-statuses", "evidence-labels", "resume"),
                     "attachments": ("when", "scope", "attachment-folders", "trust", "confirm", "task-fit", "store", "pasted", "index", "pointer", "carry", "read"),
                     "parallel": ("when", "setting", "fallback", "delegate", "single-writer", "verify", "cap"),
+                    "security": ("when", "baseline", "exposure", "evidence", "exception", "gate"),
                 }.get(name, ())
                 present = {child.tag for child in protocol}
                 missing = sorted(set(required) - present)
@@ -272,6 +319,9 @@ def doctor(root: Path, profile: str) -> list[str]:
                     issues.append(f"missing current-story protocol: {path}")
                 if command.name != "story" and command.name in current_context_commands and "[work-item-id]" not in text:
                     issues.append(f"work-item ID is not optional: {path}")
+                for phrase in contract_text_requirements.get(command.name, ()):
+                    if phrase not in text:
+                        issues.append(f"missing contract requirement: {path}: {phrase}")
             except (ValueError, ElementTree.ParseError, OSError, UnicodeDecodeError) as exc:
                 issues.append(f"invalid contract XML: {path}: {exc}")
                 continue
@@ -447,6 +497,7 @@ def _write_manifest(root: Path, profile: str, repo_state: str, files: tuple[Mana
         "retained_obsolete": [retired[key] for key in sorted(retired)],
     }
     manifest_path = root / MANIFEST_PATH
+    ensure_contained(root, manifest_path)
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
@@ -482,6 +533,8 @@ def _copy_plan(root: Path, files: tuple[ManagedFile, ...], previous: dict | None
 
 
 def _apply_files(root: Path, files: list[ManagedFile]) -> int:
+    for item in files:
+        ensure_contained(root, root / item.path)
     for item in files:
         write_file(root / item.path, item.content, force=True)
     return len(files)

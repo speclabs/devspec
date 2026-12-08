@@ -30,9 +30,4 @@ One row per attachment confirmed for a task under the attachments protocol's tas
 | Task | Attachment | Built items and criteria | Deviations not built | Decision ID |
 |---|---|---|---|---|
 
-#### Security Evidence and Proposed Exceptions
-
-| Finding ID | OWASP category | Disposition | Developer confirmation | Rationale and enforceable evidence | Validation evidence | Revalidate when |
-|---|---|---|---|---|---|---|
-
-Use `proposed-not-applicable` or `proposed-false-positive` only for a suspected finding. A real unresolved vulnerability remains `unresolved`; do not relabel it as an exception.
+Security results, including proposed exceptions, are recorded in review.md's Security Verification table by the built-in review.

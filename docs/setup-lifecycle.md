@@ -113,7 +113,7 @@ devspec init --target D:\Code\orders --profile all --repo-state existing
 devspec doctor --target D:\Code\orders --profile all
 ```
 
-Re-running `init` is safe: it skips unchanged files and never overwrites project-owned files. Do not add a host with its single profile. For example, `init --profile codex` in a Copilot repository adds `AGENTS.md` but records only `codex`, so `diff` then reports the Copilot wrappers as retained obsolete files and later `sync --profile codex` stops updating them.
+Re-running `init` is safe: it skips unchanged files and never overwrites project-owned files. When a framework file differs from the packaged one, for example after a CLI upgrade, `init` refuses with exit code 2 and writes nothing; run `devspec sync --target . --profile all` first, which also adds a new host's wrappers. Do not add a host with its single profile. For example, `init --profile codex` in a Copilot repository adds `AGENTS.md` but records only `codex`, so `diff` then reports the Copilot wrappers as retained obsolete files and later `sync --profile codex` stops updating them.
 
 Changing to a narrower profile does not delete wrappers from other agents. `diff` lists them as retained obsolete files. Remove them manually only after confirming no team member needs them.
 
@@ -121,11 +121,11 @@ Changing to a narrower profile does not delete wrappers from other agents. `diff
 
 For a new repository, start with `devspec.projectcontext`. For an existing repository, start with `devspec.extract`. Then follow the route in [the workflow guide](workflows.md). Use `devspec.quickfix` only for one localized, low-risk change.
 
-## Upgrade to the built-in implementation review
+## Upgrade to devspec 1.0.0
 
-`devspec.implement` now finishes a work item in one run. It checks the pending tasks once for the best approach, builds them one by one, runs exactly one built-in review-and-fix round and a security review, then shows every outstanding observation with its difficulty and priority and asks whether to close the story, keep it open for an explicit `devspec.review`, or rework the outstanding observations now. The work-item route is now `devspec.story → devspec.refine → devspec.tasks → devspec.implement`; `devspec.review` runs only when the developer keeps the work item open for it.
+devspec 1.0.0 adds a built-in review to `devspec.implement`, which now finishes a work item in one run. It checks the pending tasks once for the best approach, builds them one by one, runs exactly one built-in review-and-fix round and a security review, then shows every outstanding observation with its difficulty and priority and asks whether to close the story, keep it open for an explicit `devspec.review`, or rework the outstanding observations now. The work-item route is now `devspec.story → devspec.refine → devspec.tasks → devspec.implement`; `devspec.review` runs only when the developer keeps the work item open for it.
 
-The built-in review is written to `review.md` as a pass marked `Reviewed by: devspec.implement (built-in)`. The `review.md` template gains `Reviewed by:` and `Developer decision:` lines and Difficulty, Priority, and Status columns in its Findings table, and the `implement.md` template gains an Approach Pre-pass section. No record is migrated: a work item already at `stage: review` still runs `devspec.review`, and an earlier review pass keeps its old columns.
+The built-in review is written to `review.md` as a pass marked `Reviewed by: devspec.implement (built-in)`. The `review.md` template gains a `Reviewed by:` line (with `self-review` when the review lenses could not run as subagents), the built-in outcomes `closed`, `kept-open-for-review`, and `rework-now`, the `proposed-not-applicable` and `proposed-false-positive` dispositions, and Difficulty, Priority, and Status columns in place of Severity in its Findings table. The `implement.md` template gains an Approach Pre-pass section and no longer has its own security table; security results live in `review.md`. `finalize.md` gains a Proposed Exceptions table, `decisions.md` defines its Status values with `blocker` marking the active blocker, and the quickfix record gains Scope and Risk basis fields. A new `plan-correction` outcome lets the pre-pass hand a plan that needs changing back to `devspec.tasks`. No record is migrated: a work item already at `stage: review` still runs `devspec.review`, and an earlier review pass keeps its old columns.
 
 1. Upgrade the CLI with its package manager.
 2. From a clean Git working tree in the target repository, preview and apply the upgrade:
@@ -136,10 +136,10 @@ The built-in review is written to `review.md` as a pass marked `Reviewed by: dev
    devspec doctor --target . --profile all
    ```
 
-   `sync` replaces the implement and review contracts, the shared protocols, the work-item templates, and the implement wrappers when they have not been edited locally; it reports a locally edited file instead of overwriting it.
+   `sync` replaces every framework file the release changed that has not been edited locally; it reports a locally edited file instead of overwriting it.
 3. Commit the result, including `devspec/.install-manifest.json`.
 
-The same upgrade adds `devspec/protocols/parallel.xml`. `devspec.extract`, `devspec.refine`, `devspec.tasks`, `devspec.implement`, `devspec.review`, and `devspec.diagram` may hand read-only evidence gathering and review lenses to subagents when the host supports them. `sync` never writes `foundation/preferences.md`, which commands create from its template, so an existing file has no `Subagents` or `Subagent cap` row; a missing row means `auto` with a cap of 4. Add the rows by hand, or run a targeted `/devspec.techstack` update, to turn subagents off or change the cap.
+The same upgrade adds `devspec/protocols/parallel.xml`. `devspec.extract`, `devspec.refine`, `devspec.tasks`, `devspec.implement`, `devspec.review`, and `devspec.diagram` may hand read-only evidence gathering and review lenses to subagents when the host supports them. `sync` never writes `foundation/preferences.md`, which commands create from its template, so an existing file has no `Subagents` or `Subagent cap` row; a missing row means `auto` with a cap of 4. To turn subagents off or change the cap, run a targeted `/devspec.techstack` update, such as `/devspec.techstack Set Subagents to off`; do not edit `preferences.md` by hand.
 
 A manual-copy installation updates the same files by hand as the [manual copy guide](manual-copy.md#5-update-manually) describes.
 

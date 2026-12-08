@@ -1,6 +1,6 @@
 # Project Preferences
 
-Settings the developer switches on and off. Nothing here is a non-negotiable constraint; those belong in `rules.md`. Each value links the decision that set it in Decision, or its evidence labelled inferred when nothing was asked, and only a targeted `devspec.techstack` update changes a recorded value.
+Settings the developer switches on and off. Nothing here is a non-negotiable constraint; those belong in `rules.md`. Each value links the decision that set it in Decision, or its evidence labelled inferred when nothing was asked, and only a targeted `devspec.techstack` update changes a recorded value, apart from the ask protocol's one-time replacement of an inferred visual-samples `off`.
 
 | Preference | Value | Allowed values | Set by | Decision | Updated |
 |---|---|---|---|---|---|

@@ -14,17 +14,17 @@ Use `devspec/glossary.md#repository-access-requirements` for the access value. D
 
 For every repository above, record a representative tree rooted at its confirmed local path. Include solution or manifest files, owned source and test roots, meaningful modules, configuration, and integration or migration locations. Exclude dependencies, caches, generated output, and secrets. Use **Observed** for extracted source evidence and **Developer-defined** for a later custom layout or change.
 
-### Repository: &lt;name or role&gt;
+### Repository: <name or role>
 
-- **Root:** `&lt;confirmed local path&gt;`
+- **Root:** `<confirmed local path>`
 - **Origin:** Observed | Developer-defined
-- **Evidence:** &lt;source location or developer request/approval&gt;
+- **Evidence:** <source location or developer request/approval>
 
 ```text
-&lt;confirmed local path&gt;/
-|-- &lt;solution-or-manifest&gt;
-|-- &lt;owned-source-root&gt;/
-|   `-- &lt;meaningful-module&gt;/
-|-- &lt;test-root&gt;/
-`-- &lt;configuration-or-migration-location&gt;/
+<confirmed local path>/
+|-- <solution-or-manifest>
+|-- <owned-source-root>/
+|   `-- <meaningful-module>/
+|-- <test-root>/
+`-- <configuration-or-migration-location>/
 ```

@@ -5,11 +5,10 @@
 ### Pass <k>
 
 - Scope revision: <n>
-- Reviewed by: devspec.implement (built-in) | devspec.review
+- Reviewed by: devspec.implement (built-in) | devspec.implement (built-in, self-review) | devspec.review
 - Changed-work baseline: <same baseline recorded by implementation>
-- Outcome: accepted | rework-required | blocked | superseded
+- Outcome: accepted | rework-required | blocked | superseded (devspec.review); closed | kept-open-for-review | rework-now | blocked | superseded (built-in review in devspec.implement)
 - Next action:
-- Developer decision: close | keep-open-for-review | rework-now (built-in review only)
 
 #### Foundation, Decision and Rule Verification
 
@@ -28,11 +27,11 @@ Use `implemented-as-decided`, `intentionally-superseded` with a recorded replace
 | Finding ID | OWASP category | Disposition | Developer confirmation | Rationale and enforceable evidence | Reviewer confirmation | Revalidate when | Status or action |
 |---|---|---|---|---|---|---|---|
 
-Use `remediated`, `confirmed-not-applicable`, `confirmed-false-positive`, or `unresolved`. A confirmed exception requires both confirmations and enforceable evidence. Do not use an exception disposition for a known unresolved vulnerability.
+Use `remediated`, `proposed-not-applicable`, `proposed-false-positive`, `confirmed-not-applicable`, `confirmed-false-positive`, or `unresolved`. The built-in review records a suspected exception as proposed and leaves Reviewer confirmation empty; only devspec.review confirms it. A confirmed exception requires both confirmations and enforceable evidence. Do not use an exception disposition for a known unresolved vulnerability.
 
 #### Findings
 
-| Finding | Task | Location | Severity | Difficulty | Priority | Evidence | Required action | Status |
-|---|---|---|---|---|---|---|---|---|
+| Finding | Task | Location | Difficulty | Priority | Evidence | Required action | Status |
+|---|---|---|---|---|---|---|---|
 
-Difficulty is low, medium, or high; priority is high, medium, or low. Status is fixed, outstanding, or skipped. The built-in review fixes only a low-difficulty finding inside an approved task's scope that needs no new requirement, dependency, or decision; skipped records the developer's Close story decision.
+Start each Finding cell with a stable ID such as `F-01`. Difficulty is low, medium, or high; priority is high, medium, or low. Status is fixed, outstanding, skipped, or dropped. The built-in review fixes only a low-difficulty finding inside an approved task's scope that needs no new requirement, dependency, or decision; skipped records the developer's Close story decision and is never used for a security finding. A finding dropped during verification stays in the table with Status dropped and the reason in Evidence.
