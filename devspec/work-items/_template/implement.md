@@ -30,4 +30,9 @@ One row per attachment confirmed for a task under the attachments protocol's tas
 | Task | Attachment | Built items and criteria | Deviations not built | Decision ID |
 |---|---|---|---|---|
 
-Security results, including proposed exceptions, are recorded in review.md's Security Verification table by the built-in review.
+#### Handover
+
+Recorded once every task is complete. devspec.implement never reviews its own work: devspec.review reviews it, records the security review in review.md's Security Verification table, asks the developer to attest each manual check below, and is the only command that completes the work item.
+
+| Manual check | Rule or criterion it proves | Changed paths | Pass result |
+|---|---|---|---|

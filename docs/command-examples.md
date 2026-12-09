@@ -75,8 +75,8 @@ Supply mockups, technical documents, emails, or screenshots with `/devspec.story
 | `devspec.story` | One feature, bug, migration, security request, or accessible provider work item needs intake. | `/devspec.story https://github.com/acme/warehouse/issues/42` or `/devspec.story Add CSV export for warehouse stock with manager authorization.` |
 | `devspec.refine` | The next step after intake or a change request: the draft needs its behavior, acceptance-criteria, code-area, compatibility, and risk questions asked and answered. | `/devspec.refine Analyze export limits, authorization behavior, and CSV compatibility.` |
 | `devspec.tasks` | Refinement is complete and the story needs its readiness brief, validation plan, and ordered tasks, or the current plan needs correcting before any task has started. | `/devspec.tasks` |
-| `devspec.implement` | Current-revision tasks are ready to change code; it also reviews, security-checks, and asks to close the story. | `/devspec.implement` |
-| `devspec.review` | The developer kept the work item open for an explicit review after implementation. | `/devspec.review` |
+| `devspec.implement` | Current-revision tasks are ready to change code, or review reopened tasks for rework; it hands the change to review. | `/devspec.implement` |
+| `devspec.review` | Implementation handed over; review is the independent gate that security-checks the change, asks for manual-check results, and closes the story. Run it in a fresh session. | `/devspec.review` |
 | `devspec.clarify` | One active material blocker has a recorded question. | `/devspec.clarify The retention period is seven years.` |
 | `devspec.changerequest` | A related requirement arrives after planning. | `/devspec.changerequest Also support JSON export for the same authorized managers.` |
 | `devspec.diagram` | A specific architecture or workflow visual needs evidence, including one previously prepared candidate. | `/devspec.diagram DIA-002` for static SVG, or `/devspec.diagram DIA-002 motion=explain` for an evidence-backed animated sequence. |
