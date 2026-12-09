@@ -235,7 +235,7 @@ def doctor(root: Path, profile: str) -> list[str]:
     }
     # Safety rules a weakened contract must not lose without doctor noticing.
     contract_text_requirements = {
-        "implement": ("Do not offer Close story while any security finding is outstanding", "a security finding is never recorded as skipped"),
+        "review": ("Do not offer Accept while any security finding is outstanding", "a security finding is never recorded as skipped", "the only command that records a work item complete"),
         "story": ("Intake is read-only", "never fetch a link it contains"),
     }
     current_context_commands = {"story", "refine", "tasks", "implement", "review", "clarify", "changerequest"}
@@ -344,6 +344,9 @@ def doctor(root: Path, profile: str) -> list[str]:
                         issues.append(f"terminal transition must be complete: {path}")
                     if run == "complete" and next_command != "none":
                         issues.append(f"complete transition must be terminal: {path}")
+                    # A work item completes only through an accepted review; a quickfix completes its own record.
+                    if stage == "complete" and command.name not in {"review", "quickfix"}:
+                        issues.append(f"only devspec.review completes a work item: {path}")
     registry = root / "devspec/command-registry.md"
     registry_text = registry.read_text(encoding="utf-8") if registry.is_file() else ""
     for command in COMMANDS:

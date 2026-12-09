@@ -60,12 +60,12 @@ class FrameworkTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw:
             target = Path(raw)
             install_framework(target, "codex", "existing")
-            contract = target / "devspec/contracts/devspec.implement.md"
+            contract = target / "devspec/contracts/devspec.review.md"
             contract.write_text(contract.read_text(encoding="utf-8").replace("a security finding is never recorded as skipped", ""), encoding="utf-8")
             security = target / "devspec/protocols/security.xml"
             security.write_text(security.read_text(encoding="utf-8").replace("or close a work item", ""), encoding="utf-8")
             issues = doctor(target, "codex")
-            self.assertTrue(any("missing contract requirement" in issue and "devspec.implement.md" in issue for issue in issues))
+            self.assertTrue(any("missing contract requirement" in issue and "devspec.review.md" in issue for issue in issues))
             self.assertTrue(any("missing protocol requirement" in issue and "security.xml" in issue for issue in issues))
 
     def test_writes_refuse_a_link_out_of_the_target(self) -> None:

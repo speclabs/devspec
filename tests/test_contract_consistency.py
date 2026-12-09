@@ -312,19 +312,18 @@ class RouteGraphTests(unittest.TestCase):
 
     def test_findings_trace_to_the_agreed_plan(self) -> None:
         # Reviews kept raising items refine and tasks never settled, and a rule only a person can
-        # check, such as a screen-reader pass, stayed not-verified forever and hid Close story.
+        # check, such as a screen-reader pass, stayed not-verified forever and hid the close.
         for phrase in ("Scrutinize every acceptance criterion", "Turn each applicable behavior rule into an acceptance criterion"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, contract_text("refine"))
         for phrase in ("accessibility", "Do not mark the brief ready while a traced rule", "Mark each validation-plan check `automated` or `manual`"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, contract_text("tasks"))
-        for phrase in ("A row with no planned check", "Never attest a manual check yourself", "Correct the plan",
-                       "current-revision tasks the outstanding `implementation` observations name", "A deferred observation never blocks the close"):
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, contract_text("implement"))
+        self.assertIn("A row with no planned check", contract_text("implement"))
         review = contract_text("review")
-        for phrase in ("Give it a Source", "`plan-gap`", "`pre-existing` when the issue lies outside the changed paths",
+        for phrase in ("Never attest a manual check yourself", "Correct the plan",
+                       "set only the current-revision tasks an outstanding `implementation` finding names to `rework`",
+                       "A deferred finding never blocks acceptance", "Give it a Source", "`plan-gap`", "`pre-existing` when the issue lies outside the changed paths",
                        "Only an `implementation` finding names a task, and only a current-revision task",
                        "A security finding is never deferred", "Verify a decision or rule only against the changed paths"):
             with self.subTest(phrase=phrase):
@@ -338,53 +337,74 @@ class RouteGraphTests(unittest.TestCase):
         self.assertIn("deferred", (REPO / "devspec/work-items/_template/review.md").read_text(encoding="utf-8"))
 
     def test_plan_gaps_that_block_the_close_stay_reachable(self) -> None:
-        # A plan gap that leaves a rule not-verified must stay outstanding, or Correct the plan is never
-        # offered and the close is stuck at Keep open; a manual check gets no recommended result.
+        # A plan gap that leaves a rule not-verified must stay outstanding, or the plan is never
+        # corrected and acceptance is stuck; a manual check gets no recommended result.
         review = contract_text("review")
         self.assertIn("A `plan-gap` finding that leaves a decision or rule verification `not-verified` stays outstanding", review)
         self.assertIn("Origin `implementation` with no task when the planned evidence is a `manual` check", review)
-        implement = contract_text("implement")
-        for phrase in ("which that rule keeps outstanding", "with no recommendation under the ask protocol's attestation rule",
+        for phrase in ("with no recommendation under the ask protocol's attestation rule",
                        "not run leaves the row `not-verified` and records an outstanding `implementation` finding",
-                       "When nothing is outstanding or deferred, say so", "records any outstanding observations as skipped",
-                       "Correct the plan only when a `plan-gap` observation is outstanding or deferred"):
+                       "when no task's validation includes it, an outstanding `plan-gap` finding",
+                       "record accepted without asking", "records the outstanding findings as skipped",
+                       "Correct the plan, offered only when a `plan-gap` finding is deferred"):
             with self.subTest(phrase=phrase):
-                self.assertIn(phrase, implement)
-        self.assertIn("a check no task's validation includes, is a plan gap", implement)
-        self.assertIn("when no task's validation includes it, an outstanding `plan-gap` finding", implement)
+                self.assertIn(phrase, review)
+        self.assertIn("a check no task's validation includes, is a plan gap", contract_text("implement"))
         self.assertIn("Put every validation-plan check, `automated` or `manual`, in the validation of at least one task", contract_text("tasks"))
         interaction = ElementTree.fromstring((REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8")).find("interaction")
         self.assertIn("the one question with no recommendation", interaction.findtext("attestation", default=""))
+        self.assertIn("asked by devspec.review", interaction.findtext("attestation", default=""))
 
-    def test_implement_reviews_once_and_closes_on_developer_confirmation(self) -> None:
-        # Implement used to hand every work item to devspec.review. It now runs one built-in
-        # review-and-fix round and a security review, then the developer decides how to finish.
+    def test_implement_hands_over_and_only_review_closes(self) -> None:
+        # Implement once ran its own review and closed the work item. A review by the agent that
+        # wrote the code is not independent, so implement now only builds and hands over, and an
+        # accepted devspec.review is the one way a work item completes.
         self.assertEqual(
-            [("closed", "complete", "complete", "none"),
-             ("kept-open-for-review", "review", "active", "devspec.review"),
-             ("rework-now", "implementation", "active", "devspec.implement"),
+            [("implemented", "review", "active", "devspec.review"),
              ("plan-correction", "implementation", "active", "devspec.tasks"),
              ("material-blocker", "implementation", "blocked", "devspec.clarify")],
             [(t["outcome"], t["stage"], t["run"], t["next"]) for t in self.transitions("implement")],
         )
-        text = contract_text("implement")
-        for phrase in ("Approach pre-pass", "one by one", "exactly one built-in review round", "There is no second review round",
-                       "its difficulty is low", "run the security review", "Close story", "Keep open for devspec.review",
-                       "Rework outstanding now", "Do not offer Close story while any security finding is outstanding",
-                       "a security finding is never recorded as skipped", "resumes at the first unrecorded step",
-                       "leave a single choice, do not ask"):
+        implement = contract_text("implement")
+        for phrase in ("Approach pre-pass", "one by one", "Handover:", "Do not review the changed work",
+                       "the only command that completes a work item", "fresh session", "resumes at the first unrecorded step"):
             with self.subTest(phrase=phrase):
-                self.assertIn(phrase, text)
-        self.assertIn("devspec/work-items/<id>/review.md", {a.attrib["path"] for a in workflow("implement").find("outputs")})
+                self.assertIn(phrase, implement)
+        for phrase in ("built-in", "Close story", "Keep open for devspec.review", "kept-open-for-review", "rework-now"):
+            with self.subTest(absent=phrase):
+                self.assertNotIn(phrase, implement)
+        self.assertNotIn("devspec/work-items/<id>/review.md", {a.attrib["path"] for a in workflow("implement").find("outputs")})
+        completing = {c.name for c in COMMANDS for t in self.transitions(c.name) if t["stage"] == "complete"}
+        self.assertEqual({"review", "quickfix"}, completing, "only an accepted review completes a work item")
+        self.assertEqual(
+            [("accepted", "complete", "complete", "none"),
+             ("rework-required", "implementation", "active", "devspec.implement"),
+             ("plan-correction", "implementation", "active", "devspec.tasks"),
+             ("blocked", "review", "blocked", "devspec.clarify")],
+            [(t["outcome"], t["stage"], t["run"], t["next"]) for t in self.transitions("review")],
+        )
+        review = contract_text("review")
+        for phrase in ("the only command that records a work item complete", "Security review:", "Manual checks:", "Close decision:",
+                       "Do not offer Accept while any security finding is outstanding", "a security finding is never recorded as skipped",
+                       "never invoke a host agent's own code-review skill", "`Reviewed by: devspec.review (self-review)`",
+                       "stamps `reviewed_revision`"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, review)
         ask_scope = ElementTree.fromstring((REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8")).findtext("scope")
-        self.assertIn("devspec.implement's close decision", ask_scope)
+        self.assertIn("devspec.review's close decision and its manual-check attestations", ask_scope)
         clear = ElementTree.fromstring((REPO / "devspec/protocols/current-work-item.xml").read_text(encoding="utf-8")).findtext("clear")
-        self.assertIn("devspec.implement closes the work item", clear)
+        self.assertIn("accepted review, the only outcome that completes a work item", clear)
         review_template = (REPO / "devspec/work-items/_template/review.md").read_text(encoding="utf-8")
-        for field in ("Reviewed by:", "self-review", "closed | kept-open-for-review | rework-now", "| Difficulty | Priority |", "proposed-false-positive"):
+        for field in ("Reviewed by: devspec.review | devspec.review (self-review)", "accepted | rework-required | plan-correction | blocked",
+                      "| Difficulty | Priority |", "proposed-false-positive"):
             with self.subTest(field=field):
                 self.assertIn(field, review_template)
-        self.assertIn("#### Approach Pre-pass", (REPO / "devspec/work-items/_template/implement.md").read_text(encoding="utf-8"))
+        implement_template = (REPO / "devspec/work-items/_template/implement.md").read_text(encoding="utf-8")
+        for section in ("#### Approach Pre-pass", "#### Handover"):
+            with self.subTest(section=section):
+                self.assertIn(section, implement_template)
+        lifecycle = (REPO / "devspec/lifecycle.md").read_text(encoding="utf-8")
+        self.assertIn("devspec.implement → devspec.review`. `devspec.review` is mandatory", lifecycle)
         # The security gate also stops a close, and every command treats what it reads as data.
         gate = ElementTree.fromstring((REPO / "devspec/protocols/security.xml").read_text(encoding="utf-8")).findtext("gate")
         self.assertIn("or close a work item", gate)
@@ -395,8 +415,8 @@ class RouteGraphTests(unittest.TestCase):
 
     def test_open_medium_review_findings_stay_resolved(self) -> None:
         security = (REPO / "devspec/protocols/security.xml").read_text(encoding="utf-8")
-        # F5: a quick fix is checked, and a security fix needs a regression test.
-        self.assertIn("this check of a fix is not a second review round", contract_text("implement"))
+        # F5: a security fix needs a regression test.
+        self.assertIn("a security finding is fixed only when a regression test that fails without the fix passes with it", contract_text("review"))
         self.assertIn("a regression test that fails without the fix", security)
         # F10: an OWASP exception needs a named human reviewer other than the confirming developer.
         self.assertIn("named human reviewer other than the developer who confirmed it", security)
@@ -424,10 +444,8 @@ class RouteGraphTests(unittest.TestCase):
                 self.assertIn(phrase, protocol.findtext(tag))
         loaders = {c.name for c in COMMANDS if "parallel" in {r.attrib["ref"] for r in workflow(c.name).find("protocols")}}
         self.assertEqual({"extract", "refine", "tasks", "implement", "review", "diagram"}, loaders)
-        for name in ("implement", "review"):
-            with self.subTest(name):
-                self.assertIn("correctness and validation evidence; complexity under the work protocol; and security", contract_text(name))
-                self.assertIn("not the implementing agent's reasoning", contract_text(name))
+        self.assertIn("correctness and validation evidence; complexity under the work protocol; and security", contract_text("review"))
+        self.assertIn("not the implementing agent's reasoning", contract_text("review"))
         preferences = (REPO / "devspec/foundation/_template/preferences.md").read_text(encoding="utf-8")
         self.assertIn("| Subagents | auto |", preferences)
         self.assertIn("| Subagent cap | 4 |", preferences)
@@ -722,7 +740,8 @@ class ArtifactShapeTests(unittest.TestCase):
             self.assertIn(phrase, text("save"))
         for phrase in ("`stage: complete`", "routed quickfix", "`docs/visual-samples/rejected/`"):
             self.assertIn(phrase, text("cleanup"))
-        for name in ("implement", "review", "quickfix"):
+        # Only the commands that reach `stage: complete` clean up; implement never does.
+        for name in ("review", "quickfix"):
             with self.subTest(name):
                 self.assertIn("cleanup rule", contract_text(name))
         self.assertIn("never answers a material question or widens scope", text("on-request"))

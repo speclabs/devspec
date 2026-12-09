@@ -1,5 +1,5 @@
 ---
 name: devspec-implement
-description: Implement ready tasks, review and security-check the change once, and close on developer confirmation.
+description: Implement ready tasks one by one with focused validation and hand the changed work to devspec.review.
 ---
 Read and execute `devspec/contracts/devspec.implement.md`.

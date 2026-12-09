@@ -56,7 +56,7 @@ One row per suspected false-positive or not-applicable category, recorded under 
 | Check | Proves | Kind | Performed by | Pass result |
 |---|---|---|---|---|
 
-Kind is `automated` or `manual`. Plan `manual` only when no automated check can prove it; `devspec.implement` asks the developer to attest each manual check and never attests one itself.
+Kind is `automated` or `manual`. Plan `manual` only when no automated check can prove it; `devspec.review` asks the developer to attest each manual check and never attests one itself.
 
 #### Assumptions and Open Items
 
