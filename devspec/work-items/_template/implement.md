@@ -20,8 +20,10 @@ Recorded once before the first edit of the pass. It never adds, drops, or merges
 
 #### Tasks
 
-| Task | Decision or rule IDs | Changed areas | Validation | Outcome |
-|---|---|---|---|---|
+| Task | Decision or rule IDs | Changed areas | Before the change | Validation | Outcome |
+|---|---|---|---|---|---|
+
+Before the change holds the failing result of each check the plan marks `Fails first: yes`, or the passing result when the change keeps behavior the same. Validation holds the result after the change.
 
 #### Attachments Applied
 

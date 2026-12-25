@@ -53,7 +53,7 @@ Before enabling an organization connector, record its approved read and write bo
 
 ## Attach supporting files
 
-Supply mockups, technical documents, emails, or screenshots with `/devspec.story`, `/devspec.refine`, `/devspec.clarify`, `/devspec.changerequest`, or `/devspec.quickfix`, as a file path or pasted text. After one storage confirmation the command copies each file into the record's `docs/` folder and lists it in `docs/index.md`; the original stays where it is. A file given to `/devspec.implement` is used for the task in progress: one confirmation lists what will be built from it and any deviation, which is left for `/devspec.changerequest`.
+Supply mockups, technical documents, emails, or screenshots with `/devspec.story`, `/devspec.refine`, `/devspec.clarify`, `/devspec.changerequest`, `/devspec.investigate`, or `/devspec.quickfix`, as a file path or pasted text. After one storage confirmation the command copies each file into the record's `docs/` folder and lists it in `docs/index.md`; the original stays where it is. A file given to `/devspec.implement` is used for the task in progress: one confirmation lists what will be built from it and any deviation, which is left for `/devspec.changerequest`.
 
 ```text
 /devspec.story Add bulk order export. Mockup: D:\Design\export-dialog.png
@@ -73,6 +73,7 @@ Supply mockups, technical documents, emails, or screenshots with `/devspec.story
 | `devspec.techstack` | The team wants to turn subagents off or change how many run at once; this targeted update is the only way to change the `Subagents` and `Subagent cap` preferences. | `/devspec.techstack Set Subagents to off` or `/devspec.techstack Set Subagent cap to 2` |
 | `devspec.codebase-structure` | The project needs owned areas, integration boundaries, or a custom per-repository layout tree. | `/devspec.codebase-structure Add a Developer-defined layout for the database repository: solution → sqlproj → dbo/Tables, Stored Procedures, and MigrationScripts.` |
 | `devspec.coding-standards` | The structure is known and implementation conventions or a numbered example need recording. | `/devspec.coding-standards Add developer-defined CS-018 with EX-007: validate command inputs at the boundary; source: user directive, 2026-09-03; show `ArgumentNullException.ThrowIfNull(input)` before accessing input members.` |
+| `devspec.coding-standards` | Reviews keep finding the same weakness, or a screen convention needs recording. | `/devspec.coding-standards from reviews` or `/devspec.coding-standards Every table shows the shared empty-state component; source: user directive` |
 | `devspec.rules` | The new foundation needs enforceable engineering and security rules. | `/devspec.rules Require pull-request review, secret scanning, and OWASP controls with test evidence.` |
 | `devspec.story` | One feature, bug, migration, security request, or accessible provider work item needs intake. | `/devspec.story https://github.com/acme/warehouse/issues/42` or `/devspec.story Add CSV export for warehouse stock with manager authorization.` |
 | `devspec.refine` | The next step after intake or a change request: the draft needs its behavior, acceptance-criteria, code-area, compatibility, and risk questions asked and answered. | `/devspec.refine Analyze export limits, authorization behavior, and CSV compatibility.` |
@@ -82,9 +83,12 @@ Supply mockups, technical documents, emails, or screenshots with `/devspec.story
 | `devspec.clarify` | One active material blocker has a recorded question. | `/devspec.clarify The retention period is seven years.` |
 | `devspec.changerequest` | A related requirement arrives after planning. | `/devspec.changerequest Also support JSON export for the same authorized managers.` |
 | `devspec.diagram` | A specific architecture or workflow visual needs evidence, including one previously prepared candidate. | `/devspec.diagram DIA-002` for static SVG, or `/devspec.diagram DIA-002 motion=explain` for an evidence-backed animated sequence. |
+| `devspec.investigate` | Something is broken and the cause is unknown; it proves the cause and never fixes it. | `/devspec.investigate Orders export fails for managers. Log: C:\logs\export.txt` |
 | `devspec.quickfix` | One localized, low-risk correction has one primary scope. | `/devspec.quickfix Fix the misspelled Orders empty-state label; scope: UI.` |
+| `devspec.peerreview` | A branch, commit range, or pull request outside the work-item route needs a review; it posts nothing. | `/devspec.peerreview`, `/devspec.peerreview feature/export`, or `/devspec.peerreview 128 with comments` |
 | `devspec.commit` | Uncommitted changes are ready; it writes Conventional Commits messages and commits right away, without pushing. | `/devspec.commit` or `/devspec.commit only the docs changes` |
 | `devspec.pullrequest` | A change is ready to share; it commits, pushes the branch, and opens one pull request, or gives you the text to paste. | `/devspec.pullrequest`, `/devspec.pullrequest template: bugfix`, or `/devspec.pullrequest text only` |
+| `devspec.walkthrough` | You want to understand code, or what a change would affect, before working on it. | `/devspec.walkthrough How does order export work?` or `/devspec.walkthrough impact: add a currency to order totals` |
 
 For `refine`, `tasks`, `implement`, `review`, `clarify`, and `changerequest`, omit an ID only when the current per-worktree context selects the right active work item. Give an explicit ID to switch stories; when several eligible stories exist, select one instead of guessing.
 

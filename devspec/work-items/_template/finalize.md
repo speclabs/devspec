@@ -51,12 +51,19 @@ One row per suspected false-positive or not-applicable category, recorded under 
 
 ##### Rollout and Compatibility
 
+#### Documentation and Record Impact
+
+What the change makes outdated. A project document is updated by the task that changes the behavior it describes. A foundation or architecture record is a follow-up after acceptance, because only its own command updates it. Write one row with `none` and the basis when nothing becomes outdated.
+
+| Document or record | What becomes outdated | Task or follow-up command |
+|---|---|---|
+
 #### Validation Plan
 
-| Check | Proves | Kind | Performed by | Pass result |
-|---|---|---|---|---|
+| Check | Proves | Kind | Fails first | Performed by | Pass result |
+|---|---|---|---|---|---|
 
-Kind is `automated` or `manual`. Plan `manual` only when no automated check can prove it; `devspec.review` asks the developer to attest each manual check and never attests one itself.
+Fails first is `yes` for an automated check that proves a fixed defect or a new behavior: `devspec.implement` runs it before the change, sees it fail for the expected reason, and records that result. Otherwise it is `no` with the reason, such as `no: keeps behavior the same`. Kind is `automated` or `manual`. Plan `manual` only when no automated check can prove it; `devspec.review` asks the developer to attest each manual check and never attests one itself.
 
 #### Assumptions and Open Items
 

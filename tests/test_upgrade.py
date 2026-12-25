@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from devspec.cli import main
-from devspec.framework import MANIFEST_PATH, diff_framework, read_install_manifest
+from devspec.framework import MANIFEST_PATH, diff_framework, doctor, read_install_manifest
 
 
 class UpgradeLifecycleTests(unittest.TestCase):
@@ -149,6 +149,25 @@ class UpgradeLifecycleTests(unittest.TestCase):
             retained = [entry["path"] for entry in read_install_manifest(target)["retained_obsolete"]]
             self.assertEqual(["GEMINI.md"], retained)
             self.assertTrue((target / "devspec/foundation/project-context.md").is_file())
+
+    def test_records_written_before_the_proof_and_cause_fields_stay_valid(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            main(["init", "--target", str(target), "--profile", "claude", "--repo-state", "existing"])
+            item = target / "devspec/work-items/41-export"
+            item.mkdir(parents=True)
+            old_plan = ("# Readiness Brief\n\n## Revision 1\n\n### Pass 1\n\n- Scope revision: 1\n- Status: ready\n\n#### Validation Plan\n\n"
+                        "| Check | Proves | Kind | Performed by | Pass result |\n|---|---|---|---|---|\n| export test | AC-1 | automated | agent | passes |\n")
+            old_fix = "---\nid: QF-7-label\ntype: bug\nstage: triage\nrun: active\nlast: implemented\nresume: none\nnext: devspec.quickfix\n---\n\n# Quickfix\n\n- Validation: passed\n"
+            (item / "finalize.md").write_text(old_plan, encoding="utf-8", newline="\n")
+            record = target / "devspec/quickfixes/QF-7-label/quickfix.md"
+            record.parent.mkdir(parents=True)
+            record.write_text(old_fix, encoding="utf-8", newline="\n")
+            self.assertEqual(0, main(["sync", "--target", str(target), "--profile", "claude"]))
+            self.assertEqual([], doctor(target, "claude"))
+            self.assertEqual(old_plan, (item / "finalize.md").read_text(encoding="utf-8"))
+            self.assertEqual(old_fix, record.read_text(encoding="utf-8"))
+            self.assertFalse((target / "devspec/foundation/ui-standards.md").exists(), "sync never creates a project record")
 
 
 if __name__ == "__main__":

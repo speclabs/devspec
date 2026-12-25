@@ -18,11 +18,30 @@ updated: <yyyy-mm-dd>
 - Attachments: none | `docs/index.md` (N files)
 - HTML samples: ask | on | off
 - Changed areas:
+- Proof: <check: result before the change, result after> | not practical: <reason and the evidence used instead>
 - Validation:
 - Outcome:
 
 - Route: complete | routed (`devspec.story`); a blocker sets `run: blocked` and keeps the route open
 - Routed to work item: <id or none>
+
+## Cause
+
+Filled in by `devspec.investigate`. Leave it empty when the cause was evident without an investigation.
+
+- Expected and actual:
+- Reproduction: <steps or command, and the result it gave>
+- Proven cause: <`file:line`, how it leads to the failure, and what introduced it>
+- Also affected: <other places that share the flaw, or none>
+- Check that fails until the fix: <what it runs, where it belongs, and its result today>
+- Temporary changes: none | <each one, and confirmation that it was removed>
+
+### Causes Considered
+
+| Possible cause | Test and predicted result | Result seen | Status |
+|---|---|---|---|
+
+Status is `proven`, `ruled out`, or `open`.
 
 ## Decisions
 

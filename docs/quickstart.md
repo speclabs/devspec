@@ -31,6 +31,10 @@ When a command reports a blocker, run `devspec.clarify`: it resolves the one rec
 
 Use `devspec.quickfix` only for one localized, low-risk change. It routes API contracts, migrations, authentication/security, and breaking changes to the full route.
 
+When something is broken and the cause is unknown, start with `devspec.investigate`. It reproduces the failure, proves the cause, leaves your source unchanged, and hands over to `devspec.quickfix` or `devspec.story`.
+
+Two commands only read and report. `devspec.walkthrough` explains how code works or what a change would affect, and `devspec.peerreview` reviews any branch or pull request that is not a devspec work item.
+
 Use `devspec.commit` at any time to commit your uncommitted changes. It writes [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) messages, makes one commit per purpose, and commits right away without pushing. Stage files first to commit only those.
 
 Use `devspec.pullrequest` to share a change. It commits what is left, pushes the branch, and opens a pull request on GitHub, GitLab, or Azure DevOps, with before-and-after evidence for screen and API changes when it can capture it. Add `text only` to get the title and description to paste yourself.

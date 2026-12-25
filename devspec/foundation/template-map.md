@@ -2,6 +2,8 @@
 
 Create a missing canonical artifact from its matching template before editing it. Preserve every existing canonical artifact and template.
 
+To correct one record that has become outdated, run a targeted update of the command listed for it other than `devspec.extract`, which is not run again for this. A record that lists only `devspec.extract` has no targeted update: report it as outdated and leave it unchanged.
+
 | Template | Canonical artifact | Command |
 |---|---|---|
 | `_template/decisions.md` | `decisions.md` | foundation and extraction commands |
@@ -9,6 +11,7 @@ Create a missing canonical artifact from its matching template before editing it
 | `_template/tech-stack.md` | `tech-stack.md` | `devspec.techstack` or `devspec.extract` |
 | `_template/codebase-structure.md` | `codebase-structure.md` | `devspec.codebase-structure` or `devspec.extract` |
 | `_template/coding-standards.md` | `coding-standards.md` | `devspec.coding-standards` or `devspec.extract` |
+| `_template/ui-standards.md` | `ui-standards.md` | `devspec.coding-standards` or `devspec.extract`, only when the technology stack has a UI layer |
 | `_template/rules.md` | `rules.md` | `devspec.rules`, `devspec.extract`, or reusable engineering-decision promotion |
 | `_template/technical-baseline.md` | `technical-baseline.md` | `devspec.extract` |
 | `_template/roles.md` | `roles.md` | `devspec.extract` |
