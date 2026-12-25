@@ -451,6 +451,34 @@ class RouteGraphTests(unittest.TestCase):
         self.assertIn("| Subagent cap | 4 |", preferences)
         self.assertIn("Change the `Subagents` or `Subagent cap` preference only in a targeted update", contract_text("techstack"))
 
+    def test_commit_applies_conventional_commits_without_moving_a_record(self) -> None:
+        protocol = ElementTree.fromstring((REPO / "devspec/protocols/commit.xml").read_text(encoding="utf-8"))
+        for tag, phrase in (("format", "`<type>[(<scope>)][!]: <description>`"),
+                            ("format", "one blank line"),
+                            ("types", "`feat` when the commit adds a feature and `fix` when it fixes a bug"),
+                            ("scope", "The scope is optional"),
+                            ("body", "Never invent a reason"),
+                            ("breaking", "`!` immediately before the colon"),
+                            ("breaking", "`BREAKING CHANGE` is always uppercase"),
+                            ("footers", "using `-` in place of spaces in the token"),
+                            ("project-rules", "They narrow this format"),
+                            ("selection", "including deletions and untracked files"),
+                            ("grouping", "never split a file by hunk"),
+                            ("grouping", "so an unstaged edit is never committed"),
+                            ("guards", "HEAD is detached"),
+                            ("execute", "Never retry around a hook")):
+            with self.subTest(tag=tag, phrase=phrase):
+                self.assertIn(phrase, protocol.findtext(tag))
+        loaders = {c.name for c in COMMANDS if "commit" in {r.attrib["ref"] for r in workflow(c.name).find("protocols")}}
+        self.assertEqual({"commit"}, loaders)
+        # A checkpoint would itself be a new uncommitted change, so the command keeps no record and
+        # therefore can neither block nor move a work item.
+        self.assertEqual({("caller", "active", "return-to-caller")},
+                         {(t["stage"], t["run"], t["next"]) for t in self.transitions("commit")})
+        self.assertEqual(["devspec/foundation/codebase-structure.md"], [a.attrib["path"] for a in workflow("commit").find("outputs")])
+        self.assertIn("this command's only exemption from the ask and run protocol checkpoint locations", contract_text("commit"))
+        self.assertIn("Running this command is the developer's approval", contract_text("commit"))
+
     def test_registry_restates_the_contracts_exactly(self) -> None:
         text = (REPO / "devspec/command-registry.md").read_text(encoding="utf-8")
         rows = table_rows(text, "Command")

@@ -31,6 +31,8 @@ When a command reports a blocker, run `devspec.clarify`: it resolves the one rec
 
 Use `devspec.quickfix` only for one localized, low-risk change. It routes API contracts, migrations, authentication/security, and breaking changes to the full route.
 
+Use `devspec.commit` at any time to commit your uncommitted changes. It writes [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) messages, makes one commit per purpose, and commits right away without pushing. Stage files first to commit only those.
+
 ## Workflow routes
 
 ![Foundation route](assets/foundation-routes.svg)

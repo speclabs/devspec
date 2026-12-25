@@ -461,6 +461,21 @@ class FrameworkTests(unittest.TestCase):
             path.write_text(path.read_text(encoding="utf-8").replace("Always copy", "Move"), encoding="utf-8")
             self.assertTrue(any("missing protocol requirement" in issue and "Always copy" in issue for issue in doctor(target, "codex")))
 
+    def test_commit_protocol_is_installed_and_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            main(["init", "--target", str(target), "--profile", "claude", "--repo-state", "new"])
+            self.assertTrue((target / ".claude/skills/devspec-commit/SKILL.md").is_file())
+            self.assertEqual([], doctor(target, "claude"))
+            path = target / "devspec/protocols/commit.xml"
+            original = path.read_text(encoding="utf-8")
+            # Commits run without an approval question, so doctor must notice a lost safety limit.
+            for phrase in ("Hold back a file that contains a secret", "Never push, amend, rebase",
+                           "never bypass hooks or commit signing", "commit only those and leave every other change as it is"):
+                with self.subTest(phrase):
+                    path.write_text(original.replace(phrase, "removed"), encoding="utf-8")
+                    self.assertTrue(any("missing protocol requirement" in issue and phrase in issue for issue in doctor(target, "claude")))
+
     def test_sync_moves_a_flat_quickfix_record_into_its_folder(self) -> None:
         # Quickfix records were single QF-*.md files before each quickfix got a folder for its docs/.
         with tempfile.TemporaryDirectory() as raw:
