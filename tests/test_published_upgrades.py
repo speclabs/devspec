@@ -27,6 +27,14 @@ RETIRED_FINALIZE = (
     ".github/agents/devspec.finalize.agent.md",
     ".github/prompts/devspec.finalize.prompt.md",
 )
+# 1.0.0 replaced Copilot prompt files with skills and gave each Antigravity skill its own folder.
+COMMANDS_0_3_0 = (
+    "changerequest", "clarify", "codebase-structure", "coding-standards", "diagram", "extract", "implement",
+    "projectcontext", "quickfix", "refine", "review", "rules", "story", "tasks", "techstack",
+)
+RETIRED_WRAPPERS = tuple(f".github/prompts/devspec.{name}.prompt.md" for name in COMMANDS_0_3_0) + tuple(
+    f".agents/skills/devspec-{name}.md" for name in COMMANDS_0_3_0
+)
 
 
 def extract(version: str, target: Path) -> None:
@@ -74,8 +82,8 @@ class PublishedReleaseUpgradeTests(unittest.TestCase):
             self.assertEqual("0.3.0", read_install_manifest(target)["devspec_version"])
             self.assert_upgrades_cleanly(target)
             obsolete = diff_framework(target, "all")["obsolete"]
-            self.assertEqual(sorted(RETIRED_FINALIZE), sorted(obsolete))
-            for path in RETIRED_FINALIZE:
+            self.assertEqual(sorted(RETIRED_FINALIZE + RETIRED_WRAPPERS), sorted(obsolete))
+            for path in RETIRED_FINALIZE + RETIRED_WRAPPERS:
                 self.assertTrue((target / path).is_file(), f"sync must never delete {path}")
 
     def test_0_3_0_install_with_work_in_progress_migrates_every_record(self) -> None:

@@ -2,6 +2,8 @@
 
 Use these examples from the agent host that has the devspec wrapper installed. Single-repository or multi-repository scope evidence is a prerequisite for every command. They are starting prompts, not commands to run in a fixed order: each command validates its own entry state and reports the one permitted next action.
 
+The examples write commands as `/devspec.<command>`. In GitHub Copilot and Claude Code, type a hyphen instead of the dot, such as `/devspec-story`. The [supported agent hosts](../README.md#supported-agent-hosts) table shows the form for every host.
+
 ## Confirm repository scope before every command
 
 No `devspec.*` command treats the agent's current workspace as proof of its repository boundary. Before every command, provide either an explicit confirmation or current canonical evidence that identifies the scaffold, source repositories, and permissions. A brand-new repository can confirm that it has no source yet.

@@ -98,7 +98,7 @@ class UpgradeLifecycleTests(unittest.TestCase):
             self.assertEqual(1, code)
             self.assertIn("Sync conflicts", output)
             self.assertIn("Retained obsolete files", output)
-            self.assertIn(".github/prompts/devspec.story.prompt.md", output)
+            self.assertIn(".github/skills/devspec-story/SKILL.md", output)
 
     def test_sync_migrates_legacy_install_and_retains_obsolete_files(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -112,7 +112,7 @@ class UpgradeLifecycleTests(unittest.TestCase):
             obsolete = diff_framework(target, "codex")["obsolete"]
             self.assertTrue(any(path.startswith(".github/") for path in obsolete))
             self.assertIn("Retained obsolete files", output)
-            self.assertTrue((target / ".github/prompts/devspec.story.prompt.md").is_file())
+            self.assertTrue((target / ".github/skills/devspec-story/SKILL.md").is_file())
 
     def test_sync_upgrades_untouched_crlf_files_recorded_with_raw_byte_digests(self) -> None:
         # devspec 0.2.x hashed raw bytes. In a CRLF checkout, an untouched file must read as stale

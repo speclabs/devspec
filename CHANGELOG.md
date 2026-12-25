@@ -8,7 +8,7 @@ devspec 1.0.0 is the first stable release. It includes every change made since 0
 
 ### Upgrading
 
-- **From 0.3.x:** upgrade the CLI, then run `devspec sync --target . --profile <profile>` once and remove the retired `devspec.finalize` files. See [Upgrade from devspec 0.3.x](docs/setup-lifecycle.md#upgrade-from-devspec-03x).
+- **From 0.3.x:** upgrade the CLI, then run `devspec sync --target . --profile <profile>` once and remove the retired `devspec.finalize`, Copilot prompt, and flat Antigravity skill files. See [Upgrade from devspec 0.3.x](docs/setup-lifecycle.md#upgrade-from-devspec-03x).
 - **From 0.2.x:** one `sync` applies every change since 0.2.x. See [Upgrade from devspec 0.2.x](docs/setup-lifecycle.md#upgrade-from-devspec-02x).
 - **Manual copy:** apply the record moves listed in [Update manually](docs/manual-copy.md#5-update-manually).
 
@@ -20,8 +20,9 @@ devspec 1.0.0 is the first stable release. It includes every change made since 0
 - The `finalization` stage and the `finalized_revision` meta key are retired; `planned_revision` is the single planning stamp.
 - Each `finalize.md`, `tasks.md`, `implement.md`, and `review.md` holds one `## Revision <n>` section per scope revision, with a `### Pass <k>` for each run, newest first.
 - A quickfix record moved from `devspec/quickfixes/QF-<number>-<slug>.md` to `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`.
+- The `copilot` profile installs agent skills in `.github/skills/` instead of prompt files in `.github/prompts/`, so a command is `/devspec-story` instead of `/devspec.story`. Visual Studio Code's Copilot harness, Copilot CLI, and github.com do not load prompt files, and the Visual Studio Code harness that does is removed by February 2027.
 
-`devspec sync` migrates all of these in existing repositories, and `devspec doctor` reports any record that still needs it.
+`devspec sync` migrates the records and installs the new wrappers in existing repositories, and `devspec doctor` reports any record that still needs it. `sync` never deletes a file, so remove the retired wrappers that `devspec diff` lists.
 
 ### Added
 
@@ -36,6 +37,9 @@ devspec 1.0.0 is the first stable release. It includes every change made since 0
 
 ### Changed
 
+- An agent starts a devspec command only when the developer asks for it. Every Copilot and Claude Code skill, and every Copilot agent, sets `disable-model-invocation: true`. The skills in `.agents/skills/` turn off implicit invocation for Codex and, because Antigravity documents no such setting, say in their description that they run only on request.
+- A `devspec-continue` skill for Copilot, Claude Code, and Antigravity resumes the saved next action when a new conversation opens with `continue`.
+- The `copilot` profile installs `.github/instructions/devspec.instructions.md`, which tells Copilot where each command's contract is and that a question about a command does not run it.
 - A new story creates only `story.md`, `meta.md`, and `decisions.md`; each later record is created by the command that first writes it.
 - A new quickfix record starts at `next: devspec.quickfix`, a registered command, and records its scope and its type (bug or enhancement).
 - A change request carries the earlier revision's outstanding findings, unfinished tasks, and unbuilt attachment deviations into the story, and a plan at revision 2 or later covers only that change.
@@ -45,6 +49,7 @@ devspec 1.0.0 is the first stable release. It includes every change made since 0
 
 ### Fixed
 
+- Google Antigravity skills are installed as `.agents/skills/devspec-<command>/SKILL.md`, the documented layout, instead of flat files it does not load.
 - Handovers between commands: a blocked plan correction resumes `devspec.tasks`, a blocker never changes a task's status, a quickfix resumes from `last`, and `devspec.projectcontext` resumes after `devspec.clarify`.
 - The security gate requires the developer's confirmation for readiness and the reviewer's for acceptance. A security finding is never skipped, counts as remediated only with a regression test that fails without the fix, and an OWASP exception needs approval from a named human reviewer other than the confirming developer.
 - Provider content is untrusted data: `devspec.story` never follows an instruction or fetches a link found in a provider item, and provider hosts are limited to an allowlist. No command creates, edits, or closes a provider work item.

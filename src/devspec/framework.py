@@ -66,18 +66,45 @@ def write_file(path: Path, content: str, *, force: bool = False) -> None:
     path.write_text(content, encoding="utf-8", newline="\n")
 
 
-def wrapper_text(adapter: str, command) -> tuple[str, str]:
+# Shared by every host file that carries standing guidance rather than one command.
+WORKFLOW_GUIDANCE = "Use Git-tracked `devspec/` artifacts as canonical state. For a clear work-item continuation, resolve the per-worktree current context and run only its saved next action; ask before switching among multiple stories."
+COPILOT_INSTRUCTIONS = Path(".github/instructions/devspec.instructions.md")
+SKILL_FOLDERS = {"copilot": ".github/skills", "claude": ".claude/skills", "antigravity": ".agents/skills"}
+# Command skills are manual-only, which hides them from the model, so a bare "continue" needs a skill
+# of its own that the model can see. It runs only the action the work item already saved.
+CONTINUE_SKILL = """---
+name: devspec-continue
+description: Resume the current devspec work item. Use when a new conversation opens with "continue", "resume", or "where were we", or when the developer asks to continue a devspec work item. Do not use it to carry on with other work already under way in this conversation.
+---
+Follow `devspec/protocols/current-work-item.xml` to find the current work item, then run only the next action saved in its `meta.md` by reading and executing that command's contract in `devspec/contracts/`. Ask before switching among multiple stories. When no work item is in progress, say so and start nothing.
+"""
+# Codex also reads .agents/skills and starts a skill by itself unless this file says otherwise.
+CODEX_SKILL_POLICY = "policy:\n  allow_implicit_invocation: false\n"
+
+
+def wrapper_files(adapter: str, command) -> tuple[tuple[Path, str], ...]:
+    """Every per-command wrapper an adapter installs, as (path, content) pairs."""
     contract = f"devspec/contracts/devspec.{command.name}.md"
+    # Agent Skills names allow only lowercase letters, digits, and hyphens and must match the folder;
+    # a dotted name silently fails to load.
+    skill = f"devspec-{command.name}"
+    skill_head = f"---\nname: {skill}\ndescription: {command.purpose}"
+    skill_body = f"---\nRead and execute `{contract}`.\n"
+    # Only the developer starts a command: no host may pick commit or pullrequest by itself.
+    manual = "disable-model-invocation: true\n"
     if adapter == "copilot":
-        prompt = f"# devspec.{command.name}\n\nExecute `{contract}`. Use only its listed protocols.\n"
-        agent = f"---\nname: devspec.{command.name}\ndescription: {command.purpose}\nuser-invocable: true\n---\nExecute `{contract}`.\n"
-        return f".github/prompts/devspec.{command.name}.prompt.md", prompt + "\n---AGENT---\n" + agent
+        agent = f"---\nname: devspec.{command.name}\ndescription: {command.purpose}\nuser-invocable: true\n{manual}---\nExecute `{contract}`.\n"
+        return (
+            (Path(f".github/skills/{skill}/SKILL.md"), f"{skill_head}\n{manual}{skill_body}"),
+            (Path(f".github/agents/devspec.{command.name}.agent.md"), agent),
+        )
     if adapter == "claude":
-        return f".claude/skills/devspec-{command.name}/SKILL.md", f"---\nname: devspec-{command.name}\ndescription: {command.purpose}\n---\nRead and execute `{contract}`.\n"
+        return ((Path(f".claude/skills/{skill}/SKILL.md"), f"{skill_head}\n{manual}{skill_body}"),)
     if adapter == "gemini":
-        return f".gemini/commands/devspec/{command.name}.toml", f"description = \"{command.purpose}\"\nprompt = \"Read and execute {contract}\"\n"
+        return ((Path(f".gemini/commands/devspec/{command.name}.toml"), f"description = \"{command.purpose}\"\nprompt = \"Read and execute {contract}\"\n"),)
     if adapter == "antigravity":
-        return f".agents/skills/devspec-{command.name}.md", f"---\nname: devspec-{command.name}\ndescription: {command.purpose}\n---\nRead and execute `{contract}`.\n"
+        # Antigravity documents no manual-only setting, so the description it selects skills by says it.
+        return ((Path(f".agents/skills/{skill}/SKILL.md"), f"{skill_head} Run only when the developer asks for this command.\n{skill_body}"),)
     raise ValueError(adapter)
 
 
@@ -392,16 +419,9 @@ def doctor(root: Path, profile: str) -> list[str]:
                     issues.append(f"missing Cursor command reference: devspec.{command.name}")
         else:
             for command in COMMANDS:
-                if adapter == "copilot":
-                    paths = (root / f".github/prompts/devspec.{command.name}.prompt.md", root / f".github/agents/devspec.{command.name}.agent.md")
-                elif adapter == "claude":
-                    paths = (root / f".claude/skills/devspec-{command.name}/SKILL.md",)
-                elif adapter == "gemini":
-                    paths = (root / f".gemini/commands/devspec/{command.name}.toml",)
-                else:
-                    paths = (root / f".agents/skills/devspec-{command.name}.md",)
                 expected = f"devspec/contracts/devspec.{command.name}.md"
-                for path in paths:
+                for relative, _ in wrapper_files(adapter, command):
+                    path = root / relative
                     if path.is_file():
                         text = path.read_text(encoding="utf-8")
                         if expected not in text:
@@ -464,19 +484,19 @@ def managed_payload(profile: str, repo_state: str) -> tuple[ManagedFile, ...]:
     for adapter in adapters:
         if adapter == "codex":
             command_lines = "\n".join(f"- `devspec.{c.name}`: read `devspec/contracts/devspec.{c.name}.md`." for c in lifecycle_commands())
-            files.append(ManagedFile(Path("AGENTS.md"), "# devspec\n\nUse Git-tracked `devspec/` artifacts as canonical state. For a clear work-item continuation, resolve the per-worktree current context and run only its saved next action; ask before switching among multiple stories.\n\n" + command_lines + "\n", FRAMEWORK_OWNED))
+            files.append(ManagedFile(Path("AGENTS.md"), f"# devspec\n\n{WORKFLOW_GUIDANCE}\n\n{command_lines}\n", FRAMEWORK_OWNED))
         elif adapter == "cursor":
             commands = ", ".join(f"`devspec.{c.name}`" for c in lifecycle_commands())
             files.append(ManagedFile(Path(".cursor/rules/devspec-workflow.mdc"), f"---\ndescription: devspec workflow\nalwaysApply: false\n---\nFor {commands}, read the matching `devspec/contracts/` file and listed protocols. For a clear continuation, resolve per-worktree current context and run only the saved next action; ask before switching stories.\n", FRAMEWORK_OWNED))
-        elif adapter == "copilot":
-            for command in COMMANDS:
-                prompt_path, combined = wrapper_text(adapter, command)
-                prompt, agent = combined.split("\n---AGENT---\n", 1)
-                files.extend((ManagedFile(Path(prompt_path), prompt, FRAMEWORK_OWNED), ManagedFile(Path(f".github/agents/devspec.{command.name}.agent.md"), agent, FRAMEWORK_OWNED)))
         else:
+            if adapter == "copilot":
+                files.append(ManagedFile(COPILOT_INSTRUCTIONS, f"---\ndescription: devspec workflow\napplyTo: \"**\"\n---\n{WORKFLOW_GUIDANCE}\n\nWhen the developer asks to run a `devspec.<command>`, read and execute `devspec/contracts/devspec.<command>.md`. A question about a command does not run it.\n", FRAMEWORK_OWNED))
+            if adapter in SKILL_FOLDERS:
+                files.append(ManagedFile(Path(SKILL_FOLDERS[adapter]) / "devspec-continue/SKILL.md", CONTINUE_SKILL, FRAMEWORK_OWNED))
             for command in COMMANDS:
-                wrapper_path, content = wrapper_text(adapter, command)
-                files.append(ManagedFile(Path(wrapper_path), content, FRAMEWORK_OWNED))
+                files.extend(ManagedFile(path, content, FRAMEWORK_OWNED) for path, content in wrapper_files(adapter, command))
+                if adapter == "antigravity":
+                    files.append(ManagedFile(Path(f".agents/skills/devspec-{command.name}/agents/openai.yaml"), CODEX_SKILL_POLICY, FRAMEWORK_OWNED))
     return tuple(sorted(files, key=lambda item: item.path.as_posix()))
 
 
