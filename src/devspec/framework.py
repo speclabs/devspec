@@ -262,7 +262,7 @@ def doctor(root: Path, profile: str) -> list[str]:
         "devspec/pull-requests/_template/bugfix.md": ("## Problem", "## Cause", "## Fix", "## Testing"),
         "devspec/pull-requests/_template/ui-api.md": ("## Why", "## What changed", "## Before and after", "## Testing"),
         "devspec/pull-requests/_template/maintenance.md": ("## Why", "## What changed", "## Testing"),
-        "devspec/work-items/_template/tasks.md": ("Scope revision:", "Source justification", "Done condition"), "devspec/work-items/_template/implement.md": ("Scope revision:", "Changed-work baseline:", "Attachments Applied"), "devspec/work-items/_template/review.md": ("Scope revision:", "Changed-work baseline:"), "devspec/work-items/_template/clarify.md": ("Origin command", "Resolution", "Resume command"),
+        "devspec/work-items/_template/tasks.md": ("Scope revision:", "Source justification", "Done condition"), "devspec/work-items/_template/implement.md": ("Scope revision:", "Changed-work baseline:", "Attachments Applied"), "devspec/work-items/_template/review.md": ("Scope revision:", "Changed-work baseline:", "Proposed fix"), "devspec/work-items/_template/clarify.md": ("Origin command", "Resolution", "Resume command"),
     }
     # Safety rules a weakened contract must not lose without doctor noticing.
     contract_text_requirements = {
