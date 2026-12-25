@@ -271,6 +271,12 @@ def doctor(root: Path, profile: str) -> list[str]:
             "task-fit": ("before any code is edited", "deviation is never built in the current task"),
             "read": ("open only the files the current step needs",),
         },
+        "commit": {
+            "format": ("`<type>[(<scope>)][!]: <description>`",),
+            "breaking": ("`BREAKING CHANGE: <description>`", "always uppercase"),
+            "selection": ("commit only those and leave every other change as it is",),
+            "guards": ("Hold back a file that contains a secret", "Never push, amend, rebase", "never bypass hooks or commit signing"),
+        },
     }
     for name in PROTOCOLS:
         path = root / f"devspec/protocols/{name}.xml"
@@ -289,6 +295,7 @@ def doctor(root: Path, profile: str) -> list[str]:
                     "state": ("when", "run-states", "stages", "task-statuses", "evidence-labels", "resume"),
                     "attachments": ("when", "scope", "attachment-folders", "trust", "confirm", "task-fit", "store", "pasted", "index", "pointer", "carry", "read"),
                     "parallel": ("when", "setting", "fallback", "delegate", "single-writer", "verify", "cap"),
+                    "commit": ("when", "format", "types", "scope", "body", "breaking", "footers", "project-rules", "selection", "grouping", "guards", "execute"),
                     "security": ("when", "baseline", "exposure", "evidence", "exception", "gate"),
                 }.get(name, ())
                 present = {child.tag for child in protocol}

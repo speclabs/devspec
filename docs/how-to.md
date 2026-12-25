@@ -25,6 +25,7 @@ For provider-backed story intake, pass one GitHub, Azure DevOps, Jira, GitLab, o
 | A recorded material decision blocks current work | `devspec.clarify` | Resume the exact saved command. Name a blocked quickfix or foundation command, such as `/devspec.clarify QF-7`, or give no argument to pick from every blocked record. |
 | A related requirement arrives after planning | `devspec.changerequest` | Refine and re-plan the new scope revision. |
 | One evidence-backed architecture or workflow visual is needed | `devspec.diagram` | Return to the caller's workflow and record any evidence gap on the queue row; a diagram requested on its own clarifies an evidence blocker. |
+| Uncommitted changes are ready to commit | `devspec.commit` | Continue where you were; no work item changes stage. |
 | A known foundation artifact needs a narrow update | Its matching foundation command | Return to the caller, or clarify an evidence blocker. |
 
 ## Continue current work without an ID
@@ -182,6 +183,26 @@ uvx devspec doctor --target . --profile all
 2. Follow the route back through `/devspec.refine`, `/devspec.tasks`, and `/devspec.implement`, with `/devspec.review` only if you keep the story open for it.
 
 **What to expect.** This is the post-planning route: the command increments `scope_revision`, retains previous records as superseded history, and prevents implementation against stale tasks.
+
+### Commit changes with a clear message
+
+**Scenario.** You fixed an empty export and also corrected an unrelated setup guide, and nothing is committed yet.
+
+1. Optional: stage files with `git add` to commit only those. With nothing staged, the command takes every uncommitted change, including new files that Git does not ignore.
+2. Run `/devspec.commit`. Add a hint to narrow the selection or give the reason, for example `/devspec.commit only the docs changes`.
+
+The command commits right away, without asking you to approve the message. It makes one commit per purpose, so this example gives two. The first could read:
+
+```text
+fix(export): return a header row for an empty export
+
+An export with no matching rows produced a zero-byte file, which
+spreadsheet tools reject. Write the header row before checking for rows.
+
+Refs: QF-26122601
+```
+
+**What to expect.** Messages follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). Commit rules your project records, such as a commitlint configuration or a rule in `devspec/foundation/rules.md`, narrow the allowed types, scopes, and lengths. Files that contain a secret, and untracked build output, are held back and reported. Nothing is pushed, hooks always run, and a failing hook stops the command. To change a message before you push, use `git commit --amend`.
 
 ### Turn subagents on or off
 

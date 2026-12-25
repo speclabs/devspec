@@ -19,5 +19,6 @@ Purpose and next route are the contract's own `<purpose>` and `<transition next>
 | `devspec.review` | Independently review and security-check changed work against readiness, tasks, and validation evidence, and close the work item on acceptance. | `none`, `devspec.implement`, `devspec.tasks`, `devspec.clarify` |
 | `devspec.diagram` | Create one evidence-backed diagram with duplicate checks and durable queue state. | `return-to-caller`, `none`, `devspec.clarify` |
 | `devspec.quickfix` | Implement and validate one localized, low-risk enhancement or bug fix. | `none`, `devspec.clarify`, `devspec.story` |
+| `devspec.commit` | Summarize the current uncommitted changes as Conventional Commits messages and commit them. | `return-to-caller` |
 
 Work-item IDs are optional for `refine`, `tasks`, `implement`, `review`, `clarify`, and `changerequest`. Without an ID, resolve the private per-worktree current context and run only the work item's recorded `next` action. Use an explicit ID to switch stories; when several eligible work items exist, ask the developer to choose. `clarify` also accepts a QF ID or a foundation command name, and with none it lists every blocked work item, quickfix, and foundation record and resolves the one that is blocked.

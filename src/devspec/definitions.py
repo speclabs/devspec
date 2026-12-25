@@ -73,6 +73,7 @@ LIFECYCLE_ORDER = (
     "review",
     "diagram",
     "quickfix",
+    "commit",
 )
 
 

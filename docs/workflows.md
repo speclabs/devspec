@@ -31,6 +31,8 @@ Commands that read widely run read-only work in parallel when the host agent sup
 
 Every project maintains one OWASP Top 10:2025 baseline in `foundation/rules.md`. The readiness brief cites only the relevant coding standards, codebase boundaries, and OWASP controls; implementation runs targeted tests, and `devspec.review` records the security results in the Security Verification table of `review.md`. A developer may propose a false-positive or not-applicable finding, but it is accepted only after a named human reviewer other than that developer approves the rationale and enforceable evidence, and `devspec.review` records that approval; an agent never counts as the reviewer. A security fix counts as remediated only with a regression test that fails without the fix. “Internal-only”, authenticated-only, or limited access is not enough by itself; a configuration, network, deployment, or access-control proof is required. Revalidate any confirmed exception after a material change to its code, access, deployment, integration, or exposure.
 
+Run `devspec.commit` whenever changes are ready to commit, with or without a work item. It commits the staged files, or every uncommitted change when nothing is staged, as one commit per purpose with a Conventional Commits message. It commits without asking, never pushes, and leaves every work item at its saved stage and next action. `devspec/protocols/commit.xml` owns the message format and the safety limits. See [Commit changes with a clear message](how-to.md#commit-changes-with-a-clear-message).
+
 ## 3. Install and maintain the framework
 
 ![Install and maintenance flow](assets/maintenance-flow.svg)
@@ -57,5 +59,6 @@ Diagram output defaults to static SVG with `motion=none`. Use `/devspec.diagram 
 | Existing service with unknown conventions | `devspec.extract` — complete baseline extraction |
 | Correct a known empty-state label | `devspec.quickfix` with `UI` scope |
 | Add a customer-export API and authorization | `devspec.story → devspec.refine → devspec.tasks → devspec.implement` |
+| Commit finished changes with a clear message | `devspec.commit`, then continue the saved stage |
 | A requirement is blocked by a data-retention decision | `devspec.clarify`, then resume the saved stage |
 | Add a related requirement after planning | `devspec.changerequest → devspec.refine → devspec.tasks → devspec.implement` |
