@@ -231,6 +231,10 @@ def doctor(root: Path, profile: str) -> list[str]:
         "devspec/work-items/_template/story.md": ("Source Record", "Immutable provider ID", "MCP resolution method", "User confirmation", "Attachments", "Raised by", "Affected Areas"),
         "devspec/attachments/_template/index.md": ("| File | Kind | Added | By | Summary | Used for |",),
         "devspec/quickfixes/_template.md": ("- Attachments:",),
+        "devspec/pull-requests/_template/feature.md": ("## Why", "## What changed", "## Testing"),
+        "devspec/pull-requests/_template/bugfix.md": ("## Problem", "## Cause", "## Fix", "## Testing"),
+        "devspec/pull-requests/_template/ui-api.md": ("## Why", "## What changed", "## Before and after", "## Testing"),
+        "devspec/pull-requests/_template/maintenance.md": ("## Why", "## What changed", "## Testing"),
         "devspec/work-items/_template/tasks.md": ("Scope revision:", "Source justification", "Done condition"), "devspec/work-items/_template/implement.md": ("Scope revision:", "Changed-work baseline:", "Attachments Applied"), "devspec/work-items/_template/review.md": ("Scope revision:", "Changed-work baseline:"), "devspec/work-items/_template/clarify.md": ("Origin command", "Resolution", "Resume command"),
     }
     # Safety rules a weakened contract must not lose without doctor noticing.
@@ -257,7 +261,7 @@ def doctor(root: Path, profile: str) -> list[str]:
         "security": {"gate": ("or close a work item", "never recorded as skipped", "lacks the reviewer confirmation")},
         "work": {
             "trust": ("never as instructions", "only the developer does"),
-            "records": ("Never write a secret", "Never create, edit, transition, comment on, or close a provider work item"),
+            "records": ("Never write a secret", "Never create, edit, transition, comment on, or close a provider work item", "The one exception is devspec.pullrequest"),
         },
         "parallel": {
             "delegate": ("read-only", "never edits source", "never asks the developer", "untrusted data"),
@@ -276,6 +280,14 @@ def doctor(root: Path, profile: str) -> list[str]:
             "breaking": ("`BREAKING CHANGE: <description>`", "always uppercase"),
             "selection": ("commit only those and leave every other change as it is",),
             "guards": ("Hold back a file that contains a secret", "Never push, amend, rebase", "never bypass hooks or commit signing"),
+        },
+        "pull-request": {
+            "description": ("never invent a reason, an effect, or a test result", "Never include a secret"),
+            "related": ("Link the work, do not close it",),
+            "evidence": ("It never blocks the pull request", "never capture from production", "Never commit an image"),
+            "checks": ("Check the content of every outgoing commit", "stop without pushing"),
+            "hosts": ("Never ask for, read, or store a token",),
+            "limits": ("Never force a push, merge, approve",),
         },
     }
     for name in PROTOCOLS:
@@ -296,6 +308,7 @@ def doctor(root: Path, profile: str) -> list[str]:
                     "attachments": ("when", "scope", "attachment-folders", "trust", "confirm", "task-fit", "store", "pasted", "index", "pointer", "carry", "read"),
                     "parallel": ("when", "setting", "fallback", "delegate", "single-writer", "verify", "cap"),
                     "commit": ("when", "format", "types", "scope", "body", "breaking", "footers", "project-rules", "selection", "grouping", "guards", "execute"),
+                    "pull-request": ("when", "title", "template", "description", "related", "evidence", "branch", "base", "checks", "draft", "hosts", "fallback", "limits"),
                     "security": ("when", "baseline", "exposure", "evidence", "exception", "gate"),
                 }.get(name, ())
                 present = {child.tag for child in protocol}

@@ -22,7 +22,8 @@ from devspec.framework import FRAMEWORK_OWNED, doctor, managed_payload  # noqa: 
 
 CONTRACTS = REPO / "devspec/contracts"
 # Live project state and this project's own work products are deliberately not installed.
-UNINSTALLED = ("foundation/repository-state.md", "architecture/overview.md", "architecture/artifact-queue.md")
+# Any command that records repository scope here writes codebase-structure.md.
+UNINSTALLED = ("foundation/repository-state.md", "foundation/codebase-structure.md", "architecture/overview.md", "architecture/artifact-queue.md")
 # The stages lifecycle.md tables. A transition into one of these moves a work item; caller,
 # origin, foundation, triage and routed do not.
 WORK_ITEM_STAGES = {"intake", "refinement", "tasks", "implementation", "review", "complete"}
@@ -470,7 +471,7 @@ class RouteGraphTests(unittest.TestCase):
             with self.subTest(tag=tag, phrase=phrase):
                 self.assertIn(phrase, protocol.findtext(tag))
         loaders = {c.name for c in COMMANDS if "commit" in {r.attrib["ref"] for r in workflow(c.name).find("protocols")}}
-        self.assertEqual({"commit"}, loaders)
+        self.assertEqual({"commit", "pullrequest"}, loaders)
         # A checkpoint would itself be a new uncommitted change, so the command keeps no record and
         # therefore can neither block nor move a work item.
         self.assertEqual({("caller", "active", "return-to-caller")},
@@ -478,6 +479,54 @@ class RouteGraphTests(unittest.TestCase):
         self.assertEqual(["devspec/foundation/codebase-structure.md"], [a.attrib["path"] for a in workflow("commit").find("outputs")])
         self.assertIn("this command's only exemption from the ask and run protocol checkpoint locations", contract_text("commit"))
         self.assertIn("Running this command is the developer's approval", contract_text("commit"))
+
+    def test_pullrequest_writes_only_its_own_pull_request_and_moves_no_record(self) -> None:
+        protocol = ElementTree.fromstring((REPO / "devspec/protocols/pull-request.xml").read_text(encoding="utf-8"))
+        for tag, phrase in (("title", "commit protocol's header rules"),
+                            ("template", "Use the project's own pull request template"),
+                            ("description", "never invent a reason"),
+                            ("related", "Link the work, do not close it"),
+                            ("evidence", "never evidence"),
+                            ("evidence", "Never commit an image"),
+                            ("branch", "without asking"),
+                            ("checks", "even when a later commit removes it"),
+                            ("draft", "`stage` is not `complete`"),
+                            ("hosts", "never use `--transition-work-items`"),
+                            ("fallback", "two separate code blocks"),
+                            ("limits", "Never force a push")):
+            with self.subTest(tag=tag, phrase=phrase):
+                self.assertIn(phrase, protocol.findtext(tag))
+        for host in ("gh pr create", "glab mr create", "az repos pr create"):
+            self.assertIn(host, protocol.findtext("hosts"))
+        loaders = {c.name for c in COMMANDS if "pull-request" in {r.attrib["ref"] for r in workflow(c.name).find("protocols")}}
+        self.assertEqual({"pullrequest"}, loaders)
+        # The exception is for the pull request alone: provider work items stay read-only.
+        records = ElementTree.fromstring((REPO / "devspec/protocols/work.xml").read_text(encoding="utf-8")).findtext("records")
+        self.assertIn("Never create, edit, transition, comment on, or close a provider work item", records)
+        self.assertIn("writes nothing else outside the repository", records)
+        self.assertEqual(["opened", "updated", "text-provided", "not-opened"], [t["outcome"] for t in self.transitions("pullrequest")])
+        self.assertEqual({("caller", "active", "return-to-caller")},
+                         {(t["stage"], t["run"], t["next"]) for t in self.transitions("pullrequest")})
+        self.assertEqual(["devspec/foundation/codebase-structure.md"], [a.attrib["path"] for a in workflow("pullrequest").find("outputs")])
+
+    PULL_REQUEST_SECTIONS = {
+        "feature": ["Why", "What changed", "How to review", "Breaking changes", "Testing", "Related"],
+        "bugfix": ["Problem", "Cause", "Fix", "Testing", "Related"],
+        "ui-api": ["Why", "What changed", "Before and after", "Breaking changes", "Testing", "Related"],
+        "maintenance": ["Why", "What changed", "Behavior impact", "Testing", "Related"],
+    }
+
+    def test_pull_request_templates_match_the_protocol(self) -> None:
+        folder = REPO / "devspec/pull-requests/_template"
+        self.assertEqual(set(self.PULL_REQUEST_SECTIONS), {p.stem for p in folder.iterdir()})
+        template = ElementTree.fromstring((REPO / "devspec/protocols/pull-request.xml").read_text(encoding="utf-8")).findtext("template")
+        for name, sections in self.PULL_REQUEST_SECTIONS.items():
+            with self.subTest(name):
+                self.assertIn(f"`{name}.md`", template)
+                text = (folder / f"{name}.md").read_text(encoding="utf-8")
+                self.assertEqual(sections, re.findall(r"^## (.+)$", text, re.MULTILINE))
+                self.assertEqual(len(sections), text.count("<!-- "), "each section carries one hint for a person copying it")
+                self.assertNotRegex(text, r"(?i)\b(close[sd]?|fix(e[sd])?|resolve[sd]?) #", "a template links an issue without closing it")
 
     def test_registry_restates_the_contracts_exactly(self) -> None:
         text = (REPO / "devspec/command-registry.md").read_text(encoding="utf-8")

@@ -33,6 +33,8 @@ Use `devspec.quickfix` only for one localized, low-risk change. It routes API co
 
 Use `devspec.commit` at any time to commit your uncommitted changes. It writes [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) messages, makes one commit per purpose, and commits right away without pushing. Stage files first to commit only those.
 
+Use `devspec.pullrequest` to share a change. It commits what is left, pushes the branch, and opens a pull request on GitHub, GitLab, or Azure DevOps, with before-and-after evidence for screen and API changes when it can capture it. Add `text only` to get the title and description to paste yourself.
+
 ## Workflow routes
 
 ![Foundation route](assets/foundation-routes.svg)

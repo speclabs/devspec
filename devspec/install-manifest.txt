@@ -16,4 +16,5 @@ work-items/_template/*.md
 attachments/_template/*.md
 quickfixes/README.md
 quickfixes/_template.md
+pull-requests/_template/*.md
 architecture/_template/*

@@ -33,6 +33,8 @@ Every project maintains one OWASP Top 10:2025 baseline in `foundation/rules.md`.
 
 Run `devspec.commit` whenever changes are ready to commit, with or without a work item. It commits the staged files, or every uncommitted change when nothing is staged, as one commit per purpose with a Conventional Commits message. It commits without asking, never pushes, and leaves every work item at its saved stage and next action. `devspec/protocols/commit.xml` owns the message format and the safety limits. See [Commit changes with a clear message](how-to.md#commit-changes-with-a-clear-message).
 
+Run `devspec.pullrequest` when a change is ready to share. It commits what is uncommitted, creates a branch when you are on the base branch, pushes, and opens one pull request from a template in `devspec/pull-requests/_template/` or the project's own. A work item that `devspec.review` has not accepted opens as a draft, and merging a pull request never completes a work item. `devspec/protocols/pull-request.xml` owns the text, evidence, checks, and limits. See [Open a pull request](how-to.md#open-a-pull-request).
+
 ## 3. Install and maintain the framework
 
 ![Install and maintenance flow](assets/maintenance-flow.svg)
@@ -60,5 +62,6 @@ Diagram output defaults to static SVG with `motion=none`. Use `/devspec.diagram 
 | Correct a known empty-state label | `devspec.quickfix` with `UI` scope |
 | Add a customer-export API and authorization | `devspec.story → devspec.refine → devspec.tasks → devspec.implement` |
 | Commit finished changes with a clear message | `devspec.commit`, then continue the saved stage |
+| Share a change for review by others | `devspec.pullrequest`, then continue the saved stage |
 | A requirement is blocked by a data-retention decision | `devspec.clarify`, then resume the saved stage |
 | Add a related requirement after planning | `devspec.changerequest → devspec.refine → devspec.tasks → devspec.implement` |
