@@ -26,6 +26,7 @@ For provider-backed story intake, pass one GitHub, Azure DevOps, Jira, GitLab, o
 | A related requirement arrives after planning | `devspec.changerequest` | Refine and re-plan the new scope revision. |
 | One evidence-backed architecture or workflow visual is needed | `devspec.diagram` | Return to the caller's workflow and record any evidence gap on the queue row; a diagram requested on its own clarifies an evidence blocker. |
 | Uncommitted changes are ready to commit | `devspec.commit` | Continue where you were; no work item changes stage. |
+| A change is ready to share | `devspec.pullrequest` | Continue where you were; an unaccepted work item opens as a draft. |
 | A known foundation artifact needs a narrow update | Its matching foundation command | Return to the caller, or clarify an evidence blocker. |
 
 ## Continue current work without an ID
@@ -203,6 +204,26 @@ Refs: QF-26122601
 ```
 
 **What to expect.** Messages follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). Commit rules your project records, such as a commitlint configuration or a rule in `devspec/foundation/rules.md`, narrow the allowed types, scopes, and lengths. Files that contain a secret, and untracked build output, are held back and reported. Nothing is pushed, hooks always run, and a failing hook stops the command. To change a message before you push, use `git commit --amend`.
+
+### Open a pull request
+
+**Scenario.** You changed how the Orders page shows an empty list, and the change is ready for others to see.
+
+1. Run `/devspec.pullrequest`. Add a hint when it helps, for example `/devspec.pullrequest base: release/2.0` or `/devspec.pullrequest Screenshots: C:\shots\before.png, C:\shots\after.png`.
+2. Open the link it reports, and add reviewers.
+
+The command commits what is uncommitted, creates a branch when you are on the base branch, checks every outgoing commit for secrets, pushes, and opens the pull request. It does not ask you to approve the text first; you can edit it afterwards.
+
+| You want | Add to the command |
+|---|---|
+| Only the title and description, to paste yourself | `text only` |
+| A specific template | `template: feature`, `bugfix`, `ui-api`, or `maintenance` |
+| A draft, or a ready pull request | `draft` or `ready` |
+| The text of an open pull request rewritten | `update the description` |
+
+**Before and after.** For a screen change it tries to add screenshots of both versions, and for an API change it adds both responses as text. It uses files you supply first. Otherwise it runs the project locally with test data, which needs `edit-and-test` access and documented run steps. When it cannot capture them, the description says why and the pull request still opens.
+
+**What to expect.** It works with GitHub through `gh`, GitLab through `glab`, and Azure DevOps through `az repos`, using the sign-in you already have. When the tool is missing or not signed in, the host is another one, or creating the pull request fails, you get the title and description to copy, with a list of images to add. On Azure DevOps you always add the images yourself. Your project's own pull request template is used when it has one; otherwise a template from `devspec/pull-requests/_template/` is. Issues are linked, not closed. A pull request with a work item that `devspec.review` has not accepted opens as a draft. The command never merges, force-pushes, or adds reviewers on its own.
 
 ### Turn subagents on or off
 

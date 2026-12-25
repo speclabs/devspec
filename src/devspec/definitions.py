@@ -74,6 +74,7 @@ LIFECYCLE_ORDER = (
     "diagram",
     "quickfix",
     "commit",
+    "pullrequest",
 )
 
 

@@ -476,6 +476,26 @@ class FrameworkTests(unittest.TestCase):
                     path.write_text(original.replace(phrase, "removed"), encoding="utf-8")
                     self.assertTrue(any("missing protocol requirement" in issue and phrase in issue for issue in doctor(target, "claude")))
 
+    def test_pull_request_protocol_and_templates_are_installed_and_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            main(["init", "--target", str(target), "--profile", "claude", "--repo-state", "new"])
+            self.assertTrue((target / ".claude/skills/devspec-pullrequest/SKILL.md").is_file())
+            self.assertEqual([], doctor(target, "claude"))
+            # The templates stay inside devspec/, so they never clash with a project's own.
+            for host_folder in (".github", ".gitlab", ".azuredevops"):
+                self.assertFalse((target / host_folder).exists())
+            path = target / "devspec/protocols/pull-request.xml"
+            original = path.read_text(encoding="utf-8")
+            for phrase in ("Check the content of every outgoing commit", "Never ask for, read, or store a token", "Never force a push, merge, approve"):
+                with self.subTest(phrase):
+                    path.write_text(original.replace(phrase, "removed"), encoding="utf-8")
+                    self.assertTrue(any("missing protocol requirement" in issue and phrase in issue for issue in doctor(target, "claude")))
+            path.write_text(original, encoding="utf-8")
+            template = target / "devspec/pull-requests/_template/ui-api.md"
+            template.write_text(template.read_text(encoding="utf-8").replace("## Before and after", "## Other"), encoding="utf-8")
+            self.assertTrue(any("ui-api.md: ## Before and after" in issue for issue in doctor(target, "claude")))
+
     def test_sync_moves_a_flat_quickfix_record_into_its_folder(self) -> None:
         # Quickfix records were single QF-*.md files before each quickfix got a folder for its docs/.
         with tempfile.TemporaryDirectory() as raw:

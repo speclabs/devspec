@@ -82,6 +82,7 @@ Supply mockups, technical documents, emails, or screenshots with `/devspec.story
 | `devspec.diagram` | A specific architecture or workflow visual needs evidence, including one previously prepared candidate. | `/devspec.diagram DIA-002` for static SVG, or `/devspec.diagram DIA-002 motion=explain` for an evidence-backed animated sequence. |
 | `devspec.quickfix` | One localized, low-risk correction has one primary scope. | `/devspec.quickfix Fix the misspelled Orders empty-state label; scope: UI.` |
 | `devspec.commit` | Uncommitted changes are ready; it writes Conventional Commits messages and commits right away, without pushing. | `/devspec.commit` or `/devspec.commit only the docs changes` |
+| `devspec.pullrequest` | A change is ready to share; it commits, pushes the branch, and opens one pull request, or gives you the text to paste. | `/devspec.pullrequest`, `/devspec.pullrequest template: bugfix`, or `/devspec.pullrequest text only` |
 
 For `refine`, `tasks`, `implement`, `review`, `clarify`, and `changerequest`, omit an ID only when the current per-worktree context selects the right active work item. Give an explicit ID to switch stories; when several eligible stories exist, select one instead of guessing.
 
