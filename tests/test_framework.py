@@ -201,7 +201,7 @@ class FrameworkTests(unittest.TestCase):
             main(["init", "--target", str(target), "--profile", "all", "--repo-state", "new"])
             for folder in (".github/skills", ".agents/skills", ".claude/skills"):
                 skills = sorted((target / folder).iterdir())
-                self.assertEqual(sorted(f"devspec-{command.name}" for command in COMMANDS), [path.name for path in skills])
+                self.assertEqual(sorted(["devspec-continue", *(f"devspec-{command.name}" for command in COMMANDS)]), [path.name for path in skills])
                 for path in skills:
                     with self.subTest(skill=f"{folder}/{path.name}"):
                         head = (path / "SKILL.md").read_text(encoding="utf-8").split("---\n")[1]
@@ -212,18 +212,31 @@ class FrameworkTests(unittest.TestCase):
                         # An unquoted colon-space would make the YAML header invalid.
                         self.assertNotIn(": ", fields["description"])
 
-    def test_copilot_commands_start_only_when_the_developer_asks(self) -> None:
+    def test_commands_start_only_when_the_developer_asks(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "copilot", "--repo-state", "new"])
-            wrappers = sorted((target / ".github/skills").rglob("SKILL.md")) + sorted((target / ".github/agents").glob("*.agent.md"))
-            self.assertEqual(2 * len(COMMANDS), len(wrappers))
-            for wrapper in wrappers:
-                with self.subTest(wrapper=wrapper.relative_to(target).as_posix()):
-                    self.assertIn("\ndisable-model-invocation: true\n", wrapper.read_text(encoding="utf-8").split("---\n")[1])
+            # The all profile matters most: hosts also read each other's skill folders.
+            main(["init", "--target", str(target), "--profile", "all", "--repo-state", "new"])
+            manual = "\ndisable-model-invocation: true\n"
+            for command in COMMANDS:
+                skill = f"skills/devspec-{command.name}"
+                for wrapper in (f".github/{skill}/SKILL.md", f".claude/{skill}/SKILL.md", f".github/agents/devspec.{command.name}.agent.md"):
+                    with self.subTest(wrapper=wrapper):
+                        self.assertIn(manual, (target / wrapper).read_text(encoding="utf-8").split("---\n")[1])
+                with self.subTest(wrapper=f".agents/{skill}"):
+                    self.assertIn("Run only when the developer asks for this command.\n", (target / f".agents/{skill}/SKILL.md").read_text(encoding="utf-8"))
+                    self.assertEqual("policy:\n  allow_implicit_invocation: false\n", (target / f".agents/{skill}/agents/openai.yaml").read_text(encoding="utf-8"))
+            # A bare "continue" reaches the model only through a skill it may start.
+            for folder in (".github", ".claude", ".agents"):
+                resume = (target / folder / "skills/devspec-continue/SKILL.md").read_text(encoding="utf-8")
+                self.assertNotIn(manual, resume)
+                self.assertIn("devspec/protocols/current-work-item.xml", resume)
+                self.assertIn("run only the next action saved", resume)
+                self.assertFalse((target / folder / "skills/devspec-continue/agents").exists())
             instructions = (target / ".github/instructions/devspec.instructions.md").read_text(encoding="utf-8")
             self.assertIn('applyTo: "**"', instructions)
             self.assertIn("run only its saved next action", instructions)
+            self.assertIn("A question about a command does not run it.", instructions)
             # The Copilot harness, Copilot CLI, and github.com never load prompt files.
             self.assertFalse((target / ".github/prompts").exists())
 
@@ -261,7 +274,10 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("Yes — generate all listed diagrams", extract)
             self.assertIn("No — prepare the list only", extract)
             self.assertIn("Choose diagrams — enter the IDs or subjects to generate", extract)
-            self.assertIn("/devspec.diagram &lt;DIA-ID-or-subject&gt;", extract)
+            self.assertIn("devspec.diagram &lt;DIA-ID-or-subject&gt;", extract)
+            # A fixed slash form is wrong in every host whose commands are skills.
+            self.assertNotIn("/devspec.diagram", extract)
+            self.assertIn("the way this agent host invokes it", extract)
             self.assertIn("do not generate an SVG", extract)
             self.assertIn("Accept a stable queued `DIA-###` ID", diagram)
             self.assertIn("/devspec.diagram DIA-002", how_to)

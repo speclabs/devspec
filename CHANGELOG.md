@@ -37,8 +37,9 @@ devspec 1.0.0 is the first stable release. It includes every change made since 0
 
 ### Changed
 
-- Copilot starts a devspec command only when the developer asks for it: every Copilot skill and agent sets `disable-model-invocation: true`.
-- The `copilot` profile installs `.github/instructions/devspec.instructions.md`, which tells Copilot how to resume a work item and where each command's contract is.
+- An agent starts a devspec command only when the developer asks for it. Every Copilot and Claude Code skill, and every Copilot agent, sets `disable-model-invocation: true`. The skills in `.agents/skills/` turn off implicit invocation for Codex and, because Antigravity documents no such setting, say in their description that they run only on request.
+- A `devspec-continue` skill for Copilot, Claude Code, and Antigravity resumes the saved next action when a new conversation opens with `continue`.
+- The `copilot` profile installs `.github/instructions/devspec.instructions.md`, which tells Copilot where each command's contract is and that a question about a command does not run it.
 - A new story creates only `story.md`, `meta.md`, and `decisions.md`; each later record is created by the command that first writes it.
 - A new quickfix record starts at `next: devspec.quickfix`, a registered command, and records its scope and its type (bug or enhancement).
 - A change request carries the earlier revision's outstanding findings, unfinished tasks, and unbuilt attachment deviations into the story, and a plan at revision 2 or later covers only that change.

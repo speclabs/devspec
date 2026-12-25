@@ -69,6 +69,17 @@ def write_file(path: Path, content: str, *, force: bool = False) -> None:
 # Shared by every host file that carries standing guidance rather than one command.
 WORKFLOW_GUIDANCE = "Use Git-tracked `devspec/` artifacts as canonical state. For a clear work-item continuation, resolve the per-worktree current context and run only its saved next action; ask before switching among multiple stories."
 COPILOT_INSTRUCTIONS = Path(".github/instructions/devspec.instructions.md")
+SKILL_FOLDERS = {"copilot": ".github/skills", "claude": ".claude/skills", "antigravity": ".agents/skills"}
+# Command skills are manual-only, which hides them from the model, so a bare "continue" needs a skill
+# of its own that the model can see. It runs only the action the work item already saved.
+CONTINUE_SKILL = """---
+name: devspec-continue
+description: Resume the current devspec work item. Use when a new conversation opens with "continue", "resume", or "where were we", or when the developer asks to continue a devspec work item. Do not use it to carry on with other work already under way in this conversation.
+---
+Follow `devspec/protocols/current-work-item.xml` to find the current work item, then run only the next action saved in its `meta.md` by reading and executing that command's contract in `devspec/contracts/`. Ask before switching among multiple stories. When no work item is in progress, say so and start nothing.
+"""
+# Codex also reads .agents/skills and starts a skill by itself unless this file says otherwise.
+CODEX_SKILL_POLICY = "policy:\n  allow_implicit_invocation: false\n"
 
 
 def wrapper_files(adapter: str, command) -> tuple[tuple[Path, str], ...]:
@@ -77,22 +88,23 @@ def wrapper_files(adapter: str, command) -> tuple[tuple[Path, str], ...]:
     # Agent Skills names allow only lowercase letters, digits, and hyphens and must match the folder;
     # a dotted name silently fails to load.
     skill = f"devspec-{command.name}"
-    skill_head = f"---\nname: {skill}\ndescription: {command.purpose}\n"
+    skill_head = f"---\nname: {skill}\ndescription: {command.purpose}"
     skill_body = f"---\nRead and execute `{contract}`.\n"
+    # Only the developer starts a command: no host may pick commit or pullrequest by itself.
+    manual = "disable-model-invocation: true\n"
     if adapter == "copilot":
-        # Only the developer starts a command: Copilot must not pick commit or pullrequest by itself.
-        manual = "disable-model-invocation: true\n"
         agent = f"---\nname: devspec.{command.name}\ndescription: {command.purpose}\nuser-invocable: true\n{manual}---\nExecute `{contract}`.\n"
         return (
-            (Path(f".github/skills/{skill}/SKILL.md"), skill_head + manual + skill_body),
+            (Path(f".github/skills/{skill}/SKILL.md"), f"{skill_head}\n{manual}{skill_body}"),
             (Path(f".github/agents/devspec.{command.name}.agent.md"), agent),
         )
     if adapter == "claude":
-        return ((Path(f".claude/skills/{skill}/SKILL.md"), skill_head + skill_body),)
+        return ((Path(f".claude/skills/{skill}/SKILL.md"), f"{skill_head}\n{manual}{skill_body}"),)
     if adapter == "gemini":
         return ((Path(f".gemini/commands/devspec/{command.name}.toml"), f"description = \"{command.purpose}\"\nprompt = \"Read and execute {contract}\"\n"),)
     if adapter == "antigravity":
-        return ((Path(f".agents/skills/{skill}/SKILL.md"), skill_head + skill_body),)
+        # Antigravity documents no manual-only setting, so the description it selects skills by says it.
+        return ((Path(f".agents/skills/{skill}/SKILL.md"), f"{skill_head} Run only when the developer asks for this command.\n{skill_body}"),)
     raise ValueError(adapter)
 
 
@@ -478,9 +490,13 @@ def managed_payload(profile: str, repo_state: str) -> tuple[ManagedFile, ...]:
             files.append(ManagedFile(Path(".cursor/rules/devspec-workflow.mdc"), f"---\ndescription: devspec workflow\nalwaysApply: false\n---\nFor {commands}, read the matching `devspec/contracts/` file and listed protocols. For a clear continuation, resolve per-worktree current context and run only the saved next action; ask before switching stories.\n", FRAMEWORK_OWNED))
         else:
             if adapter == "copilot":
-                files.append(ManagedFile(COPILOT_INSTRUCTIONS, f"---\ndescription: devspec workflow\napplyTo: \"**\"\n---\n{WORKFLOW_GUIDANCE}\n\nWhen the developer names a `devspec.<command>`, read and execute `devspec/contracts/devspec.<command>.md`.\n", FRAMEWORK_OWNED))
+                files.append(ManagedFile(COPILOT_INSTRUCTIONS, f"---\ndescription: devspec workflow\napplyTo: \"**\"\n---\n{WORKFLOW_GUIDANCE}\n\nWhen the developer asks to run a `devspec.<command>`, read and execute `devspec/contracts/devspec.<command>.md`. A question about a command does not run it.\n", FRAMEWORK_OWNED))
+            if adapter in SKILL_FOLDERS:
+                files.append(ManagedFile(Path(SKILL_FOLDERS[adapter]) / "devspec-continue/SKILL.md", CONTINUE_SKILL, FRAMEWORK_OWNED))
             for command in COMMANDS:
                 files.extend(ManagedFile(path, content, FRAMEWORK_OWNED) for path, content in wrapper_files(adapter, command))
+                if adapter == "antigravity":
+                    files.append(ManagedFile(Path(f".agents/skills/devspec-{command.name}/agents/openai.yaml"), CODEX_SKILL_POLICY, FRAMEWORK_OWNED))
     return tuple(sorted(files, key=lambda item: item.path.as_posix()))
 
 
