@@ -191,8 +191,41 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("database schema or migration", quickfix)
             self.assertIn("<rules>", quickfix)
             self.assertIn('<protocol ref="ask" />', quickfix)
-            self.assertIn("devspec/contracts/devspec.quickfix.md", (target / ".github/prompts/devspec.quickfix.prompt.md").read_text(encoding="utf-8"))
+            self.assertIn("devspec/contracts/devspec.quickfix.md", (target / ".github/skills/devspec-quickfix/SKILL.md").read_text(encoding="utf-8"))
             self.assertEqual([], doctor(target, "copilot"))
+
+    def test_skill_wrappers_follow_the_agent_skills_format(self) -> None:
+        # Copilot and Antigravity ignore a skill, without an error, when its name or layout is wrong.
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            main(["init", "--target", str(target), "--profile", "all", "--repo-state", "new"])
+            for folder in (".github/skills", ".agents/skills", ".claude/skills"):
+                skills = sorted((target / folder).iterdir())
+                self.assertEqual(sorted(f"devspec-{command.name}" for command in COMMANDS), [path.name for path in skills])
+                for path in skills:
+                    with self.subTest(skill=f"{folder}/{path.name}"):
+                        head = (path / "SKILL.md").read_text(encoding="utf-8").split("---\n")[1]
+                        fields = dict(line.split(": ", 1) for line in head.splitlines())
+                        self.assertEqual(path.name, fields["name"])
+                        self.assertRegex(fields["name"], r"^[a-z0-9-]{1,64}$")
+                        self.assertTrue(0 < len(fields["description"]) <= 1024)
+                        # An unquoted colon-space would make the YAML header invalid.
+                        self.assertNotIn(": ", fields["description"])
+
+    def test_copilot_commands_start_only_when_the_developer_asks(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            main(["init", "--target", str(target), "--profile", "copilot", "--repo-state", "new"])
+            wrappers = sorted((target / ".github/skills").rglob("SKILL.md")) + sorted((target / ".github/agents").glob("*.agent.md"))
+            self.assertEqual(2 * len(COMMANDS), len(wrappers))
+            for wrapper in wrappers:
+                with self.subTest(wrapper=wrapper.relative_to(target).as_posix()):
+                    self.assertIn("\ndisable-model-invocation: true\n", wrapper.read_text(encoding="utf-8").split("---\n")[1])
+            instructions = (target / ".github/instructions/devspec.instructions.md").read_text(encoding="utf-8")
+            self.assertIn('applyTo: "**"', instructions)
+            self.assertIn("run only its saved next action", instructions)
+            # The Copilot harness, Copilot CLI, and github.com never load prompt files.
+            self.assertFalse((target / ".github/prompts").exists())
 
     def test_extract_completes_existing_system_baseline(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

@@ -20,7 +20,7 @@ Copy `devspec/` and the folder or file for the agent host into the target reposi
 
 | Profile | Copy from the `main` checkout | Copy into the target repository |
 |---|---|---|
-| Copilot | `devspec/`, `.github/prompts/`, `.github/agents/` | `devspec/`, `.github/prompts/`, `.github/agents/` |
+| Copilot | `devspec/`, `.github/skills/devspec-*/`, `.github/agents/devspec.*`, `.github/instructions/devspec.instructions.md` | `devspec/`, `.github/skills/devspec-*/`, `.github/agents/devspec.*`, `.github/instructions/devspec.instructions.md` |
 | Codex | `devspec/`, `AGENTS.md` | `devspec/`, `AGENTS.md` |
 | Claude | `devspec/`, `.claude/` | `devspec/`, `.claude/` |
 | Cursor | `devspec/`, `.cursor/` | `devspec/`, `.cursor/` |
@@ -68,5 +68,6 @@ When updating from a release before 1.0.0:
 
 - Move each `devspec/quickfixes/QF-<number>-<slug>.md` to `devspec/quickfixes/QF-<number>-<slug>/quickfix.md` without changing its content.
 - Delete `devspec/contracts/devspec.finalize.md` and the copied `devspec.finalize` wrappers; `devspec.tasks` replaces it. Keep `devspec/work-items/_template/finalize.md`.
+- Delete the copied `.github/prompts/devspec.*.prompt.md` files; `.github/skills/` replaces them. Delete the copied `.agents/skills/devspec-*.md` files; each Antigravity skill now has its own folder.
 - In each work item's `meta.md`, change `stage: finalization` to `stage: tasks` and `devspec.finalize` to `devspec.tasks` in `next` and `resume`, and delete the `finalized_revision` line.
 - In each `finalize.md`, `tasks.md`, `implement.md`, and `review.md` without a `## Revision` heading, add `## Revision <n>` and `### Pass 1` under the title and move the existing headings down two levels.

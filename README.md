@@ -33,7 +33,7 @@ Before a framework upgrade, inspect drift with `devspec diff --target .` and pre
 
 | Agent host | Profile | Installed wrapper | Invoke a command |
 |---|---|---|---|
-| GitHub Copilot | `copilot` | `.github/prompts/` and `.github/agents/` | `/devspec.story` |
+| GitHub Copilot | `copilot` | `.github/skills/`, `.github/agents/`, and `.github/instructions/devspec.instructions.md` | `/devspec-story`, or pick the `devspec.story` agent |
 | OpenAI Codex | `codex` | `AGENTS.md` | Ask for `devspec.story` |
 | Claude Code | `claude` | `.claude/skills/` | `/devspec-story` |
 | Cursor | `cursor` | `.cursor/rules/devspec-workflow.mdc` | Ask for `devspec.story` |

@@ -135,6 +135,8 @@ Each work item and quickfix can hold a `docs/` folder for the mockups, documents
 
 The upgrade also adds `devspec/protocols/parallel.xml`. `devspec.extract`, `devspec.refine`, `devspec.tasks`, `devspec.implement`, `devspec.review`, and `devspec.diagram` may hand read-only evidence gathering and review lenses to subagents when the host supports them. `sync` never writes `foundation/preferences.md`, which commands create from its template, so an existing file has no `Subagents` or `Subagent cap` row; a missing row means `auto` with a cap of 4. To turn subagents off or change the cap, run a targeted `/devspec.techstack` update, such as `/devspec.techstack Set Subagents to off`; do not edit `preferences.md` by hand.
 
+GitHub Copilot commands are now agent skills in `.github/skills/`, so type `/devspec-story` instead of `/devspec.story`. Visual Studio Code's Copilot harness, Copilot CLI, and github.com do not load the prompt files earlier releases installed. The `devspec.*` agents stay in the agent picker, and Copilot no longer starts a devspec command by itself. Google Antigravity skills moved from `.agents/skills/devspec-<command>.md` to `.agents/skills/devspec-<command>/SKILL.md`, the layout Antigravity loads.
+
 1. Upgrade the CLI with its package manager, and confirm `devspec --version` reports 1.0.0 or later.
 2. From a clean Git working tree in the target repository, preview the upgrade:
 
@@ -152,7 +154,7 @@ The upgrade also adds `devspec/protocols/parallel.xml`. `devspec.extract`, `devs
    ```
 
    `sync` moves each quickfix record unchanged. A record whose folder already holds a `quickfix.md` is left in place and reported; merge those two files by hand. It changes `stage: finalization` to `stage: tasks` and `next: devspec.finalize` to `next: devspec.tasks`, removes `finalized_revision`, and wraps each old record under the revision it was stamped with; the body is kept as it was, with its headings moved down two levels.
-4. Remove the retired `devspec.finalize` files. `sync` never deletes a file, and `diff` keeps listing them as retained obsolete files until they are gone: `devspec/contracts/devspec.finalize.md` and, for the hosts you installed, `.agents/skills/devspec-finalize.md`, `.claude/skills/devspec-finalize/`, `.gemini/commands/devspec/finalize.toml`, `.github/agents/devspec.finalize.agent.md`, and `.github/prompts/devspec.finalize.prompt.md`. Keep `devspec/work-items/_template/finalize.md`: it is the brief template.
+4. Remove the retired files. `sync` never deletes a file, and `diff` keeps listing them as retained obsolete files until they are gone: `devspec/contracts/devspec.finalize.md` and, for the hosts you installed, `.agents/skills/devspec-finalize.md`, `.claude/skills/devspec-finalize/`, `.gemini/commands/devspec/finalize.toml`, `.github/agents/devspec.finalize.agent.md`, and `.github/prompts/devspec.finalize.prompt.md`. Keep `devspec/work-items/_template/finalize.md`: it is the brief template. Also delete every `.github/prompts/devspec.*.prompt.md` and `.agents/skills/devspec-*.md` file; a leftover prompt file shows a duplicate command in editors that still load prompt files.
 5. Stage the result with `git add -A devspec` so Git records the moves as renames, then commit it, including `devspec/.install-manifest.json`.
 
 Run `sync` again after merging a branch that still carried flat quickfix records or old-layout work items. A manual-copy installation has no `sync`: move each record by hand as the [manual copy guide](manual-copy.md#5-update-manually) describes.
@@ -179,7 +181,7 @@ devspec 0.3.0 replaced the 0.2.x framework. Commands are now contracts in `devsp
    devspec doctor --target . --profile all
    ```
 
-4. Review the retained obsolete files that `sync` lists; it never deletes them. They are framework files that 0.3.0 no longer ships, such as `devspec/adapters/`, `GEMINI.md`, `.agents/rules/`, `.github/skills/exploration-recovery/`, `.github/prompts/README.md`, and `.github/prompts/PATTERNS.md`. Delete them once nothing references them. Project records that 0.2.x tracked, such as `devspec/foundation/*.md` outside `_template/` and your work items, stay in place and are not reported.
+4. Review the retained obsolete files that `sync` lists; it never deletes them. They are framework files that 0.3.0 no longer ships, such as `devspec/adapters/`, `GEMINI.md`, `.agents/rules/`, `.github/skills/exploration-recovery/`, `.github/prompts/README.md`, `.github/prompts/PATTERNS.md`, the `.github/prompts/devspec.*.prompt.md` files, and the flat `.agents/skills/devspec-*.md` files. Keep any prompt file your team wrote. Delete them once nothing references them. Project records that 0.2.x tracked, such as `devspec/foundation/*.md` outside `_template/` and your work items, stay in place and are not reported.
 5. Commit the result, including `devspec/.install-manifest.json`.
 
 If `sync` reports a conflict, that file differs from what 0.2.x installed. `devspec/glossary.md` was project-owned in 0.2.x and is framework-owned now, so a customized glossary conflicts: copy your terms aside, resolve every other listed conflict the same way, run `sync --force`, and merge your terms back.
