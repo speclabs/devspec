@@ -433,24 +433,41 @@ class RouteGraphTests(unittest.TestCase):
         # Parallel subagents must not cost quality: they never edit, write records, or ask, and
         # nothing they return is recorded until the invoking agent has checked its evidence.
         protocol = ElementTree.fromstring((REPO / "devspec/protocols/parallel.xml").read_text(encoding="utf-8"))
-        for tag, phrase in (("setting", "A missing row means `auto` with a cap of 4"),
+        for tag, phrase in (("setting", "A missing row means `auto` with a cap of 5"),
                             ("fallback", "run the same steps in order yourself"),
                             ("delegate", "A subagent is read-only"),
                             ("delegate", "never asks the developer anything"),
                             ("delegate", "never the implementing agent's reasoning"),
                             ("single-writer", "writes every record"),
                             ("verify", "check each claim against its cited evidence"),
-                            ("cap", "Never run more subagents at once")):
+                            ("cap", "Never run more subagents at once"),
+                            ("cap", "start each remaining one as a running one finishes")):
             with self.subTest(tag=tag, phrase=phrase):
                 self.assertIn(phrase, protocol.findtext(tag))
         loaders = {c.name for c in COMMANDS if "parallel" in {r.attrib["ref"] for r in workflow(c.name).find("protocols")}}
         self.assertEqual({"extract", "refine", "tasks", "implement", "review", "diagram"}, loaders)
-        self.assertIn("correctness and validation evidence; complexity under the work protocol; and security", contract_text("review"))
-        self.assertIn("not the implementing agent's reasoning", contract_text("review"))
+        review = contract_text("review")
+        self.assertIn("scope, task coverage, and decisions; correctness and validation evidence; complexity under the work protocol; security; and peer code review", review)
+        self.assertIn("not the implementing agent's reasoning or another lens's findings", review)
+        for lens in ("Scope, task coverage, and decisions", "Correctness and validation evidence", "Complexity", "Security", "Peer code review"):
+            with self.subTest(lens=lens):
+                self.assertEqual(1, review.count(f"<rule>{lens} lens:"), "each lens has exactly one rule that says what it owns")
+        self.assertIn("when you ran any lens yourself", review)
         preferences = (REPO / "devspec/foundation/_template/preferences.md").read_text(encoding="utf-8")
         self.assertIn("| Subagents | auto |", preferences)
-        self.assertIn("| Subagent cap | 4 |", preferences)
+        self.assertIn("| Subagent cap | 5 |", preferences)
         self.assertIn("Change the `Subagents` or `Subagent cap` preference only in a targeted update", contract_text("techstack"))
+
+    def test_every_review_finding_carries_a_proposed_fix_the_review_never_applies(self) -> None:
+        review = contract_text("review")
+        for phrase in ("a concrete proposed fix", "never apply a fix or edit implementation code", "`CS-###` coding standard",
+                       "breaks the work protocol's `change` rule even when no criterion mentions it", "add no verification row",
+                       "the regression test that must fail without it"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, review)
+        self.assertIn("A finding's proposed fix is a suggestion", contract_text("implement"))
+        template = (REPO / "devspec/work-items/_template/review.md").read_text(encoding="utf-8")
+        self.assertIn("| Evidence | Proposed fix | Required action | Status |", template)
 
     def test_commit_applies_conventional_commits_without_moving_a_record(self) -> None:
         protocol = ElementTree.fromstring((REPO / "devspec/protocols/commit.xml").read_text(encoding="utf-8"))
