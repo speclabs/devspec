@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -65,10 +68,52 @@ class ReleaseMetadataTests(unittest.TestCase):
         # A dispatch input interpolated straight into a run script is a script-injection path.
         self.assertNotIn("${{ inputs.version }}\"", homebrew_publish)
 
+    def test_third_party_actions_are_pinned_to_a_commit(self) -> None:
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            for owner, reference in re.findall(r"uses: ([\w.-]+)/[\w./-]+@(\S+)", path.read_text(encoding="utf-8")):
+                with self.subTest(workflow=path.name, owner=owner):
+                    if owner != "actions":
+                        self.assertRegex(reference, r"^[0-9a-f]{40}$", "a moved tag would run with this workflow's permissions")
+
+    def test_a_job_that_builds_never_holds_publishing_permissions(self) -> None:
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            head, *jobs = re.split(r"^  (?=[\w-]+:\n    name: )", path.read_text(encoding="utf-8"), flags=re.MULTILINE)
+            self.assertIn("permissions:\n  contents: read\n", head, path.name)
+            self.assertNotIn(": write", head, path.name)
+            self.assertTrue(jobs, path.name)
+            for job in jobs:
+                with self.subTest(workflow=path.name, job=job.split(":")[0]):
+                    if ": write" in job:
+                        for command in ("uv build", "uv run", "pyinstaller", "actions/checkout"):
+                            self.assertNotIn(command, job)
+
     def test_pypi_publish_is_limited_to_release_tags(self) -> None:
         python_publish = (WORKFLOWS / "python-package-publish.yml").read_text(encoding="utf-8")
         step = python_publish[python_publish.index("- name: Publish Python package to PyPI"):]
-        self.assertIn("if: startsWith(github.ref, 'refs/tags/v')", step.split("\n", 2)[1])
+        self.assertIn("if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')", step.split("\n", 2)[1])
+
+    def test_the_checksum_list_can_be_checked_where_it_is_downloaded(self) -> None:
+        # `uv build` also writes dist/.gitignore, which the artifact upload leaves out. A list that named
+        # it, or that held paths under dist/, would fail the check and stop every release.
+        workflow = (WORKFLOWS / "python-package-publish.yml").read_text(encoding="utf-8")
+        create = re.search(r"working-directory: dist\n +run: (sha256sum -- .*)\n", workflow).group(1)
+        check = re.search(r"working-directory: dist\n +run: (sha256sum --check .*)\n", workflow).group(1)
+        bash = shutil.which("bash")
+        if not bash or subprocess.run([bash, "-c", "command -v sha256sum"], capture_output=True).returncode:
+            self.skipTest("needs bash and sha256sum")
+        with tempfile.TemporaryDirectory() as raw:
+            built, downloaded = Path(raw) / "built", Path(raw) / "downloaded"
+            built.mkdir()
+            downloaded.mkdir()
+            for name in ("devspec-1.0.0.tar.gz", "devspec-1.0.0-py3-none-any.whl", ".gitignore"):
+                (built / name).write_text(name, encoding="utf-8")
+            subprocess.run([bash, "-c", create], cwd=built, check=True)
+            for path in built.iterdir():
+                if not path.name.startswith("."):
+                    shutil.copy2(path, downloaded)
+            result = subprocess.run([bash, "-c", check], cwd=downloaded, capture_output=True, text=True)
+            self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+            self.assertEqual(2, result.stdout.count(": OK"))
 
 
 if __name__ == "__main__":
