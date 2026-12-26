@@ -2,11 +2,6 @@ name: Homebrew Package Publish
 
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Released version without the leading v; empty uses the package version. The v<version> tag must already exist."
-        required: false
-        type: string
   push:
     tags:
       - "v*"
@@ -28,15 +23,11 @@ jobs:
 
       - name: Generate Homebrew formula
         shell: bash
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
 
           if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
             version="$(python scripts/verify_release_version.py --tag "${GITHUB_REF_NAME}")"
-          elif [[ -n "${INPUT_VERSION:-}" ]]; then
-            version="$(python scripts/verify_release_version.py --tag "v${INPUT_VERSION}")"
           else
             version="$(PYTHONPATH=src python -c 'from devspec import __version__; print(__version__)')"
           fi

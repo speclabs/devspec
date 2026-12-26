@@ -26,7 +26,7 @@ Invocation: `/devspec.pullrequest [hint]`
     <rule>Write no state or decision record, because a checkpoint would itself be a new uncommitted change; the branch and the pull request are this command's record, and an interrupted run is continued by running it again, which finds the branch, the commits, and any open pull request. This is this command's only exemption from the ask and run protocol checkpoint locations.</rule>
     <rule>Never change a work item's or quickfix's stage, run state, or next action, and never edit a changed-work baseline. Report the saved next action when one exists and `none` otherwise, and do not run it.</rule>
   </rules>
-  <entry>A Git repository with a remote, confirmed scope, and at least one uncommitted change or commit that its base does not have. With nothing to send, or when a check stops the run, report that and end with the not-opened outcome.</entry>
+  <entry stages="any">A Git repository with a remote, confirmed scope, and at least one uncommitted change or commit that its base does not have. With nothing to send, or when a check stops the run, report that and end with the not-opened outcome.</entry>
   <outputs>
     <artifact path="devspec/foundation/codebase-structure.md" />
   </outputs>

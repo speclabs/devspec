@@ -1,1 +1,7 @@
-recursive-include devspec *
+graft devspec
+# This project's own records are not part of the framework.
+prune devspec/work-items
+graft devspec/work-items/_template
+prune devspec/quickfixes
+include devspec/quickfixes/README.md devspec/quickfixes/_template.md
+global-exclude .install-manifest.json

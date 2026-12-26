@@ -12,6 +12,13 @@ from devspec.cli import main
 from devspec.framework import MANIFEST_PATH, diff_framework, doctor, read_install_manifest
 
 
+def pretend_older_version(target: Path, name: str) -> None:
+    """Record another digest for a file, as if an earlier version with different text had installed it."""
+    manifest = read_install_manifest(target)
+    next(entry for entry in manifest["files"] if entry["path"] == name)["sha256"] = "0" * 64
+    (target / MANIFEST_PATH).write_text(json.dumps(manifest), encoding="utf-8")
+
+
 class UpgradeLifecycleTests(unittest.TestCase):
     def test_adding_a_profile_preserves_project_work(self) -> None:
         # Re-running init to add a profile must not fail on, or overwrite, the developer's own
@@ -49,7 +56,7 @@ class UpgradeLifecycleTests(unittest.TestCase):
             self.assertTrue((target / MANIFEST_PATH).is_file())
             code, output = self.run_cli(["diff", "--target", str(target)])
             self.assertEqual(0, code)
-            self.assertIn("Protected project-owned files", output)
+            self.assertEqual("No devspec differences found.", output.strip())
 
     def test_sync_requires_force_for_local_framework_change_and_dry_run_is_read_only(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -57,6 +64,7 @@ class UpgradeLifecycleTests(unittest.TestCase):
             main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "existing"])
             contract = target / "devspec/contracts/devspec.story.md"
             contract.write_text("local override\n", encoding="utf-8")
+            pretend_older_version(target, "devspec/contracts/devspec.story.md")
             self.assertIn("devspec/contracts/devspec.story.md", diff_framework(target, "codex")["modified"])
             self.assertEqual(1, main(["sync", "--target", str(target), "--profile", "codex"]))
             self.assertEqual("local override\n", contract.read_text(encoding="utf-8"))
@@ -94,6 +102,7 @@ class UpgradeLifecycleTests(unittest.TestCase):
             main(["init", "--target", str(target), "--profile", "all", "--repo-state", "existing"])
             contract = target / "devspec/contracts/devspec.story.md"
             contract.write_text("local override\n", encoding="utf-8")
+            pretend_older_version(target, "devspec/contracts/devspec.story.md")
             code, output = self.run_cli(["sync", "--target", str(target), "--profile", "codex"])
             self.assertEqual(1, code)
             self.assertIn("Sync conflicts", output)
@@ -159,6 +168,7 @@ class UpgradeLifecycleTests(unittest.TestCase):
             old_plan = ("# Readiness Brief\n\n## Revision 1\n\n### Pass 1\n\n- Scope revision: 1\n- Status: ready\n\n#### Validation Plan\n\n"
                         "| Check | Proves | Kind | Performed by | Pass result |\n|---|---|---|---|---|\n| export test | AC-1 | automated | agent | passes |\n")
             old_fix = "---\nid: QF-7-label\ntype: bug\nstage: triage\nrun: active\nlast: implemented\nresume: none\nnext: devspec.quickfix\n---\n\n# Quickfix\n\n- Validation: passed\n"
+            (item / "meta.md").write_text("---\nstage: implementation\nrun: active\nscope_revision: 1\nnext: devspec.implement\n---\n", encoding="utf-8", newline="\n")
             (item / "finalize.md").write_text(old_plan, encoding="utf-8", newline="\n")
             record = target / "devspec/quickfixes/QF-7-label/quickfix.md"
             record.parent.mkdir(parents=True)

@@ -13,7 +13,7 @@ Invocation: `/devspec.peerreview [branch, commit range, pull request, or uncommi
     <protocol ref="work" />
     <protocol ref="repo-access" />
     <protocol ref="security" />
-    <protocol ref="parallel" />
+    <protocol ref="parallel" load-when="the host can run subagents and a step here may use them" />
     <protocol ref="review-lenses" />
   </protocols>
   <scope>Use to review a change that is not going through the work-item route, such as a teammate's pull request, or to check a branch before sharing it. Use devspec.review for a work item: it is that work item's gate, and this command never replaces it.</scope>
@@ -30,7 +30,7 @@ Invocation: `/devspec.peerreview [branch, commit range, pull request, or uncommi
     <rule>This review accepts nothing. It never changes, completes, or reopens a work item or quickfix, and never counts as its independent review. When the change holds a work item that devspec.review has not accepted, say that devspec.review is still required. A suspected false positive in a security finding is reported with its evidence; this command confirms no exception.</rule>
     <rule>Write no state or decision record: the report in the conversation is the result, and an interrupted run starts again. This is this command's only exemption from the ask and run protocol checkpoint locations. Beyond the run preflight and repo-access questions, ask nothing and record no blocker.</rule>
   </rules>
-  <entry>A resolvable change in a repository whose recorded access allows reading it, with confirmed scope; `reference-only` access is enough. When there is nothing to review, report that and end with the not-reviewed outcome.</entry>
+  <entry stages="any">A resolvable change in a repository whose recorded access allows reading it, with confirmed scope; `reference-only` access is enough. When there is nothing to review, report that and end with the not-reviewed outcome.</entry>
   <outputs>
     <artifact path="devspec/foundation/codebase-structure.md" />
   </outputs>

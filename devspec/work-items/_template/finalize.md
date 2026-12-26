@@ -28,9 +28,9 @@ Every canonical rule, principle, and accepted decision a review will verify name
 
 ##### Proposed Exceptions
 
-One row per suspected false-positive or not-applicable category, recorded under the security protocol before the brief can be ready. A real unresolved vulnerability is never recorded here.
+One row per suspected false-positive or not-applicable finding, recorded under the security protocol before the brief can be ready. A real unresolved vulnerability is never recorded here.
 
-| OWASP category | Disposition | Developer confirmation | Rationale and enforceable evidence | Revalidate when |
+| OWASP category | Disposition | Developer confirmation (`<name>, <date>`) | Rationale and enforceable evidence | Revalidate when |
 |---|---|---|---|---|
 
 #### Implementation Brief
@@ -60,10 +60,10 @@ What the change makes outdated. A project document is updated by the task that c
 
 #### Validation Plan
 
-| Check | Proves | Kind | Fails first | Performed by | Pass result |
-|---|---|---|---|---|---|
+| ID | Check | Proves | Kind | Fails first | Performed by | Pass result |
+|---|---|---|---|---|---|---|
 
-Fails first is `yes` for an automated check that proves a fixed defect or a new behavior: `devspec.implement` runs it before the change, sees it fail for the expected reason, and records that result. Otherwise it is `no` with the reason, such as `no: keeps behavior the same`. Kind is `automated` or `manual`. Plan `manual` only when no automated check can prove it; `devspec.review` asks the developer to attest each manual check and never attests one itself.
+Give each check an ID such as `V-01`; tasks and findings cite it. Fails first is `yes` for an automated check that proves a fixed defect or a new behavior: `devspec.implement` runs it before the change, sees it fail for the expected reason, and records that result. Otherwise it is `no` with the reason, such as `no: keeps behavior the same`. Kind is `automated` or `manual`. Plan `manual` only when no automated check can prove it; `devspec.review` asks the developer to attest each manual check and never attests one itself. When a correction replaces a check, start the old one's Pass result with `replaced by V-<n>`.
 
 #### Assumptions and Open Items
 

@@ -24,7 +24,7 @@ Invocation: `/devspec.commit [hint]`
     <rule>Write no state or decision record, because a checkpoint would itself be a new uncommitted change; the Git history is this command's record, and an interrupted run is continued by running it again, once any file that run staged is unstaged so it is not taken for the developer's selection. This is this command's only exemption from the ask and run protocol checkpoint locations. A repository access row the preflight wrote is an ordinary uncommitted change under the selection rule.</rule>
     <rule>Never change a work item's or quickfix's stage, run state, or next action, and never edit a changed-work baseline: its base revision stays valid after a commit. Report the saved next action when one exists and `none` otherwise, and do not run it.</rule>
   </rules>
-  <entry>A Git repository with uncommitted changes and confirmed scope. With no uncommitted changes, or when every selected change is held back or a guard prevents committing, report that and end with the nothing-committed outcome.</entry>
+  <entry stages="any">A Git repository with uncommitted changes and confirmed scope. With no uncommitted changes, or when every selected change is held back or a guard prevents committing, report that and end with the nothing-committed outcome.</entry>
   <outputs>
     <artifact path="devspec/foundation/codebase-structure.md" />
   </outputs>

@@ -36,18 +36,6 @@ Use this policy to resolve external work items during `/devspec.story`. Keep pro
 | Provider resolution succeeds | Show the confirmation summary and require structured confirmation before creating or updating the work-item folder. |
 | Unverified provider input | Offer manual fallback or stop; do not create a work item. |
 
-## Work-Item Folder Naming
-
-Work-item folders use `<number>-<kebab-title>` and match `^[0-9]{1,12}-[a-z0-9]+(-[a-z0-9]+)*$`. The folder name is the work-item ID, so it stays generic and stable: it carries no provider, type, or other fact that is recorded elsewhere or can change.
-
-| Area | Requirement |
-|---|---|
-| Number | Never assigned automatically. Honour an explicitly marked number such as `id:4471`, otherwise ask, offering the date-based `YYMMDD` plus two-digit sequence as the recommended choice alongside the resolved provider identifier and the next value above the highest existing number. Never infer a number from unmarked digits in prose. |
-| Number uniqueness | A number no existing work-item folder already uses. Reject a collision and ask again. |
-| Title | Kebab-case, lowercase alphanumeric words separated by single hyphens, at or under 48 characters. |
-| Provider facts | Provider, immutable provider ID, and canonical URL belong in story.md only, never in the folder name. |
-| Work-item type | Belongs in `meta.md` `type` only. Because it is not encoded in the folder name it stays correctable in place, with no rename and no change request. |
-
 ## Provider Work-Item Type Mapping
 
 Map a retrieved provider work-item type onto `meta.md` `type`.
@@ -75,15 +63,3 @@ Parse a supplied provider URL or identifier locally for provider, host, and iden
 ## Confirmation Requirements
 
 Show provider, identifier, title, type when available, current external status when available, canonical link, and short summary. Ask one interactive multiple-choice question with these actions: Confirm and continue, Reject and retry input, Switch to manual intake, Cancel, and Custom Answer. Give every action an example, show exactly one recommendation and justification, and do not create or update the work-item folder until confirmation.
-
-## Integration Tooling and Access
-
-| Area | Requirement |
-|---|---|
-| Tooling model | Use a provider-specific MCP server or one internal MCP server that wraps multiple providers. |
-| Lookup tools | Validate and fetch work items by URL or provider-specific identifier. |
-| Returned data | Include title, description, status, labels or type, links, and relevant metadata. |
-| Failure detail | Distinguish not found, unauthorized, malformed input, and transient provider failures. |
-| Authentication configuration | Keep provider authentication outside prompt artifacts. |
-| Privilege model | Use least-privilege tokens or service identities. |
-| Access mode | Prefer read-only access for intake and review unless write-back is separately required. |

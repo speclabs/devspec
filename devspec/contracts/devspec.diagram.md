@@ -12,7 +12,7 @@ Invocation: `/devspec.diagram runtime architecture format=svg motion=none|explai
     <protocol ref="state" />
     <protocol ref="work" />
     <protocol ref="repo-access" />
-    <protocol ref="parallel" />
+    <protocol ref="parallel" load-when="the host can run subagents and a step here may use them" />
   </protocols>
   <scope>Use for one targeted diagram in the current approved context. An explicit process-flow batch request may generate every queued, non-duplicate process-flow candidate; devspec.extract otherwise owns existing-system diagram discovery, candidate listing, and all-or-selected generation approval.</scope>
   <input>Diagram queue ID, subject, work item, explicit process-flow batch request, format request, or optional `motion=none|explain` in the current repository or an explicitly scoped multi-repository system.</input>
@@ -34,7 +34,7 @@ Invocation: `/devspec.diagram runtime architecture format=svg motion=none|explai
     <rule>Keep explanations out of the graphic: put them in the SVG's description, and in the Mermaid record when one is written. Keep a flowchart to one primary concern and split an overloaded diagram at a confirmed responsibility boundary; use `sequence` for ordered interactions and the process-flow template for end-to-end operational behavior.</rule>
     <rule>For process flows, make the happy path visually obvious; distinguish start or end, manual, automated, integration, decision, exception, and artifact steps; label loop-backs; and draw exception paths as labeled dashed rose arrows that terminate or reconnect to a named step.</rule>
   </rules>
-  <entry>One approved diagram subject in the caller's current scope, or one directly requested queued ID or subject in confirmed repository scope, with duplicate check and queue access; reject requests that would alter caller lifecycle state.</entry>
+  <entry stages="any">One approved diagram subject in the caller's current scope, or one directly requested queued ID or subject in confirmed repository scope, with duplicate check and queue access; reject requests that would alter caller lifecycle state.</entry>
   <outputs>
     <artifact path="devspec/architecture/artifact-queue.md" />
     <artifact path="devspec/architecture/overview.md" />

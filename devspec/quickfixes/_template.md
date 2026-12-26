@@ -22,7 +22,7 @@ updated: <yyyy-mm-dd>
 - Validation:
 - Outcome:
 
-- Route: complete | routed (`devspec.story`); a blocker sets `run: blocked` and keeps the route open
+- Route: complete | routed (`devspec.story`) | withdrawn; a blocker sets `run: blocked` and keeps the route open
 - Routed to work item: <id or none>
 
 ## Cause
@@ -45,7 +45,9 @@ Status is `proven`, `ruled out`, or `open`.
 
 ## Decisions
 
-One row per material question, in the shape `devspec/protocols/ask.xml` requires. When the ask protocol saves a visual sample for the chosen answer, link it in Answer or skip reason as `docs/visual-samples/<file>`.
+One row per material question, in the shape `devspec/protocols/ask.xml` requires. When the visual-samples protocol saves a sample for the chosen answer, link it in Answer or skip reason as `docs/visual-samples/<file>`.
+
+Status is `open`, `blocker` (the one active material blocker devspec.clarify resolves), `answered`, or `skipped`.
 
 | ID | Material question | Evidence | Impact | Choices | Recommended | Recommendation justification | Applicability | Canonical rule link | Answer or skip reason | Status |
 |---|---|---|---|---|---|---|---|---|---|---|

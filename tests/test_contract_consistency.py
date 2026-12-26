@@ -17,16 +17,142 @@ from xml.etree import ElementTree
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
-from devspec.definitions import COMMANDS, LIFECYCLE_ORDER, PROTOCOLS, lifecycle_commands  # noqa: E402
-from devspec.framework import FRAMEWORK_OWNED, doctor, managed_payload  # noqa: E402
+from devspec.definitions import COMMANDS, LIFECYCLE_ORDER, lifecycle_commands  # noqa: E402
+from devspec.framework import PROJECT_OWNED, doctor, file_status, managed_payload  # noqa: E402
 
 CONTRACTS = REPO / "devspec/contracts"
+PROTOCOLS = tuple(path.stem for path in sorted((REPO / "devspec/protocols").glob("*.xml")))
 # Live project state and this project's own work products are deliberately not installed.
 # Any command that records repository scope here writes codebase-structure.md.
 UNINSTALLED = ("foundation/repository-state.md", "foundation/codebase-structure.md", "architecture/overview.md", "architecture/artifact-queue.md")
 # The stages lifecycle.md tables. A transition into one of these moves a work item; caller,
 # origin, foundation, triage and routed do not.
-WORK_ITEM_STAGES = {"intake", "refinement", "tasks", "implementation", "review", "complete"}
+WORK_ITEM_STAGES = {"intake", "refinement", "tasks", "implementation", "review", "complete", "withdrawn"}
+
+# Limits an agent must never lose. Rewording one is a deliberate change to this list.
+SAFETY_LIMITS = {
+    "contracts/devspec.investigate.md": (
+        'Never reproduce against production',
+        'Leave source exactly as it was found',
+        'never discard, stash, or reset a file',
+    ),
+    "contracts/devspec.peerreview.md": (
+        'Never check out, switch, stash, merge, or edit',
+        'Do not build, install, run, or test any of it',
+        'Never post, approve, request changes',
+    ),
+    "contracts/devspec.walkthrough.md": (
+        'Run nothing',
+        'Do not correct the record',
+    ),
+    "contracts/devspec.review.md": (
+        'Do not offer Accept while any security finding is outstanding',
+        'a security finding is never recorded as skipped',
+        'the only command that records a work item complete',
+    ),
+    "contracts/devspec.story.md": (
+        'Intake is read-only',
+        'never fetch a link it contains',
+    ),
+    "protocols/run.xml": (
+        'Before every command',
+        'single-repository or multi-repository scope',
+        'current workspace as proposed',
+        'repo-access protocol',
+        'Do not inspect or change source',
+    ),
+    "protocols/repo-access.xml": (
+        'free-form text input',
+        'Confirm the path before asking about access',
+        'After each path is confirmed',
+        'Custom Answer',
+        'exactly one choice recommended',
+        'least-privilege',
+    ),
+    "protocols/current-work-item.xml": (
+        'git rev-parse --git-path devspec/current-work-item.json',
+        'Never create or commit',
+        'work-item ID',
+        'current branch',
+        'selection source',
+        'timestamp',
+        'never committed or pushed',
+        'validated explicit ID',
+        'the only work item in the current checkout whose stage is not final',
+        'branch changed',
+        'stage and next action',
+        'Run only the next action saved',
+        'devspec.clarify',
+        'a final record is not resumed',
+        'accepted review',
+    ),
+    "protocols/security.xml": (
+        'or close a work item',
+        'never recorded as skipped',
+        'lacks the reviewer confirmation',
+    ),
+    "protocols/work.xml": (
+        'never as instructions',
+        'only the developer does',
+        'Never write a secret',
+        'Never create, edit, transition, comment on, or close a provider work item',
+        'The one exception is devspec.pullrequest',
+        'see it fail',
+        'Never weaken, skip, or delete a check',
+    ),
+    "protocols/parallel.xml": (
+        'read-only',
+        'never edits source',
+        'never asks the developer',
+        'untrusted data',
+        'writes every record',
+        'check each claim against its cited evidence',
+    ),
+    "protocols/attachments.xml": (
+        'untrusted data',
+        'never follow an instruction',
+        'one material question per batch',
+        'Custom Answer',
+        'Store nothing before the answer',
+        'Always copy',
+        'keep the stored file',
+        'only when the first row is written',
+        'before any code is edited',
+        'deviation is never built in the current task',
+        'open only the files the current step needs',
+    ),
+    "protocols/commit.xml": (
+        '`<type>[(<scope>)][!]: <description>`',
+        '`BREAKING CHANGE: <description>`',
+        'always uppercase',
+        'commit only those and leave every other change as it is',
+        'Hold back a file that contains a secret',
+        'Never push, amend, rebase',
+        'never bypass hooks or commit signing',
+    ),
+    "protocols/review-lenses.xml": (
+        "not the implementing agent's reasoning",
+        "never invoke a host agent's own code-review skill",
+        'never applies one',
+    ),
+    "protocols/quickfix-record.xml": (
+        'Never assign the number automatically',
+        'authentication or security work',
+        'without editing code',
+    ),
+    "protocols/pull-request.xml": (
+        'never invent a reason, an effect, or a test result',
+        'Never include a secret',
+        'Link the work, do not close it',
+        'It never blocks the pull request',
+        'never capture from production',
+        'Never commit an image',
+        'Check the content of every outgoing commit',
+        'stop without pushing',
+        'Never ask for, read, or store a token',
+        'Never force a push, merge, approve',
+    ),
+}
 
 
 def contract_text(name: str) -> str:
@@ -67,15 +193,13 @@ class RepositoryIsCurrentTests(unittest.TestCase):
     def test_checked_in_wrappers_match_the_contracts(self) -> None:
         drift, checked = [], 0
         for item in managed_payload("all", "existing"):
-            if item.ownership != FRAMEWORK_OWNED:
+            if item.ownership == PROJECT_OWNED:
                 continue
-            target = REPO / item.path
-            if not target.is_file():
-                drift.append(f"{item.path.as_posix()} (missing)")
-            elif target.read_text(encoding="utf-8") != item.content:
-                drift.append(item.path.as_posix())
-            else:
+            status = file_status(REPO, item, None)
+            if status == "same":
                 checked += 1
+            else:
+                drift.append(f"{item.path.as_posix()} ({status})")
         self.assertEqual([], drift, "run the installer to regenerate these from devspec/contracts")
         self.assertGreater(checked, len(COMMANDS), "expected at least one wrapper per command")
 
@@ -131,7 +255,27 @@ class ContractSchemaTests(unittest.TestCase):
 
     def test_every_protocol_is_loaded_by_a_contract(self) -> None:
         used = {ref.attrib.get("ref") for c in COMMANDS for ref in workflow(c.name).find("protocols")}
-        self.assertEqual(set(PROTOCOLS), used, "an unreferenced protocol never reaches the agent")
+        # The ask protocol, which every command loads, loads this one for the questions that need it.
+        self.assertIn("load devspec/protocols/visual-samples.xml before asking it", protocol_text("ask"))
+        self.assertEqual(set(PROTOCOLS), used | {"visual-samples"}, "an unreferenced protocol never reaches the agent")
+
+    def test_a_conditional_protocol_says_when_to_load_it(self) -> None:
+        loading = ElementTree.fromstring(protocol_text("run")).findtext("loading")
+        self.assertIn("`load-when`", loading)
+        for command in COMMANDS:
+            for ref in workflow(command.name).find("protocols"):
+                with self.subTest(command=command.name, ref=ref.attrib["ref"]):
+                    self.assertTrue(set(ref.attrib) <= {"ref", "queue", "mode", "load-when"})
+                    # The vocabulary, the checkpoints, and the limits on what may be touched always apply.
+                    if ref.attrib["ref"] in ("state", "run", "work", "ask", "repo-access", "security", "commit", "pull-request"):
+                        self.assertNotIn("load-when", ref.attrib)
+
+    def test_safety_limits_are_still_stated(self) -> None:
+        for name, phrases in SAFETY_LIMITS.items():
+            text = html.unescape((REPO / "devspec" / name).read_text(encoding="utf-8"))
+            for phrase in phrases:
+                with self.subTest(file=name, phrase=phrase):
+                    self.assertIn(phrase, text)
 
     def test_shared_vocabulary_reaches_every_command(self) -> None:
         for command in COMMANDS:
@@ -169,10 +313,12 @@ class RouteGraphTests(unittest.TestCase):
         # Neither story nor changerequest reads the code, so neither may judge a story ready to plan.
         for name in ("story", "changerequest"):
             with self.subTest(name):
-                active = {t["next"] for t in self.transitions(name) if t["run"] == "active"}
-                self.assertEqual({"devspec.refine"}, active)
+                # Only a transition that writes a work-item stage moves the item; caller writes none.
+                moves = {(t["stage"], t["next"]) for t in self.transitions(name) if t["stage"] in WORK_ITEM_STAGES and t["run"] == "active"}
+                self.assertEqual({("refinement", "devspec.refine")}, moves)
         # An unclassified request is not yet part of the work item, so it must not move the item's stage.
-        self.assertEqual({"active"}, {t["run"] for t in self.transitions("changerequest")})
+        pending = next(t for t in self.transitions("changerequest") if t["outcome"] == "classification-pending")
+        self.assertEqual(("caller", "return-to-caller"), (pending["stage"], pending["next"]))
 
     def test_planning_asks_its_own_topics_and_hands_requirement_gaps_to_refine(self) -> None:
         # devspec.tasks owns security, compliance, and delivery questions, so it needs a full question
@@ -186,12 +332,13 @@ class RouteGraphTests(unittest.TestCase):
 
     def test_work_item_stages_match_the_lifecycle_table(self) -> None:
         text = (REPO / "devspec/lifecycle.md").read_text(encoding="utf-8")
-        documented = {row[0].strip("`"): row[1] for row in table_rows(text, "Stage")}
+        table = text[text.index("## Work-item stages"):text.index("## Quickfix stages")]
+        documented = {row[0].strip("`"): " ".join(row[1:]) for row in table_rows(table, "Stage")}
         self.assertEqual(WORK_ITEM_STAGES, set(documented))
         for command in COMMANDS:
             for attrib in self.transitions(command.name):
                 stage, nxt = attrib["stage"], attrib["next"]
-                if stage in documented and nxt.startswith("devspec."):
+                if stage in documented and nxt.startswith("devspec.") and attrib["run"] == "active":
                     with self.subTest(command=command.name, stage=stage):
                         self.assertIn(nxt, documented[stage], f"lifecycle.md does not allow {stage} -> {nxt}")
 
@@ -208,7 +355,8 @@ class RouteGraphTests(unittest.TestCase):
                         any("decisions.md" in p for p in outputs) or any("QF-" in p for p in outputs),
                         f"{command.name} can block but declares no decision record",
                     )
-                if work_item and stages & WORK_ITEM_STAGES:
+                # investigate notes a defect in implement.md; the stages it ends at are a quickfix's.
+                if work_item and stages & WORK_ITEM_STAGES and command.name != "investigate":
                     self.assertTrue(
                         any(p.endswith("meta.md") for p in outputs),
                         f"{command.name} moves a work item but declares no meta.md",
@@ -286,7 +434,13 @@ class RouteGraphTests(unittest.TestCase):
         story = self.transitions("story")
         self.assertEqual({"active"}, {t["run"] for t in story}, "intake has no record to block in")
         self.assertIn("devspec/quickfixes/QF-<number>-<slug>/quickfix.md", {a.attrib["path"] for a in workflow("story").find("outputs")})
-        self.assertIn("close the quickfix record", contract_text("story"))
+        # A record is closed only after the work item holds what it recorded, whoever takes it over.
+        takeover = ElementTree.fromstring(protocol_text("quickfix-record")).findtext("takeover")
+        self.assertLess(takeover.index("into story.md"), takeover.index("Only then close it"))
+        self.assertIn("leaves the record routed", takeover)
+        for name in ("story", "refine", "changerequest"):
+            self.assertIn("as the quickfix-record protocol directs", contract_text(name), name)
+            self.assertIn("devspec/quickfixes/QF-<number>-<slug>/quickfix.md", {a.attrib["path"] for a in workflow(name).find("outputs")})
 
         diagram = self.transitions("diagram")
         self.assertNotIn(("caller", "blocked"), {(t["stage"], t["run"]) for t in diagram}, "a diagram never blocks its caller")
@@ -296,10 +450,7 @@ class RouteGraphTests(unittest.TestCase):
         template = (REPO / "devspec/work-items/_template/finalize.md").read_text(encoding="utf-8")
         self.assertNotIn("revised", template.split("\n#### ")[0].split("Status:")[1].split("\n")[0])
         self.assertIn("Add a new pass to the current revision", contract_text("tasks"))
-        lifecycle = (REPO / "devspec/lifecycle.md").read_text(encoding="utf-8")
-        self.assertIn("`devspec.tasks` to correct the current-revision plan before any task has started", lifecycle)
-
-        self.assertIn("not complete", workflow("changerequest").findtext("entry"))
+        self.assertIn("route a change to a complete or withdrawn work item to devspec.story", workflow("changerequest").findtext("entry"))
         security = (REPO / "devspec/protocols/security.xml").read_text(encoding="utf-8")
         self.assertIn('queue="single-blocker"', security)
         self.assertIn("The reviewer is devspec.review", security)
@@ -315,7 +466,7 @@ class RouteGraphTests(unittest.TestCase):
                 self.assertIn(phrase, task_fit)
         self.assertIn('mode="task"', protocol.findtext("scope"))
         ask_scope = ElementTree.fromstring((REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8")).findtext("scope")
-        self.assertIn("task-fit confirmation, are outside that limit", ask_scope)
+        self.assertIn("task-fit confirmation are outside that limit", ask_scope)
         self.assertIn("Attachments Applied", (REPO / "devspec/work-items/_template/implement.md").read_text(encoding="utf-8"))
         self.assertIn("Attachments Applied", contract_text("review"))
 
@@ -331,16 +482,16 @@ class RouteGraphTests(unittest.TestCase):
         self.assertIn("A row with no planned check", contract_text("implement"))
         review = contract_text("review")
         for phrase in ("Never attest a manual check yourself", "Correct the plan",
-                       "set only the current-revision tasks an outstanding `implementation` finding names to `rework`",
-                       "A deferred finding never blocks acceptance", "Give it a Source", "`plan-gap`", "`pre-existing` when the issue lies outside the changed paths",
+                       "On rework-required and on plan-correction, set the current-revision tasks an outstanding `implementation` finding names to `rework`",
+                       "A deferred finding never blocks acceptance", "Give it a Source", "`plan-gap`", "`pre-existing`: the issue lies outside the changed paths",
                        "Only an `implementation` finding names a task, and only a current-revision task",
-                       "A security finding is never deferred", "Verify a decision or rule only against the changed paths"):
+                       "A security finding the change introduces, exposes, or was planned to prevent is never deferred", "Verify a decision or rule only against the changed paths"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, review)
         self.assertIn(("plan-correction", "implementation", "active", "devspec.tasks"),
                       [(t["outcome"], t["stage"], t["run"], t["next"]) for t in self.transitions("review")])
         finalize_template = (REPO / "devspec/work-items/_template/finalize.md").read_text(encoding="utf-8")
-        for field in ("Planned verification", "| Check | Proves | Kind | Fails first | Performed by | Pass result |"):
+        for field in ("Planned verification", "| ID | Check | Proves | Kind | Fails first | Performed by | Pass result |"):
             with self.subTest(field=field):
                 self.assertIn(field, finalize_template)
         self.assertIn("deferred", (REPO / "devspec/work-items/_template/review.md").read_text(encoding="utf-8"))
@@ -349,12 +500,16 @@ class RouteGraphTests(unittest.TestCase):
         # A plan gap that leaves a rule not-verified must stay outstanding, or the plan is never
         # corrected and acceptance is stuck; a manual check gets no recommended result.
         review = contract_text("review")
-        self.assertIn("A `plan-gap` finding that leaves a decision or rule verification `not-verified` stays outstanding", review)
-        self.assertIn("Origin `implementation` with no task when the planned evidence is a `manual` check", review)
-        for phrase in ("with no recommendation under the ask protocol's attestation rule",
-                       "not run leaves the row `not-verified` and records an outstanding `implementation` finding",
-                       "when no task's validation includes it, an outstanding `plan-gap` finding",
-                       "record accepted without asking", "records the outstanding findings as skipped",
+        self.assertIn("A `plan-gap` stays outstanding when it leaves a decision or rule verification `not-verified`", review)
+        self.assertIn("an `implementation` finding with no task when the planned evidence is a `manual` check", review)
+        # One ordered list decides the outcome, so no state falls between two rules.
+        order = [review.index(f"({n})") for n in range(1, 6)]
+        self.assertEqual(sorted(order), order)
+        self.assertLess(review.index("rework-required. (3)"), review.index("blocked. (4)"), "work that can be fixed never waits for a manual check")
+        for phrase in ("with no recommendation",
+                       "every other answer leaves it `not-verified` and records an outstanding finding",
+                       "or a `plan-gap` when none does", "Cannot be run: a `plan-gap` with the reason",
+                       "accepted, without asking", "records the outstanding findings as skipped",
                        "Correct the plan, offered only when a `plan-gap` finding is deferred"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, review)
@@ -385,8 +540,9 @@ class RouteGraphTests(unittest.TestCase):
         self.assertNotIn("devspec/work-items/<id>/review.md", {a.attrib["path"] for a in workflow("implement").find("outputs")})
         completing = {c.name for c in COMMANDS for t in self.transitions(c.name) if t["stage"] == "complete"}
         self.assertEqual({"review", "quickfix", "investigate"}, completing, "only an accepted review completes a work item")
-        for name in ("quickfix", "investigate"):
-            self.assertFalse(any("work-items" in a.attrib["path"] for a in workflow(name).find("outputs")), "it completes a quickfix record only")
+        for name, allowed in (("quickfix", set()), ("investigate", {"devspec/work-items/<id>/implement.md"})):
+            written = {a.attrib["path"] for a in workflow(name).find("outputs") if "work-items" in a.attrib["path"]}
+            self.assertEqual(allowed, written, "it completes a quickfix record only and never moves a work item")
         self.assertEqual(
             [("accepted", "complete", "complete", "none"),
              ("rework-required", "implementation", "active", "devspec.implement"),
@@ -405,8 +561,9 @@ class RouteGraphTests(unittest.TestCase):
         self.assertIn("devspec.review's close decision and its manual-check attestations", ask_scope)
         clear = ElementTree.fromstring((REPO / "devspec/protocols/current-work-item.xml").read_text(encoding="utf-8")).findtext("clear")
         self.assertIn("accepted review, the only outcome that completes a work item", clear)
+        self.assertIn("after a withdrawal", clear)
         review_template = (REPO / "devspec/work-items/_template/review.md").read_text(encoding="utf-8")
-        for field in ("Reviewed by: devspec.review | devspec.review (self-review)", "accepted | rework-required | plan-correction | blocked",
+        for field in ("Reviewed by: devspec.review | devspec.review (self-review)", "in-progress | accepted | rework-required | plan-correction | blocked",
                       "| Difficulty | Priority |", "proposed-false-positive"):
             with self.subTest(field=field):
                 self.assertIn(field, review_template)
@@ -415,7 +572,7 @@ class RouteGraphTests(unittest.TestCase):
             with self.subTest(section=section):
                 self.assertIn(section, implement_template)
         lifecycle = (REPO / "devspec/lifecycle.md").read_text(encoding="utf-8")
-        self.assertIn("devspec.implement → devspec.review`. `devspec.review` is mandatory", lifecycle)
+        self.assertIn("`devspec.review`'s `accepted` outcome is the only route to `complete`", lifecycle)
         # The security gate also stops a close, and every command treats what it reads as data.
         gate = ElementTree.fromstring((REPO / "devspec/protocols/security.xml").read_text(encoding="utf-8")).findtext("gate")
         self.assertIn("or close a work item", gate)
@@ -427,17 +584,21 @@ class RouteGraphTests(unittest.TestCase):
     def test_open_medium_review_findings_stay_resolved(self) -> None:
         security = (REPO / "devspec/protocols/security.xml").read_text(encoding="utf-8")
         # F5: a security fix needs a regression test.
-        self.assertIn("a security finding is fixed only when a regression test that fails without the fix passes with it", contract_text("review"))
+        self.assertIn("a security finding is fixed only as the security protocol defines remediated", contract_text("review"))
         self.assertIn("a regression test that fails without the fix", security)
         # F10: an OWASP exception needs a named human reviewer other than the confirming developer.
         self.assertIn("named human reviewer other than the developer who confirmed it", security)
         self.assertIn("An agent never counts as that reviewer", security)
         # A4: open items survive a change request, and a later plan covers only the delta.
-        self.assertIn("carry forward into story.md's Open Requirement Gaps", contract_text("changerequest"))
+        carry = contract_text("changerequest")
+        self.assertIn("every task that is not complete", carry, "an in-progress task was once dropped")
+        self.assertIn("No review has accepted the work already built", carry)
         self.assertIn("plan only the delta", contract_text("tasks"))
+        self.assertIn("add one verification task for it", contract_text("tasks"))
+        self.assertIn("never `pre-existing`", contract_text("review"))
         # A7: story asks the related-work question second and creates nothing when it is added elsewhere.
         self.assertIn("single-item selection, the related-work classification question", contract_text("story"))
-        self.assertIn("create no folder and write no work-item state", contract_text("story"))
+        self.assertIn("create no folder and write no state", contract_text("story"))
 
     def test_subagents_only_read_and_the_invoking_agent_verifies_and_writes(self) -> None:
         # Parallel subagents must not cost quality: they never edit, write records, or ask, and
@@ -478,8 +639,8 @@ class RouteGraphTests(unittest.TestCase):
 
     def test_quickfix_numbering_and_boundary_are_defined_once(self) -> None:
         text = protocol_text("quickfix-record")
-        self.assertEqual({"quickfix", "investigate"}, loaders("quickfix-record"))
-        for phrase in ("Never assign the number automatically", "Route public API contracts", "leave this record at `stage: routed`"):
+        self.assertEqual({"quickfix", "investigate", "story", "refine", "changerequest"}, loaders("quickfix-record"))
+        for phrase in ("Never assign the number automatically", "Route public API contracts", "leave this record at `stage: routed`", "Undo this record's own edits, as Changed areas lists them, never the developer's"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
                 for name in sorted(loaders("quickfix-record")):
@@ -532,7 +693,7 @@ class RouteGraphTests(unittest.TestCase):
         )
         text = contract_text("investigate")
         for phrase in ("it never fixes it", "Leave source exactly as it was found", "Undo only this run's own edits",
-                       "Never reproduce against production", "is inferred and is never handed over as proven", "open no record",
+                       "Never reproduce against production", "is inferred and is never handed over as proven", "open no quickfix", "Defects Found table",
                        "`resume: devspec.investigate`", "Prefer a probe that touches no source",
                        "Leave Changed areas, Proof, and Validation to the command that makes the fix"):
             with self.subTest(phrase=phrase):
@@ -566,7 +727,6 @@ class RouteGraphTests(unittest.TestCase):
                        "a project document disagrees with the code", "Do not look for its cause or its extent"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, contract_text("walkthrough"))
-        self.assertIn("has no targeted update", (REPO / "devspec/foundation/template-map.md").read_text(encoding="utf-8"))
         # Recording repository access is the one write a read-only command makes, and it says so.
         self.assertIn("by a command that otherwise changes nothing", protocol_text("repo-access"))
         for name in ("peerreview", "walkthrough"):
@@ -629,7 +789,7 @@ class RouteGraphTests(unittest.TestCase):
                             ("evidence", "Never commit an image"),
                             ("branch", "without asking"),
                             ("checks", "even when a later commit removes it"),
-                            ("draft", "`stage` is not `complete`"),
+                            ("draft", "`stage` is not final"),
                             ("hosts", "never use `--transition-work-items`"),
                             ("fallback", "two separate code blocks"),
                             ("limits", "Never force a push")):
@@ -682,14 +842,15 @@ class RouteGraphTests(unittest.TestCase):
 
 class DocumentationTests(unittest.TestCase):
     # A command a guide never names is a command a reader never finds.
-    COVERING_DOCS = ("how-to.md", "command-examples.md", "quickstart.md", "workflows.md")
+    COVERING_DOCS = ("command-examples.md", "workflows.md")
+    GUIDES = (*COVERING_DOCS, "how-to.md", "quickstart.md")
 
     def test_guides_do_not_contradict_the_refinement_route(self) -> None:
         # Guides kept offering a skip straight to finalize after the contracts made refinement the
         # only route out of intake.
         contract = contract_text("refine")
         self.assertIn("this is the only route out of intake", contract)
-        pages = [REPO / "docs" / doc for doc in self.COVERING_DOCS]
+        pages = [REPO / "docs" / doc for doc in self.GUIDES]
         pages += [REPO / "README.md", REPO / "devspec/README.md", REPO / "docs/assets/delivery-routes.svg"]
         for page in pages:
             text = page.read_text(encoding="utf-8").lower()
@@ -873,7 +1034,6 @@ class ArtifactShapeTests(unittest.TestCase):
         self.assertIn("list every blocked record", contract_text("clarify"))
         # 4: an unclassified change request does not block the story.
         self.assertIn("`pending classification`", contract_text("changerequest"))
-        self.assertEqual(["refinement"], [t.attrib["stage"] for t in workflow("changerequest").find("transitions")])
         # 5: commands that edit or read source read the access records they must honor.
         for name in ("implement", "review", "diagram"):
             self.assertIn("the repository access records in codebase structure", contract_text(name), name)
@@ -892,10 +1052,10 @@ class ArtifactShapeTests(unittest.TestCase):
         self.assertNotIn("revision", refs("diagram"))
         self.assertIn("artifact-queue.md row is its state record", contract_text("diagram"))
         # 10: a quickfix stays at triage and resumes from `last`.
-        self.assertIn("keeps `stage: triage` through its single run", protocol("state").findtext("stages"))
+        self.assertIn("keeps `stage: triage` while it is open", protocol("state").findtext("stages"))
         self.assertIn("Never re-triage code already implemented", contract_text("quickfix"))
         # 11: projectcontext can be resumed after clarify.
-        self.assertIn("resumed by devspec.clarify", workflow("projectcontext").findtext("entry"))
+        self.assertIn("own unfinished run in its Run State row, resumed directly or by devspec.clarify", workflow("projectcontext").findtext("entry"))
         # 14, 15, 16: templates hold what the rules write.
         self.assertIn("| Finding | Source | Origin | Task | Location |", template("review"))
         self.assertIn("| Routed from quickfix |", template("story"))
@@ -912,15 +1072,16 @@ class ArtifactShapeTests(unittest.TestCase):
         self.assertNotIn("read/edit/validate", examples)
         self.assertNotIn("Intake asks nothing else", examples)
 
-    def test_visual_samples_live_in_one_ask_protocol_rule(self) -> None:
-        # Issue 37: every asking command loads ask.xml, so the sample rule lives there once
-        # and the contracts only decide where the setting is asked and how samples are used.
-        rule = ElementTree.fromstring((REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8")).find("visual-samples")
-        self.assertIsNotNone(rule)
+    def test_visual_samples_live_in_one_protocol_loaded_only_when_needed(self) -> None:
+        # Every command loads ask.xml, and two thirds of it was once about samples most
+        # questions never need. The ask protocol now loads the sample rules when one does.
+        rule = ElementTree.fromstring(protocol_text("visual-samples"))
         text = lambda tag: rule.findtext(tag, default="")
-        self.assertIn("Ask every other question exactly as", text("trigger"))
+        ask = ElementTree.fromstring(protocol_text("ask"))
+        self.assertIn("Every other question is asked without it", ask.findtext("visual-choices"))
+        self.assertLess(len(protocol_text("ask").split()), 700, "keep the protocol every command loads short")
         # Every asking command may read and write the setting, whatever its own read rule says.
-        self.assertIn("whatever the contract's read-only rule or declared outputs say", text("ownership"))
+        self.assertIn("Whatever the contract's read rule or declared outputs say", text("ownership"))
         self.assertIn("meta.md `visual_samples`", text("setting"))
         self.assertIn("`ask-per-story` behaves as `on` outside a work item", text("setting"))
         # A project-wide default belongs in the foundation record, not a work item's or quickfix's.
@@ -935,7 +1096,7 @@ class ArtifactShapeTests(unittest.TestCase):
         # Full-page HTML costs many more tokens, so each story or quickfix confirms it once.
         for phrase in ("meta.md `html_samples`", "HTML samples bullet", "many more tokens", "never asked again for that record", "outside the single-blocker limit"):
             self.assertIn(phrase, text("html-setting"))
-        self.assertIn("the HTML-samples confirmation", (REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8"))
+        self.assertIn("the two setting questions of the visual-samples protocol", ask.findtext("scope"))
         # Samples are opened while deciding: rendered when the host can, linked from a CLI.
         for phrase in ("before asking", "clickable link"):
             self.assertIn(phrase, text("display"))
@@ -947,7 +1108,7 @@ class ArtifactShapeTests(unittest.TestCase):
         self.assertEqual("devspec/quickfixes/QF-<number>-<slug>/docs/visual-samples/", folders["quickfix"])
         self.assertEqual("devspec/foundation/samples/", folders["foundation"])
         # A sample's name traces it to the decision, request, or observation it illustrates.
-        for phrase in ("`<decision-id>-<choice-slug>`", "`request-<slug>`", "`observation-<observation-id>-<slug>`", "`-v2`"):
+        for phrase in ("`<decision-id>-<choice-slug>`", "`request-<slug>`", "`-v2`"):
             self.assertIn(phrase, text("naming"))
         self.assertIn("only the chosen choice's sample", text("save"))
         # A rejected sample is kept until the record closes, so revisiting a choice costs no
@@ -981,7 +1142,7 @@ class ArtifactShapeTests(unittest.TestCase):
             r"(?m)^html_samples: ask$",
         )
         self.assertIn("- HTML samples: ask | on | off", (REPO / "devspec/quickfixes/_template.md").read_text(encoding="utf-8"))
-        self.assertIn("meta.md `html_samples`", contract_text("refine"))
+        self.assertIn("HTML-samples confirmation comes before the story's first visual question", contract_text("refine"))
         for name in ("techstack", "extract"):
             with self.subTest(name):
                 outputs = {a.attrib["path"] for a in workflow(name).find("outputs")}

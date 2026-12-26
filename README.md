@@ -19,15 +19,15 @@ Manual copying and CLI installation produce the same canonical `devspec/` conten
 ## CLI quick start
 
 ```powershell
-uvx devspec init --target . --profile all --repo-state existing
-uvx devspec doctor --target . --profile all
+uvx devspec init --target . --profile claude,codex --repo-state existing
+uvx devspec doctor --target .
 ```
 
-Use `--repo-state new` for a repository with no source yet. The [CLI quick start](docs/quickstart.md) covers both routes and the first command to run.
+`--profile` names the agent hosts your team uses, or `all`. Use `--repo-state new` for a repository with no source yet. The [CLI quick start](docs/quickstart.md) covers both routes and the first command to run.
 
-`init` copies the canonical contracts, protocols, and templates plus the wrappers for the selected agent profile, generates `devspec/foundation/repository-state.md` from `--repo-state`, and seeds empty `devspec/architecture/overview.md` and `artifact-queue.md`. Those three files and `devspec/constitution.md` are project-owned: `init` and `sync` never overwrite them, even with `--force`.
+`init` copies the canonical contracts, protocols, and templates plus the wrappers for the selected agent profile, generates `devspec/foundation/repository-state.md` from `--repo-state`, and seeds empty `devspec/architecture/overview.md` and `artifact-queue.md`. Those three files and `devspec/constitution.md` are project-owned: `init` and `sync` never overwrite them, even with `--force`. In an existing `AGENTS.md`, devspec adds and updates only its own marked block.
 
-Before a framework upgrade, inspect drift with `devspec diff --target .` and preview it with `devspec sync --target . --profile all --dry-run`.
+With `uvx`, type `uvx devspec` wherever these pages say `devspec`. Before a framework upgrade, inspect drift with `devspec diff --target .` and preview it with `devspec sync --target . --dry-run`.
 
 ## Supported agent hosts
 
@@ -38,7 +38,7 @@ Before a framework upgrade, inspect drift with `devspec diff --target .` and pre
 | Claude Code | `claude` | `.claude/skills/` | `/devspec-story` |
 | Cursor | `cursor` | `.cursor/rules/devspec-workflow.mdc` | Ask for `devspec.story` |
 | Gemini CLI | `gemini` | `.gemini/commands/devspec/` | `/devspec:story` |
-| Google Antigravity | `antigravity` | `.agents/skills/` | The `devspec-story` skill |
+| Google Antigravity | `antigravity` | `.agents/skills/` | Ask for the `devspec-story` skill |
 
 Each wrapper only points at its contract in `devspec/contracts/`, so every host runs the same workflow. The `all` profile installs every wrapper.
 
@@ -48,13 +48,13 @@ Each wrapper only points at its contract in `devspec/contracts/`, so every host 
 
 ![Delivery route for quickfix and work items](docs/assets/delivery-routes.svg)
 
-Use the [developer workflow guide](docs/workflows.md) for concrete quickfix, refinement, clarification, and change-request examples.
+The [developer workflow guide](docs/workflows.md) lists which command fits which situation.
 
 ## How to
 
 Follow the scenario-based [how-to guide](docs/how-to.md) to choose the right command, establish a baseline, deliver a story, work across repositories, or route a small fix safely. The [beginner command examples](docs/command-examples.md) give a first prompt for every command.
 
-Two rules apply throughout. Confirm single-repository or multi-repository scope before every `devspec.*` command, unless current canonical evidence already records it. After starting a story, run the work-item commands or `continue` without repeating its ID: private per-worktree context resumes only the recorded next action.
+Two things to know at the start. The first command asks what the agent may do in this repository, and records your answer. After that, say `continue` at any time to run the next action the open work saved.
 
 ## Versions, contributing, and releases
 

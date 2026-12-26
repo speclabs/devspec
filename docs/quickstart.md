@@ -1,56 +1,51 @@
 # CLI quick start
 
-Use this guide after choosing a CLI installation route. For a no-installer workflow, use [manual copy from `main`](manual-copy.md) instead.
+For a setup without an installer, use [manual copy from `main`](manual-copy.md) instead.
 
-## 1. Initialize and validate
+## 1. Install the framework in your repository
 
-Choose the repository state that matches the target:
+Name the agent hosts your team uses: one or more of `copilot`, `codex`, `claude`, `cursor`, `gemini`, and `antigravity`, separated by commas, or `all`.
+
+When the repository already holds source code:
 
 ```powershell
-# New repository: no source code to inspect
-uvx devspec init --target . --profile all --repo-state new
-uvx devspec doctor --target . --profile all
-
-# Existing repository: source code is already present
-uvx devspec init --target . --profile all --repo-state existing
-uvx devspec doctor --target . --profile all
+uvx devspec init --target . --profile claude,codex --repo-state existing
+uvx devspec doctor --target .
 ```
 
-`all` installs every supported wrapper. Use `copilot`, `codex`, `claude`, `cursor`, `gemini`, or `antigravity` when the repository uses only that agent host.
+When it holds no source yet, use this instead:
 
-## 2. Start the right workflow
+```powershell
+uvx devspec init --target . --profile claude,codex --repo-state new
+uvx devspec doctor --target .
+```
 
-Every `devspec.*` command begins by confirming repository scope: unless current canonical evidence already records it, it asks for each repository path, then one named access requirement per repository. Answer those before the command inspects any source. The route itself comes from `devspec/foundation/repository-state.md`, which `init` writes from `--repo-state`.
+Then commit the new files, including `devspec/.install-manifest.json`. An `AGENTS.md` you already have keeps its text; devspec adds one marked block to it.
 
-- New repository: author the foundation intentionally with `devspec.projectcontext → devspec.techstack → devspec.codebase-structure → devspec.coding-standards → devspec.rules`.
-- Existing repository: run `devspec.extract` once. It creates the evidence-backed technical, business, workflow, and rule baseline, then asks whether to generate all the candidate diagrams, none, or a chosen subset. Any candidate left in the queue can be generated later with `/devspec.diagram DIA-002`, or `/devspec.diagram DIA-002 motion=explain` for an evidence-backed animated sequence.
+Chose the wrong state? Change both lines in `devspec/foundation/repository-state.md` by hand. `init` keeps that file.
 
-Work route: `devspec.story → devspec.refine → devspec.tasks → devspec.implement → devspec.review`. `devspec.tasks` writes the readiness brief, the validation plan, and the ordered tasks in one run. `devspec.implement` builds the tasks one by one after an approach pre-pass and hands the change over without reviewing it. `devspec.review` is the independent gate and the only command that closes a story: run it next, ideally in a fresh session. It reviews and security-checks the change, asks you to attest each planned manual check, and then accepts the story, reopens the tasks its findings name for rework, or returns the plan to `devspec.tasks`. When only minor findings remain, it asks whether to accept or rework them. Every work item goes through refinement after intake, even when the source carried acceptance criteria.
+## 2. Run the first command
 
-When a command reports a blocker, run `devspec.clarify`: it resolves the one recorded decision and resumes the exact saved command. When a related requirement arrives after planning, run `devspec.changerequest` to append it, then refine and re-plan the new scope revision.
+Commands are written `/devspec.<command>` on this page. Type `/devspec-<command>` in Claude Code and GitHub Copilot, and `/devspec:<command>` in Gemini CLI. In Codex, Cursor, and Antigravity, ask for the command by name.
 
-Use `devspec.quickfix` only for one localized, low-risk change. It routes API contracts, migrations, authentication/security, and breaking changes to the full route.
+The first command asks what the agent may do in this repository. For normal delivery work answer `edit-and-test`. The answer is recorded for your team and not asked again, unless a later command needs more than it allows.
 
-When something is broken and the cause is unknown, start with `devspec.investigate`. It reproduces the failure, proves the cause, leaves your source unchanged, and hands over to `devspec.quickfix` or `devspec.story`.
+- **Existing code:** run `/devspec.extract` once. It records how the system works, its conventions, and its rules, with evidence.
+- **No code yet:** run `/devspec.projectcontext through: rules`. It asks about the product, the technology, the structure, and the rules.
 
-Two commands only read and report. `devspec.walkthrough` explains how code works or what a change would affect, and `devspec.peerreview` reviews any branch or pull request that is not a devspec work item.
+For a small fix or a question you can skip this step. `devspec.quickfix`, `devspec.investigate`, `devspec.walkthrough`, `devspec.peerreview`, `devspec.commit`, and `devspec.pullrequest` work without it.
 
-Use `devspec.commit` at any time to commit your uncommitted changes. It writes [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) messages, makes one commit per purpose, and commits right away without pushing. Stage files first to commit only those.
+## 3. Make a change
 
-Use `devspec.pullrequest` to share a change. It commits what is left, pushes the branch, and opens a pull request on GitHub, GitLab, or Azure DevOps, with before-and-after evidence for screen and API changes when it can capture it. Add `text only` to get the title and description to paste yourself.
+- **A small, low-risk fix:** `/devspec.quickfix Fix the misspelled Orders empty-state label`
+- **Something is broken and nobody knows why:** `/devspec.investigate Orders export fails for managers`
+- **Anything bigger:** `/devspec.story Add customer export through: implement`, then `/devspec.review` in a fresh session. `through: implement` runs refinement, planning, and implementation in one go; leave it out to run each step yourself. The change is not complete until `devspec.review` accepts it.
 
-## Workflow routes
+When a command reports a blocker, run `/devspec.clarify` and answer the one question. When you come back later, say `continue`.
 
-![Foundation route](assets/foundation-routes.svg)
+## Next
 
-![Delivery route](assets/delivery-routes.svg)
-
-For scenarios and examples, see the [developer workflow guide](workflows.md).
-
-## Setup routes
-
-- [Manual copy from `main`](manual-copy.md)
-- [Python and uvx](setup-python.md)
-- [WinGet](setup-winget.md)
-- [Homebrew](setup-homebrew.md)
-- [CLI lifecycle](setup-lifecycle.md)
+- [Developer workflow routes](workflows.md): which command for which situation
+- [How to use devspec](how-to.md): step-by-step scenarios
+- [Beginner command examples](command-examples.md): one first prompt for every command
+- [CLI lifecycle](setup-lifecycle.md): upgrades, and adding or removing an agent host

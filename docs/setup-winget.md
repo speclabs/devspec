@@ -1,6 +1,6 @@
 # WinGet setup
 
-Use this route on Windows when the `SpecLabs.Devspec` package is available from your WinGet source. These guides describe devspec 0.3.0 and later; releases 0.2.x and earlier used a different CLI, so follow [Upgrade from devspec 0.2.x](setup-lifecycle.md#upgrade-from-devspec-02x) if `devspec --version` fails or reports 0.2.x. If the package is unavailable or blocked by policy, use the [Python route](setup-python.md) or [manual copy from `main`](manual-copy.md).
+Use this route on Windows when the `SpecLabs.Devspec` package is available from your WinGet source. These guides describe devspec 1.0.0 and later. If `devspec --version` reports an earlier version, upgrade the CLI and follow [Upgrade from 0.3.x](setup-lifecycle.md#upgrade-from-devspec-03x) or [0.2.x](setup-lifecycle.md#upgrade-from-devspec-02x). If the package is unavailable or blocked by policy, use the [Python route](setup-python.md) or [manual copy from `main`](manual-copy.md).
 
 ## Install
 

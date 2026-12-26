@@ -1,6 +1,7 @@
-# devspec
+<!-- devspec:start -->
+## devspec
 
-Use Git-tracked `devspec/` artifacts as canonical state. For a clear work-item continuation, resolve the per-worktree current context and run only its saved next action; ask before switching among multiple stories.
+Use Git-tracked `devspec/` artifacts as canonical state. When the developer says `continue`, follow `devspec/protocols/current-work-item.xml` and run only the saved next action; ask before switching among several open records.
 
 - `devspec.extract`: read `devspec/contracts/devspec.extract.md`.
 - `devspec.projectcontext`: read `devspec/contracts/devspec.projectcontext.md`.
@@ -22,3 +23,4 @@ Use Git-tracked `devspec/` artifacts as canonical state. For a clear work-item c
 - `devspec.commit`: read `devspec/contracts/devspec.commit.md`.
 - `devspec.pullrequest`: read `devspec/contracts/devspec.pullrequest.md`.
 - `devspec.walkthrough`: read `devspec/contracts/devspec.walkthrough.md`.
+<!-- devspec:end -->

@@ -35,6 +35,10 @@ COMMANDS_0_3_0 = (
 RETIRED_WRAPPERS = tuple(f".github/prompts/devspec.{name}.prompt.md" for name in COMMANDS_0_3_0) + tuple(
     f".agents/skills/devspec-{name}.md" for name in COMMANDS_0_3_0
 )
+# 1.0.0 keeps the extraction progress in one record.
+RETIRED_TEMPLATES = tuple(f"devspec/foundation/_template/{name}.md" for name in ("discovery-exclusions", "exploration-state", "extraction-coverage"))
+RETIRED_TEMPLATES += ("devspec/work-items/_template/clarify.md",)  # it repeated decisions.md
+RETIRED = RETIRED_FINALIZE + RETIRED_WRAPPERS + RETIRED_TEMPLATES
 
 
 def extract(version: str, target: Path) -> None:
@@ -82,8 +86,8 @@ class PublishedReleaseUpgradeTests(unittest.TestCase):
             self.assertEqual("0.3.0", read_install_manifest(target)["devspec_version"])
             self.assert_upgrades_cleanly(target)
             obsolete = diff_framework(target, "all")["obsolete"]
-            self.assertEqual(sorted(RETIRED_FINALIZE + RETIRED_WRAPPERS), sorted(obsolete))
-            for path in RETIRED_FINALIZE + RETIRED_WRAPPERS:
+            self.assertEqual(sorted(RETIRED), sorted(obsolete))
+            for path in RETIRED:
                 self.assertTrue((target / path).is_file(), f"sync must never delete {path}")
 
     def test_0_3_0_install_with_work_in_progress_migrates_every_record(self) -> None:
@@ -157,7 +161,14 @@ class PublishedReleaseUpgradeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw:
             target = Path(raw)
             extract("0.2.0", target)
+            # A finished work item in the table format of 0.2.x is history, not an error.
+            folder = target / "devspec/work-items/WI-001-checkout"
+            folder.mkdir()
+            old = (target / "devspec/work-items/_template/meta.md").read_bytes()
+            (folder / "meta.md").write_bytes(old)
             self.assert_upgrades_cleanly(target)
+            self.assertEqual(old, (folder / "meta.md").read_bytes())
+            self.assertIn("work item WI-001-checkout was written by an early release", run_cli(["doctor", "--target", str(target)])[1])
             obsolete = diff_framework(target, "all")["obsolete"]
             for path in ("GEMINI.md", "devspec/adapters/README.md", ".agents/rules/devspec-workflow.md"):
                 self.assertIn(path, obsolete)
