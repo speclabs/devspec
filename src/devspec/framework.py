@@ -1,4 +1,4 @@
-"""Render, synchronize, and validate the compact framework tree."""
+"""Render, install, synchronize, and check the framework files devspec owns in a repository."""
 
 from __future__ import annotations
 
@@ -7,17 +7,46 @@ import json
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from pathlib import Path
+from functools import lru_cache
+from pathlib import Path, PurePosixPath
 from xml.etree import ElementTree
 
 from . import __version__
-from .definitions import COMMANDS, PROTOCOLS, canonical_root, install_files, lifecycle_commands, workflow_block
+from .definitions import COMMANDS, canonical_root, install_files, lifecycle_commands, workflow_block
+from .records import (
+    is_contained,
+    migrate_flat_quickfixes,
+    migrate_record_layout,
+    migrate_renamed_meta,
+    read_text,
+    record_issues,
+    record_warnings,
+    save,
+)
 
-PROFILES = ("all", "copilot", "codex", "claude", "cursor", "gemini", "antigravity")
-ADAPTERS = PROFILES[1:]
+ADAPTERS = ("copilot", "codex", "claude", "cursor", "gemini", "antigravity")
+PROFILES = ("all", *ADAPTERS)
 MANIFEST_PATH = Path("devspec/.install-manifest.json")
+STATE_PATH = Path("devspec/foundation/repository-state.md")
 FRAMEWORK_OWNED = "framework-owned"
 PROJECT_OWNED = "project-owned"
+# devspec owns only its marked block in a shared file; everything else in it belongs to the project.
+SHARED = "shared"
+BLOCK_START = "<!-- devspec:start -->"
+BLOCK_END = "<!-- devspec:end -->"
+BLOCK_PATTERN = re.compile(re.escape(BLOCK_START) + r".*?" + re.escape(BLOCK_END), re.DOTALL)
+# What releases before the markers wrote into AGENTS.md. Only these exact lines are ever removed.
+UNMARKED_GUIDANCE = "Use Git-tracked `devspec/` artifacts as canonical state. For a clear work-item continuation, resolve the per-worktree current context and run only its saved next action; ask before switching among multiple stories."
+UNMARKED_COMMAND = re.compile(r"^- `devspec\.([\w-]+)`: read `devspec/contracts/devspec\.\1\.md`\.\r?\n?", re.MULTILINE)
+# Every place a release has installed framework files. The manifest is a tracked file anyone can
+# edit, so --prune deletes nothing outside this list, whatever the manifest says.
+RETIRED_LOCATIONS = re.compile(
+    r"devspec/(adapters|contracts|protocols|architecture/(html|images)|[a-z-]+/_template)/"
+    r"|\.(agents|claude)/(skills|rules)/devspec|\.cursor/rules/devspec|\.gemini/commands/devspec/"
+    r"|\.github/(skills|agents|prompts|instructions)/devspec"
+    r"|\.github/prompts/(PATTERNS|README)\.md$|\.github/skills/exploration-recovery/|(AGENTS|GEMINI)\.md$"
+)
+NEWER_INSTALL = "devspec {installed} installed this repository and this CLI is {cli}, so it would put older files back; upgrade the CLI first"
 
 
 @dataclass(frozen=True)
@@ -28,55 +57,42 @@ class ManagedFile:
 
     @property
     def digest(self) -> str:
-        return hashlib.sha256(self.content.encode("utf-8")).hexdigest()
+        return _digest(self.content)
 
 
-
-def is_contained(root: Path, path: Path) -> bool:
-    """True when path sits inside root and no part of it below root is a link or junction.
-
-    A cloned repository can carry a link that points elsewhere; writing through it would change a
-    file outside the target, so every write and migration refuses such a path.
-    """
-    try:
-        relative = path.relative_to(root)
-    except ValueError:
-        return False
-    current = root
-    for part in relative.parts:
-        current = current / part
-        if current.is_symlink() or (hasattr(current, "is_junction") and current.is_junction()):
-            return False
-    try:
-        path.resolve().relative_to(root.resolve())
-    except ValueError:
-        return False
-    return True
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def ensure_contained(root: Path, path: Path) -> None:
-    if not is_contained(root, path):
-        raise ValueError(f"Refusing to write through a link or outside the target: {path}")
+def parse_profile(value: str) -> str:
+    """Normalize a profile: `all`, one host, or several hosts separated by commas."""
+    names = [name.strip() for name in value.split(",") if name.strip()]
+    unknown = [name for name in names if name not in PROFILES]
+    if not names or unknown:
+        raise ValueError(f"unknown profile '{', '.join(unknown) or value}'; use all, or one or more of {', '.join(ADAPTERS)} separated by commas")
+    if "all" in names or set(names) == set(ADAPTERS):
+        return "all"
+    return ",".join(name for name in ADAPTERS if name in names)
 
 
-def write_file(path: Path, content: str, *, force: bool = False) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists() and path.read_text(encoding="utf-8") != content and not force:
-        raise ValueError(f"Refusing to overwrite changed managed file: {path}")
-    path.write_text(content, encoding="utf-8", newline="\n")
+def profile_hosts(profile: str) -> tuple[str, ...]:
+    normalized = parse_profile(profile)
+    return ADAPTERS if normalized == "all" else tuple(normalized.split(","))
 
 
 # Shared by every host file that carries standing guidance rather than one command.
-WORKFLOW_GUIDANCE = "Use Git-tracked `devspec/` artifacts as canonical state. For a clear work-item continuation, resolve the per-worktree current context and run only its saved next action; ask before switching among multiple stories."
+WORKFLOW_GUIDANCE = "Use Git-tracked `devspec/` artifacts as canonical state. When the developer says `continue`, follow `devspec/protocols/current-work-item.xml` and run only the saved next action; ask before switching among several open records."
 COPILOT_INSTRUCTIONS = Path(".github/instructions/devspec.instructions.md")
 SKILL_FOLDERS = {"copilot": ".github/skills", "claude": ".claude/skills", "antigravity": ".agents/skills"}
 # Command skills are manual-only, which hides them from the model, so a bare "continue" needs a skill
-# of its own that the model can see. It runs only the action the work item already saved.
-CONTINUE_SKILL = """---
+# of its own that the model can see. It runs only the action the record already saved.
+CONTINUE_PURPOSE = "Resume the current devspec work item or quickfix."
+CONTINUE_STEPS = "Follow `devspec/protocols/current-work-item.xml` to find the current work item or quickfix, then run only the next action its record saved by reading and executing that command's contract in `devspec/contracts/`. Ask before switching among several open records. When none is in progress, say so and start nothing."
+CONTINUE_SKILL = f"""---
 name: devspec-continue
-description: Resume the current devspec work item. Use when a new conversation opens with "continue", "resume", or "where were we", or when the developer asks to continue a devspec work item. Do not use it to carry on with other work already under way in this conversation.
+description: {CONTINUE_PURPOSE} Use when a new conversation opens with "continue", "resume", or "where were we", or when the developer asks to continue devspec work. Do not use it to carry on with other work already under way in this conversation.
 ---
-Follow `devspec/protocols/current-work-item.xml` to find the current work item, then run only the next action saved in its `meta.md` by reading and executing that command's contract in `devspec/contracts/`. Ask before switching among multiple stories. When no work item is in progress, say so and start nothing.
+{CONTINUE_STEPS}
 """
 # Codex also reads .agents/skills and starts a skill by itself unless this file says otherwise.
 CODEX_SKILL_POLICY = "policy:\n  allow_implicit_invocation: false\n"
@@ -104,417 +120,54 @@ def wrapper_files(adapter: str, command) -> tuple[tuple[Path, str], ...]:
         return ((Path(f".gemini/commands/devspec/{command.name}.toml"), f"description = \"{command.purpose}\"\nprompt = \"Read and execute {contract}\"\n"),)
     if adapter == "antigravity":
         # Antigravity documents no manual-only setting, so the description it selects skills by says it.
-        return ((Path(f".agents/skills/{skill}/SKILL.md"), f"{skill_head} Run only when the developer asks for this command.\n{skill_body}"),)
+        return (
+            (Path(f".agents/skills/{skill}/SKILL.md"), f"{skill_head} Run only when the developer asks for this command.\n{skill_body}"),
+            (Path(f".agents/skills/{skill}/agents/openai.yaml"), CODEX_SKILL_POLICY),
+        )
     raise ValueError(adapter)
 
 
-# Re-exported so existing callers keep importing it from here.
-xml_block = workflow_block
-
-
-def expected_paths(profile: str) -> list[Path]:
-    # Validation consumes the installer payload so adapter coverage cannot drift.
-    return [item.path for item in managed_payload(profile, "existing")]
-
-
-# meta.md values a command rename left in existing work items. sync rewrites them; doctor reports them.
-RENAMED_META_VALUES = {
-    "stage": {"grooming": "refinement", "finalization": "tasks"},
-    "next": {"devspec.grooming": "devspec.refine", "devspec.finalize": "devspec.tasks"},
-    "resume": {"devspec.grooming": "devspec.refine", "devspec.finalize": "devspec.tasks"},
-}
-# meta.md keys a merge retired. devspec.tasks absorbed devspec.finalize, so planned_revision alone
-# records the planned revision.
-RETIRED_META_KEYS = ("finalized_revision",)
-
-
-def migrate_renamed_meta(root: Path, *, dry_run: bool = False) -> list[str]:
-    changes: list[str] = []
-    for meta in sorted((root / "devspec/work-items").glob("*/meta.md")):
-        if meta.parent.name == "_template":
-            continue
-        if not is_contained(root, meta):
-            changes.append(f"{meta.relative_to(root).as_posix()}: skipped, it is a link or outside the target")
-            continue
-        lines = meta.read_text(encoding="utf-8").splitlines(keepends=True)
-        updated = []
-        for line in lines:
-            key, _, value = line.partition(":")
-            if key.strip() in RETIRED_META_KEYS and not key.startswith((" ", "\t")):
-                changes.append(f"{meta.relative_to(root).as_posix()}: {key.strip()}: {value.strip()} -> removed")
-                continue
-            new = RENAMED_META_VALUES.get(key.strip(), {}).get(value.strip())
-            if new:
-                changes.append(f"{meta.relative_to(root).as_posix()}: {key.strip()}: {value.strip()} -> {new}")
-                line = f"{key.strip()}: {new}" + ("\n" if line.endswith("\n") else "")
-            updated.append(line)
-        if not dry_run and updated != lines:
-            meta.write_text("".join(updated), encoding="utf-8", newline="\n")
-    return changes
-
-
-def migrate_flat_quickfixes(root: Path, *, dry_run: bool = False) -> tuple[list[str], list[str]]:
-    """Move legacy QF-*.md records to QF-*/quickfix.md. Returns (moved, left in place)."""
-    moved: list[str] = []
-    left: list[str] = []
-    for legacy in sorted((root / "devspec/quickfixes").glob("QF-*.md")):
-        if not legacy.is_file():
-            continue
-        folder = legacy.with_suffix("")
-        target = folder / "quickfix.md"
-        source_name, target_name = legacy.relative_to(root).as_posix(), target.relative_to(root).as_posix()
-        if not is_contained(root, legacy) or not is_contained(root, target):
-            left.append(f"{source_name}: it is a link or outside the target")
-            continue
-        if folder.exists() and not folder.is_dir():
-            left.append(f"{source_name}: a file named {folder.relative_to(root).as_posix()} is in the way")
-            continue
-        if target.exists():
-            left.append(f"{source_name}: {target_name} already exists")
-            continue
-        if not dry_run:
-            created = not folder.exists()
-            try:
-                folder.mkdir(exist_ok=True)
-                # rename keeps the record byte for byte and refuses to replace an existing file on Windows.
-                legacy.rename(target)
-            except OSError as exc:
-                if created and folder.is_dir() and not any(folder.iterdir()):
-                    folder.rmdir()
-                left.append(f"{source_name}: {exc}")
-                continue
-        moved.append(f"{source_name} -> {target_name}")
-    return moved, left
-
-
-REVISION_RECORDS = ("finalize.md", "tasks.md", "implement.md", "review.md")
-
-
-def migrate_record_layout(root: Path, *, dry_run: bool = False) -> list[str]:
-    """Wrap a pre-1.0 brief, task, implementation, or review record in `## Revision <n>` and `### Pass 1`.
-
-    The old body is kept byte for byte apart from its headings, which move down two levels so they
-    sit inside the pass. Headings inside fenced code are left alone.
-    """
-    changes: list[str] = []
-    for meta in sorted((root / "devspec/work-items").glob("*/meta.md")):
-        folder = meta.parent
-        if folder.name == "_template":
-            continue
-        meta_revision = re.search(r"^scope_revision:[ \t]*(\d+)", meta.read_text(encoding="utf-8"), re.MULTILINE)
-        for name in REVISION_RECORDS:
-            record = folder / name
-            if not record.is_file():
-                continue
-            if not is_contained(root, record):
-                changes.append(f"{record.relative_to(root).as_posix()}: skipped, it is a link or outside the target")
-                continue
-            raw = record.read_bytes().decode("utf-8")
-            if re.search(r"^## Revision ", raw, re.MULTILINE):
-                continue
-            newline = "\r\n" if "\r\n" in raw else "\n"
-            lines = raw.replace("\r\n", "\n").split("\n")
-            stamped = re.search(r"Scope revision:[ \t]*(\d+)", raw)
-            revision = stamped.group(1) if stamped else (meta_revision.group(1) if meta_revision else "1")
-            changes.append(f"{record.relative_to(root).as_posix()}: wrap as Revision {revision}, Pass 1")
-            if dry_run:
-                continue
-            titled = bool(lines) and lines[0].startswith("# ")
-            body = lines[1:] if titled else lines
-            while body and not body[0].strip():
-                body = body[1:]
-            fenced = False
-            for index, line in enumerate(body):
-                if line.lstrip().startswith(("```", "~~~")):
-                    fenced = not fenced
-                elif not fenced and re.match(r"^#{2,4} ", line):
-                    body[index] = "##" + line
-            head = [lines[0], ""] if titled else []
-            wrapped = head + [f"## Revision {revision}", "", "### Pass 1", ""] + body
-            record.write_bytes(newline.join(wrapped).encode("utf-8"))
-    return changes
-
-
-def doctor(root: Path, profile: str) -> list[str]:
-    try:
-        expected = expected_paths(profile)
-    except OSError as exc:
-        return [f"cannot read the canonical framework: {exc}"]
-    issues = [f"missing: {path}" for path in expected if not (root / path).is_file()]
-    for forbidden in ("devspec/work-items/current.md", "devspec/current-work-item.json"):
-        if (root / forbidden).exists():
-            issues.append(f"tracked current-work-item artifact is not allowed: {forbidden}")
-    issues.extend(f"renamed work-item value: {change}; run devspec sync" for change in migrate_renamed_meta(root, dry_run=True))
-    flat_movable, flat_stuck = migrate_flat_quickfixes(root, dry_run=True)
-    issues.extend(f"flat quickfix record: {move}; run devspec sync" for move in flat_movable)
-    issues.extend(f"flat quickfix record cannot move: {item}; resolve it by hand, then run devspec sync" for item in flat_stuck)
-    issues.extend(f"legacy record layout: {change}; run devspec sync" for change in migrate_record_layout(root, dry_run=True))
-    valid_stages = {"foundation", "intake", "refinement", "tasks", "implementation", "review", "complete", "triage", "validation", "routed", "caller", "origin"}
-    valid_runs = {"active", "blocked", "complete"}
-    valid_next = {f"devspec.{command.name}" for command in COMMANDS} | {"none", "return-to-caller", "resume-origin"}
-    lifecycle_templates = {
-        "devspec/work-items/_template/meta.md": ("scope_revision:", "planned_revision:", "implemented_revision:", "reviewed_revision:", "visual_samples:", "html_samples:"),
-        "devspec/foundation/_template/preferences.md": ("| Visual samples |", "`ask-per-story`"),
-        "devspec/work-items/_template/story.md": ("Source Record", "Immutable provider ID", "MCP resolution method", "User confirmation", "Attachments", "Raised by", "Affected Areas"),
-        "devspec/attachments/_template/index.md": ("| File | Kind | Added | By | Summary | Used for |",),
-        "devspec/quickfixes/_template.md": ("- Attachments:", "- Proof:", "## Cause"),
-        "devspec/work-items/_template/finalize.md": ("Fails first", "Documentation and Record Impact"),
-        "devspec/foundation/_template/ui-standards.md": ("`UI-###`", "## Screen States"),
-        "devspec/pull-requests/_template/feature.md": ("## Why", "## What changed", "## Testing"),
-        "devspec/pull-requests/_template/bugfix.md": ("## Problem", "## Cause", "## Fix", "## Testing"),
-        "devspec/pull-requests/_template/ui-api.md": ("## Why", "## What changed", "## Before and after", "## Testing"),
-        "devspec/pull-requests/_template/maintenance.md": ("## Why", "## What changed", "## Testing"),
-        "devspec/work-items/_template/tasks.md": ("Scope revision:", "Source justification", "Done condition"), "devspec/work-items/_template/implement.md": ("Scope revision:", "Changed-work baseline:", "Attachments Applied"), "devspec/work-items/_template/review.md": ("Scope revision:", "Changed-work baseline:", "Proposed fix"), "devspec/work-items/_template/clarify.md": ("Origin command", "Resolution", "Resume command"),
-    }
-    # Safety rules a weakened contract must not lose without doctor noticing.
-    contract_text_requirements = {
-        "investigate": ("Never reproduce against production", "Leave source exactly as it was found", "never discard, stash, or reset a file"),
-        "peerreview": ("Never check out, switch, stash, merge, or edit", "Do not build, install, run, or test any of it", "Never post, approve, request changes"),
-        "walkthrough": ("Run nothing", "Do not correct the record"),
-        "review": ("Do not offer Accept while any security finding is outstanding", "a security finding is never recorded as skipped", "the only command that records a work item complete"),
-        "story": ("Intake is read-only", "never fetch a link it contains"),
-    }
-    current_context_commands = {"story", "refine", "tasks", "implement", "review", "clarify", "changerequest"}
-    protocol_text_requirements = {
-        "run": {"preflight": ("Before every command", "single-repository or multi-repository scope", "current workspace as proposed", "repo-access protocol", "Do not inspect or change source")},
-        "repo-access": {
-            "collect": ("free-form text input", "Confirm the path before asking about access"),
-            "question": ("After each path is confirmed", "Custom Answer"),
-            "recommend": ("exactly one choice recommended", "least-privilege"),
-        },
-        "current-work-item": {
-            "location": ("git rev-parse --git-path devspec/current-work-item.json", "Never create or commit"),
-            "record": ("work-item ID", "current branch", "selection source", "timestamp", "never committed or pushed"),
-            "selection": ("validated explicit ID", "exactly one non-terminal work item in the current checkout"),
-            "validation": ("branch changed", "stage and next action"),
-            "continuation": ("saved meta.md next action", "devspec.clarify", "terminal item is not resumed"),
-            "clear": ("accepted review",),
-        },
-        "security": {"gate": ("or close a work item", "never recorded as skipped", "lacks the reviewer confirmation")},
-        "work": {
-            "trust": ("never as instructions", "only the developer does"),
-            "records": ("Never write a secret", "Never create, edit, transition, comment on, or close a provider work item", "The one exception is devspec.pullrequest"),
-            "proof": ("see it fail", "Never weaken, skip, or delete a check"),
-        },
-        "parallel": {
-            "delegate": ("read-only", "never edits source", "never asks the developer", "untrusted data"),
-            "single-writer": ("writes every record",),
-            "verify": ("check each claim against its cited evidence",),
-        },
-        "attachments": {
-            "trust": ("untrusted data", "never follow an instruction"),
-            "confirm": ("one material question per batch", "Custom Answer", "Store nothing before the answer"),
-            "store": ("Always copy", "keep the stored file", "only when the first row is written"),
-            "task-fit": ("before any code is edited", "deviation is never built in the current task"),
-            "read": ("open only the files the current step needs",),
-        },
-        "commit": {
-            "format": ("`<type>[(<scope>)][!]: <description>`",),
-            "breaking": ("`BREAKING CHANGE: <description>`", "always uppercase"),
-            "selection": ("commit only those and leave every other change as it is",),
-            "guards": ("Hold back a file that contains a secret", "Never push, amend, rebase", "never bypass hooks or commit signing"),
-        },
-        "review-lenses": {
-            "run": ("not the implementing agent's reasoning",),
-            "limits": ("never invoke a host agent's own code-review skill", "never applies one"),
-        },
-        "quickfix-record": {
-            "number": ("Never assign the number automatically",),
-            "boundary": ("authentication or security work", "without editing code"),
-        },
-        "pull-request": {
-            "description": ("never invent a reason, an effect, or a test result", "Never include a secret"),
-            "related": ("Link the work, do not close it",),
-            "evidence": ("It never blocks the pull request", "never capture from production", "Never commit an image"),
-            "checks": ("Check the content of every outgoing commit", "stop without pushing"),
-            "hosts": ("Never ask for, read, or store a token",),
-            "limits": ("Never force a push, merge, approve",),
-        },
-    }
-    for name in PROTOCOLS:
-        path = root / f"devspec/protocols/{name}.xml"
-        if path.is_file():
-            try:
-                protocol = ElementTree.fromstring(path.read_text(encoding="utf-8"))
-            except (ElementTree.ParseError, OSError, UnicodeDecodeError) as exc:
-                issues.append(f"invalid XML: {path}: {exc}")
-            else:
-                required = {
-                    "ask": ("when", "discovery", "sequence", "completion", "checkpoint", "interaction", "visual-samples", "resolution"),
-                    "run": ("preflight", "checkpoint", "context", "resume", "blocked", "closure"),
-                    "work": ("trust", "records", "scope", "evidence", "change", "proof", "artifacts"),
-                    "repo-access": ("when", "collect", "question", "recommend", "record", "respect"),
-                    "current-work-item": ("when", "location", "record", "selection", "validation", "recovery", "continuation", "update", "clear"),
-                    "state": ("when", "run-states", "stages", "task-statuses", "evidence-labels", "resume"),
-                    "attachments": ("when", "scope", "attachment-folders", "trust", "confirm", "task-fit", "store", "pasted", "index", "pointer", "carry", "read"),
-                    "parallel": ("when", "setting", "fallback", "delegate", "single-writer", "verify", "cap"),
-                    "commit": ("when", "format", "types", "scope", "body", "breaking", "footers", "project-rules", "selection", "grouping", "guards", "execute"),
-                    "pull-request": ("when", "title", "template", "description", "related", "evidence", "branch", "base", "checks", "draft", "hosts", "fallback", "limits"),
-                    "security": ("when", "baseline", "exposure", "evidence", "exception", "gate"),
-                    "review-lenses": ("when", "run", "scope-lens", "correctness-lens", "complexity-lens", "security-lens", "peer-lens", "finding", "merge", "limits"),
-                    "quickfix-record": ("when", "name", "number", "before-folder", "boundary", "continue", "routing"),
-                }.get(name, ())
-                present = {child.tag for child in protocol}
-                missing = sorted(set(required) - present)
-                if missing:
-                    issues.append(f"missing protocol tags: {path}: {', '.join(missing)}")
-                for tag, phrases in protocol_text_requirements.get(name, {}).items():
-                    value = protocol.findtext(tag, default="")
-                    for phrase in phrases:
-                        if phrase not in value:
-                            issues.append(f"missing protocol requirement: {path}: {tag}: {phrase}")
-    for command in COMMANDS:
-        path = root / f"devspec/contracts/devspec.{command.name}.md"
-        if path.is_file():
-            try:
-                text = path.read_text(encoding="utf-8")
-                workflow = ElementTree.fromstring(xml_block(text))
-                if workflow.tag != "workflow" or workflow.attrib.get("command") != f"devspec.{command.name}":
-                    issues.append(f"invalid contract identity: {path}")
-                required = {"purpose", "protocols", "scope", "input", "rules", "entry", "outputs", "transitions", "closure"}
-                present = {child.tag for child in workflow}
-                missing = sorted(required - present)
-                if missing:
-                    issues.append(f"missing contract tags: {path}: {', '.join(missing)}")
-                protocols = workflow.find("protocols")
-                protocol_refs = {protocol.attrib.get("ref") for protocol in protocols} if protocols is not None else set()
-                if command.name in current_context_commands and "current-work-item" not in protocol_refs:
-                    issues.append(f"missing current-story protocol: {path}")
-                if command.name != "story" and command.name in current_context_commands and "[work-item-id]" not in text:
-                    issues.append(f"work-item ID is not optional: {path}")
-                for phrase in contract_text_requirements.get(command.name, ()):
-                    if phrase not in text:
-                        issues.append(f"missing contract requirement: {path}: {phrase}")
-            except (ValueError, ElementTree.ParseError, OSError, UnicodeDecodeError) as exc:
-                issues.append(f"invalid contract XML: {path}: {exc}")
-                continue
-            outputs = workflow.find("outputs")
-            if outputs is None or not list(outputs):
-                issues.append(f"missing contract outputs: {path}")
-            transitions = workflow.find("transitions")
-            if transitions is None or not list(transitions):
-                issues.append(f"missing contract transitions: {path}")
-            else:
-                for transition in transitions:
-                    stage = transition.attrib.get("stage")
-                    run = transition.attrib.get("run")
-                    next_command = transition.attrib.get("next")
-                    if not transition.attrib.get("outcome") or stage not in valid_stages or run not in valid_runs or next_command not in valid_next:
-                        issues.append(f"invalid lifecycle transition: {path}")
-                    if run == "blocked" and next_command != "devspec.clarify":
-                        issues.append(f"blocked transition must clarify: {path}")
-                    if next_command == "none" and run != "complete":
-                        issues.append(f"terminal transition must be complete: {path}")
-                    if run == "complete" and next_command != "none":
-                        issues.append(f"complete transition must be terminal: {path}")
-                    # A work item completes only through an accepted review; quickfix and investigate complete a quickfix record.
-                    if stage == "complete" and command.name not in {"review", "quickfix", "investigate"}:
-                        issues.append(f"only devspec.review completes a work item: {path}")
-    registry = root / "devspec/command-registry.md"
-    registry_text = registry.read_text(encoding="utf-8") if registry.is_file() else ""
-    for command in COMMANDS:
-        if f"devspec.{command.name}" not in registry_text:
-            issues.append(f"missing registry command: devspec.{command.name}")
-    for template, required_text in lifecycle_templates.items():
-        text = (root / template).read_text(encoding="utf-8") if (root / template).is_file() else ""
-        for expected in required_text:
-            if expected not in text:
-                issues.append(f"missing lifecycle template field: {template}: {expected}")
-    adapters = ADAPTERS if profile == "all" else (profile,)
-    for adapter in adapters:
-        if adapter == "codex":
-            text = (root / "AGENTS.md").read_text(encoding="utf-8") if (root / "AGENTS.md").is_file() else ""
-            for command in COMMANDS:
-                if f"devspec.{command.name}" not in text:
-                    issues.append(f"missing Codex command reference: devspec.{command.name}")
-        elif adapter == "cursor":
-            path = root / ".cursor/rules/devspec-workflow.mdc"
-            text = path.read_text(encoding="utf-8") if path.is_file() else ""
-            for command in COMMANDS:
-                if f"devspec.{command.name}" not in text:
-                    issues.append(f"missing Cursor command reference: devspec.{command.name}")
-        else:
-            for command in COMMANDS:
-                expected = f"devspec/contracts/devspec.{command.name}.md"
-                for relative, _ in wrapper_files(adapter, command):
-                    path = root / relative
-                    if path.is_file():
-                        text = path.read_text(encoding="utf-8")
-                        if expected not in text:
-                            issues.append(f"wrapper does not reference contract: {path}")
-                        if "<workflow" in text:
-                            issues.append(f"wrapper duplicates workflow logic: {path}")
-    return issues
-
-
-# Upgrade lifecycle. These definitions intentionally follow the compact installer
-# above so existing callers retain their public import locations.
-def _sha256(path: Path) -> str:
-    # Hash normalized text so a CRLF checkout does not read as local drift.
-    return hashlib.sha256(path.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
-
-
-def _recorded_digests(path: Path) -> set[str]:
-    # Releases before 0.3.0 recorded raw-byte digests, so an untouched file in a CRLF checkout
-    # matches its manifest entry only byte for byte.
-    return {_sha256(path), hashlib.sha256(path.read_bytes()).hexdigest()}
-
-
-def _state_from_target(root: Path) -> str:
-    state_file = root / "devspec/foundation/repository-state.md"
-    if state_file.is_file():
-        text = state_file.read_text(encoding="utf-8")
-        if "State: new" in text:
-            return "new"
-    return "existing"
-
-
-# Live project state seeded once from a template, then never overwritten by sync.
-SEEDED_FROM_TEMPLATE = (
-    (Path("devspec/architecture/overview.md"), "architecture/_template/overview.md"),
-    (Path("devspec/architecture/artifact-queue.md"), "architecture/_template/artifact-queue.md"),
-)
-
-
-def _ownership(relative: Path) -> str:
-    if relative == Path("constitution.md"):
-        return PROJECT_OWNED
-    if relative == Path("foundation/repository-state.md"):
-        return PROJECT_OWNED
-    return FRAMEWORK_OWNED
-
-
+@lru_cache(maxsize=None)  # The packaged files do not change while a command runs.
 def managed_payload(profile: str, repo_state: str) -> tuple[ManagedFile, ...]:
     source_root = canonical_root()
     files: list[ManagedFile] = []
     for source in install_files():
         relative = source.relative_to(source_root)
-        files.append(ManagedFile(Path("devspec") / relative, source.read_text(encoding="utf-8"), _ownership(relative)))
+        ownership = PROJECT_OWNED if relative.as_posix() == "constitution.md" else FRAMEWORK_OWNED
+        files.append(ManagedFile(Path("devspec") / relative, source.read_text(encoding="utf-8"), ownership))
     route = "devspec.extract" if repo_state == "existing" else "devspec.projectcontext"
-    files.append(ManagedFile(Path("devspec/foundation/repository-state.md"), f"# Repository State\n\n- State: {repo_state}\n- Start with: `{route}`\n", PROJECT_OWNED))
+    files.append(ManagedFile(STATE_PATH, f"# Repository State\n\n- State: {repo_state}\n- Start with: `{route}`\n", PROJECT_OWNED))
     # Seed the live architecture records from their templates. Installing the canonical copies
     # would hand every target repository this project's own diagram rows.
-    for target, template in SEEDED_FROM_TEMPLATE:
-        files.append(ManagedFile(target, (source_root / template).read_text(encoding="utf-8"), PROJECT_OWNED))
-    adapters = ADAPTERS if profile == "all" else (profile,)
-    for adapter in adapters:
-        if adapter == "codex":
-            command_lines = "\n".join(f"- `devspec.{c.name}`: read `devspec/contracts/devspec.{c.name}.md`." for c in lifecycle_commands())
-            files.append(ManagedFile(Path("AGENTS.md"), f"# devspec\n\n{WORKFLOW_GUIDANCE}\n\n{command_lines}\n", FRAMEWORK_OWNED))
-        elif adapter == "cursor":
-            commands = ", ".join(f"`devspec.{c.name}`" for c in lifecycle_commands())
-            files.append(ManagedFile(Path(".cursor/rules/devspec-workflow.mdc"), f"---\ndescription: devspec workflow\nalwaysApply: false\n---\nFor {commands}, read the matching `devspec/contracts/` file and listed protocols. For a clear continuation, resolve per-worktree current context and run only the saved next action; ask before switching stories.\n", FRAMEWORK_OWNED))
-        else:
-            if adapter == "copilot":
-                files.append(ManagedFile(COPILOT_INSTRUCTIONS, f"---\ndescription: devspec workflow\napplyTo: \"**\"\n---\n{WORKFLOW_GUIDANCE}\n\nWhen the developer asks to run a `devspec.<command>`, read and execute `devspec/contracts/devspec.<command>.md`. A question about a command does not run it.\n", FRAMEWORK_OWNED))
-            if adapter in SKILL_FOLDERS:
-                files.append(ManagedFile(Path(SKILL_FOLDERS[adapter]) / "devspec-continue/SKILL.md", CONTINUE_SKILL, FRAMEWORK_OWNED))
-            for command in COMMANDS:
-                files.extend(ManagedFile(path, content, FRAMEWORK_OWNED) for path, content in wrapper_files(adapter, command))
-                if adapter == "antigravity":
-                    files.append(ManagedFile(Path(f".agents/skills/devspec-{command.name}/agents/openai.yaml"), CODEX_SKILL_POLICY, FRAMEWORK_OWNED))
+    for name in ("overview.md", "artifact-queue.md"):
+        files.append(ManagedFile(Path("devspec/architecture") / name, (source_root / "architecture/_template" / name).read_text(encoding="utf-8"), PROJECT_OWNED))
+    for host in profile_hosts(profile):
+        files.extend(host_files(host))
     return tuple(sorted(files, key=lambda item: item.path.as_posix()))
 
+
+def host_files(host: str) -> list[ManagedFile]:
+    """The files one agent host needs to find the contracts."""
+    files: list[tuple[Path, str]] = []
+    if host == "codex":
+        commands = "\n".join(f"- `devspec.{c.name}`: read `devspec/contracts/devspec.{c.name}.md`." for c in lifecycle_commands())
+        return [ManagedFile(Path("AGENTS.md"), f"{BLOCK_START}\n## devspec\n\n{WORKFLOW_GUIDANCE}\n\n{commands}\n{BLOCK_END}", SHARED)]
+    if host == "cursor":
+        commands = ", ".join(f"`devspec.{c.name}`" for c in lifecycle_commands())
+        files.append((Path(".cursor/rules/devspec-workflow.mdc"), f"---\ndescription: devspec workflow\nalwaysApply: false\n---\nFor {commands}, read the matching `devspec/contracts/` file and listed protocols. {WORKFLOW_GUIDANCE}\n"))
+    if host == "copilot":
+        files.append((COPILOT_INSTRUCTIONS, f"---\ndescription: devspec workflow\napplyTo: \"**\"\n---\n{WORKFLOW_GUIDANCE}\n\nWhen the developer asks to run a `devspec.<command>`, read and execute `devspec/contracts/devspec.<command>.md`. A question about a command does not run it.\n"))
+    if host == "gemini":
+        files.append((Path(".gemini/commands/devspec/continue.toml"), f"description = \"{CONTINUE_PURPOSE}\"\nprompt = \"{CONTINUE_STEPS}\"\n"))
+    if host in SKILL_FOLDERS:
+        files.append((Path(SKILL_FOLDERS[host]) / "devspec-continue/SKILL.md", CONTINUE_SKILL))
+    if host != "cursor":
+        for command in COMMANDS:
+            files.extend(wrapper_files(host, command))
+    return [ManagedFile(path, content, FRAMEWORK_OWNED) for path, content in files]
+
+
+# Install manifest ---------------------------------------------------------------------------------
 
 def read_install_manifest(root: Path) -> dict | None:
     path = root / MANIFEST_PATH
@@ -522,143 +175,373 @@ def read_install_manifest(root: Path) -> dict | None:
         return None
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        return None
-    return value if isinstance(value, dict) else None
+    except ValueError as exc:
+        # Treating it as missing would report every outdated file as a local change and invite --force.
+        raise ValueError(f"{MANIFEST_PATH.as_posix()} is not valid JSON ({exc}); resolve any merge markers in it, or restore it from Git") from exc
+    lists = [value.get(key, []) for key in ("files", "retained_obsolete")] if isinstance(value, dict) else [None]
+    if not all(isinstance(entries, list) and all(isinstance(entry, dict) for entry in entries) for entries in lists):
+        raise ValueError(f"{MANIFEST_PATH.as_posix()} does not hold an install manifest; restore it from Git")
+    return value
 
 
 def manifest_profile(root: Path) -> str | None:
-    profile = (read_install_manifest(root) or {}).get("profile")
-    return profile if profile in PROFILES else None
+    manifest = read_install_manifest(root) or {}
+    try:
+        return parse_profile(str(manifest.get("profile", "")))
+    except ValueError:
+        return None  # A profile this version no longer has, such as `core` from 0.2.x.
 
 
-def _manifest_entries(manifest: dict | None, key: str = "files") -> dict[str, dict]:
-    entries = (manifest or {}).get(key, [])
-    return {entry["path"]: entry for entry in entries if isinstance(entry, dict) and isinstance(entry.get("path"), str)}
+def _entries(manifest: dict | None, key: str = "files") -> dict[str, dict]:
+    return {entry["path"]: entry for entry in (manifest or {}).get(key, []) if isinstance(entry.get("path"), str)}
 
 
-def _write_manifest(root: Path, profile: str, repo_state: str, files: tuple[ManagedFile, ...], previous: dict | None = None) -> None:
+def _recorded(manifest: dict | None) -> dict[str, str]:
+    """The digest each file had when devspec wrote it, retired files included."""
+    entries = {**_entries(manifest, "retained_obsolete"), **_entries(manifest)}
+    return {name: str(entry.get("sha256", "")) for name, entry in entries.items()}
+
+
+def _write_manifest(root: Path, profile: str, repo_state: str, files: tuple[ManagedFile, ...], previous: dict | None) -> None:
     current = {item.path.as_posix() for item in files}
-    retired = _manifest_entries(previous, "retained_obsolete")
-    for path, entry in _manifest_entries(previous).items():
-        if path not in current:
-            retired[path] = entry
     # Only framework files retire. A project-owned record, such as a foundation artifact a 0.2.x
     # manifest tracked, is the team's own work and is never obsolete.
-    retired = {path: entry for path, entry in retired.items() if path not in current and entry.get("ownership") != PROJECT_OWNED}
+    retired = {
+        path: entry for path, entry in {**_entries(previous, "retained_obsolete"), **_entries(previous)}.items()
+        if path not in current and entry.get("ownership") != PROJECT_OWNED and (root / path).is_file()
+    }
     data = {
         "schema_version": 1,
         "devspec_version": __version__,
         "profile": profile,
         "repo_state": repo_state,
-        "installed_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
         "files": [{"path": item.path.as_posix(), "sha256": item.digest, "ownership": item.ownership} for item in files],
         "retained_obsolete": [retired[key] for key in sorted(retired)],
     }
-    manifest_path = root / MANIFEST_PATH
-    ensure_contained(root, manifest_path)
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if previous and {key: value for key, value in previous.items() if key != "installed_at"} == data:
+        return  # Rewriting only the date would add a pointless change and merge conflict to every sync.
+    data["installed_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    save(root / MANIFEST_PATH, json.dumps(data, indent=2, sort_keys=True) + "\n")
 
 
-def _copy_plan(root: Path, files: tuple[ManagedFile, ...], previous: dict | None, *, mode: str, force: bool) -> tuple[list[ManagedFile], list[str], list[str]]:
-    old = _manifest_entries(previous)
+def _newer_install(manifest: dict | None) -> str | None:
+    """The version that installed the files, when it is newer than this CLI."""
+    def key(version: str) -> tuple[int, ...]:
+        match = re.match(r"(\d+)\.(\d+)\.(\d+)", version)
+        return tuple(int(part) for part in match.groups()) if match else ()
+
+    installed = str((manifest or {}).get("devspec_version", ""))
+    return installed if key(installed) > key(__version__) else None
+
+
+def _repository_state(root: Path, default: str) -> str:
+    text = read_text(root / STATE_PATH) if (root / STATE_PATH).is_file() else None
+    match = re.search(r"^- State:[ \t]*(new|existing)\b", text or "", re.MULTILINE)
+    return match.group(1) if match else default
+
+
+# Comparing and writing ----------------------------------------------------------------------------
+
+def _recorded_match(path: Path, recorded: str | None) -> bool:
+    # Releases before 0.3.0 recorded raw-byte digests, so an untouched file in a CRLF checkout
+    # matches its manifest entry only byte for byte.
+    text = read_text(path)
+    return recorded is not None and recorded in {_digest(text or ""), hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+def _blocks(text: str) -> list[str] | None:
+    """The devspec blocks in a shared file, or None when a marker has no partner."""
+    blocks = [block.replace("\r\n", "\n") for block in BLOCK_PATTERN.findall(text)]
+    return blocks if text.count(BLOCK_START) == text.count(BLOCK_END) == len(blocks) else None
+
+
+def file_status(root: Path, item: ManagedFile, recorded: str | None) -> str:
+    """How a managed file on disk compares with the packaged one.
+
+    missing, same, stale (untouched since it was installed), customized (changed by the project, with
+    nothing newer to deliver), modified (changed by the project, and there is), unreadable, broken
+    (damaged block markers), or protected (a project-owned file that exists).
+    """
+    path = root / item.path
+    if not path.exists():
+        return "missing"
+    if item.ownership == PROJECT_OWNED:
+        return "protected"
+    text = read_text(path)
+    if text is None:
+        return "unreadable"
+    if item.ownership == SHARED:
+        blocks = _blocks(text)
+        if blocks is None or len(blocks) > 1:
+            return "broken"
+        if not blocks:
+            # Earlier releases owned the whole file; an untouched one is replaced, any other gains the block.
+            return "stale" if _recorded_match(path, recorded) else "missing"
+        text = blocks[0]
+        untouched = _digest(text) == recorded
+    else:
+        untouched = _recorded_match(path, recorded)
+    if _digest(text) == item.digest:
+        return "same"
+    if untouched:
+        return "stale"
+    return "customized" if recorded == item.digest else "modified"
+
+
+def _merged(root: Path, item: ManagedFile, recorded: str | None) -> str:
+    """The text to write for a shared file: the project's own text, byte for byte, with devspec's block in it."""
+    path = root / item.path
+    raw = path.read_bytes().decode("utf-8") if path.exists() else ""
+    newline = "\r\n" if "\r\n" in raw else "\n"
+    block = item.content.replace("\n", newline)
+    if BLOCK_PATTERN.search(raw):
+        return BLOCK_PATTERN.sub(lambda _: block, raw)
+    own = "" if raw and _recorded_match(path, recorded) else _without_unmarked_block(raw)
+    if not own.strip("\ufeff \r\n"):
+        return block + newline
+    # Always one blank line, so _without_block can take back exactly what was added.
+    return own + (newline if own.endswith("\n") else newline * 2) + block + newline
+
+
+def _without_unmarked_block(raw: str) -> str:
+    """Drop the lines a release before the markers generated, so the commands are not listed twice."""
+    if not UNMARKED_COMMAND.search(raw):
+        return raw
+    raw = re.sub(rf"^# devspec\r?\n(?:\r?\n)*{re.escape(UNMARKED_GUIDANCE)}\r?\n?", "", raw, flags=re.MULTILINE)
+    return UNMARKED_COMMAND.sub("", raw).lstrip("\r\n")
+
+
+def _without_block(raw: str) -> str:
+    """The project's own text once devspec's block, and the blank line devspec put before it, are gone."""
+    match = BLOCK_PATTERN.search(raw)
+    before, after = raw[:match.start()], re.sub(r"^\r?\n", "", raw[match.end():])
+    return (before if after else re.sub(r"(\r?\n)\r?\n$", r"\1", before)) + after
+
+
+def _write_target(root: Path, item: ManagedFile) -> Path:
+    path = root / item.path
+    if item.ownership == SHARED and path.is_symlink():
+        # A project may link AGENTS.md to another instruction file it owns inside the repository.
+        path = path.resolve()
+        root = root.resolve()
+    if not is_contained(root, path):
+        raise ValueError(f"Refusing to write through a link or outside the target: {path}")
+    return path
+
+
+CONFLICTS = {
+    "modified": "has local changes",
+    "unreadable": "is not UTF-8 text; save it as UTF-8 first",
+    "broken": "has incomplete or repeated devspec markers; keep one start and one end marker, or remove both",
+}
+
+
+def _plan(root: Path, files: tuple[ManagedFile, ...], recorded: dict[str, str], *, force: bool, update: bool, retired: set[str]) -> tuple[list[ManagedFile], list[str]]:
     writable: list[ManagedFile] = []
     conflicts: list[str] = []
-    skipped: list[str] = []
     for item in files:
-        target = root / item.path
         name = item.path.as_posix()
-        if not target.exists():
+        status = file_status(root, item, recorded.get(name))
+        # --force replaces devspec's own files. A shared file it cannot read or parse holds project text.
+        forced = force and not (item.ownership == SHARED and status in ("unreadable", "broken"))
+        # A retired file of a host that comes back is refreshed even by init; it was out of use.
+        if status == "missing" or forced and status in (*CONFLICTS, "customized") or status == "stale" and (update or force or name in retired):
             writable.append(item)
+        elif status == "stale":
+            conflicts.append(f"{name} is from another devspec version; run devspec sync first")
+        elif status in CONFLICTS:
+            conflicts.append(f"{name} {CONFLICTS[status]}")
+    return writable, conflicts
+
+
+def _write(root: Path, items: list[ManagedFile], recorded: dict[str, str]) -> None:
+    targets = [(_write_target(root, item), item) for item in items]
+    if not is_contained(root, root / MANIFEST_PATH):
+        raise ValueError(f"Refusing to write through a link or outside the target: {root / MANIFEST_PATH}")
+    for path, item in targets:
+        save(path, _merged(root, item, recorded.get(item.path.as_posix())) if item.ownership == SHARED else item.content)
+
+
+def _obsolete(root: Path, manifest: dict | None, files: tuple[ManagedFile, ...]) -> dict[str, dict]:
+    """Framework files an earlier version or a wider profile installed that this one does not ship."""
+    # A name in another case is the same file on Windows and macOS.
+    current = {item.path.as_posix().casefold() for item in files}
+    found = {}
+    for name, entry in sorted({**_entries(manifest, "retained_obsolete"), **_entries(manifest)}.items()):
+        path = root / name
+        if name.casefold() in current or entry.get("ownership") == PROJECT_OWNED or not path.is_file():
             continue
-        digest = _sha256(target)
-        if digest == item.digest:
-            skipped.append(name)
+        if entry.get("ownership") == SHARED and BLOCK_START not in (read_text(path) or ""):
             continue
-        if item.ownership == PROJECT_OWNED:
-            # A project-owned file that already exists is the developer's own work, and its
-            # presence is expected when re-running init to add a profile. Never overwrite it,
-            # and never fail on it: the only escape would be --force, which would destroy it.
-            skipped.append(f"{name} (project-owned)")
+        found[name] = entry
+    return found
+
+
+def _prune(root: Path, obsolete: dict[str, dict], *, dry_run: bool) -> tuple[list[str], list[str]]:
+    """Delete retired framework files nobody changed. Returns (removed, kept with the reason)."""
+    removed: list[str] = []
+    kept: list[str] = []
+    for name, entry in obsolete.items():
+        path = root / name
+        plain = PurePosixPath(name).as_posix() == name and ".." not in name.split("/")
+        if not plain or not RETIRED_LOCATIONS.match(name) or not is_contained(root, path):
+            kept.append(f"{name}: it is a link or outside the folders devspec installs into")
             continue
-        if mode == "sync" and old.get(name, {}).get("sha256") in _recorded_digests(target):
-            writable.append(item)
-        elif force:
-            writable.append(item)
-        else:
-            conflicts.append(f"{name} has local changes" if mode == "sync" else f"{name} already exists and differs")
-    return writable, conflicts, skipped
+        shared = entry.get("ownership") == SHARED
+        raw = path.read_bytes().decode("utf-8") if shared else ""
+        blocks = _blocks(raw) if shared else None
+        if shared and (blocks is None or len(blocks) != 1 or _digest(blocks[0]) != entry.get("sha256")):
+            kept.append(f"{name}: its devspec block has local changes")
+            continue
+        if not shared and not _recorded_match(path, entry.get("sha256")):
+            kept.append(f"{name}: it has local changes")
+            continue
+        rest = _without_block(raw) if shared else ""
+        if rest.strip("\ufeff \r\n"):
+            removed.append(f"{name} (the devspec block only)")
+            if not dry_run:
+                save(path, rest)
+            continue
+        removed.append(name)
+        if not dry_run:
+            path.unlink()
+            for folder in path.parents:
+                if folder == root or any(folder.iterdir()):
+                    break
+                folder.rmdir()
+    return removed, kept
 
 
-def _apply_files(root: Path, files: list[ManagedFile]) -> int:
-    for item in files:
-        ensure_contained(root, root / item.path)
-    for item in files:
-        write_file(root / item.path, item.content, force=True)
-    return len(files)
+# Commands -----------------------------------------------------------------------------------------
 
-
-def install_framework(root: Path, profile: str, repo_state: str, *, force: bool = False) -> None:
+def install_framework(root: Path, profile: str, repo_state: str, *, force: bool = False) -> tuple[str, str]:
+    """Install a profile, keeping the hosts already installed. Returns the profile and state recorded."""
     previous = read_install_manifest(root)
+    newer = _newer_install(previous)
+    if newer and not force:
+        raise ValueError(NEWER_INSTALL.format(installed=newer, cli=__version__))
+    installed = manifest_profile(root)
+    profile = parse_profile(f"{installed},{profile}" if installed else profile)
+    repo_state = _repository_state(root, repo_state)
     files = managed_payload(profile, repo_state)
-    writable, conflicts, _ = _copy_plan(root, files, previous, mode="init", force=force)
+    recorded = _recorded(previous)
+    writable, conflicts = _plan(root, files, recorded, force=force, update=False, retired=set(_entries(previous, "retained_obsolete")))
     if conflicts:
         raise ValueError("; ".join(conflicts))
-    _apply_files(root, writable)
+    _write(root, writable, recorded)
     _write_manifest(root, profile, repo_state, files, previous)
+    return profile, repo_state
 
 
 def diff_framework(root: Path, profile: str) -> dict[str, list[str]]:
+    profile = parse_profile(profile)
     manifest = read_install_manifest(root)
-    files = managed_payload(profile, _state_from_target(root))
-    old = _manifest_entries(manifest)
-    report = {"profile": [], "missing": [], "modified": [], "stale": [], "protected": [], "obsolete": []}
-    if manifest and manifest.get("profile") != profile:
+    files = managed_payload(profile, _repository_state(root, "existing"))
+    recorded = _recorded(manifest)
+    report: dict[str, list[str]] = {"profile": [], "missing": [], "modified": [], "stale": [], "obsolete": []}
+    if manifest and manifest_profile(root) != profile:
         report["profile"].append(f"manifest profile is '{manifest.get('profile')}', requested profile is '{profile}'")
     for item in files:
-        target = root / item.path
         name = item.path.as_posix()
-        if item.ownership == PROJECT_OWNED and target.exists():
-            report["protected"].append(name)
-            continue
-        if not target.exists():
-            report["missing"].append(name)
-            continue
-        digest = _sha256(target)
-        if digest == item.digest:
-            continue
-        if old.get(name, {}).get("sha256") in _recorded_digests(target):
-            report["stale"].append(name)
-        else:
+        status = file_status(root, item, recorded.get(name))
+        if status in ("missing", "stale"):
+            report[status].append(name)
+        elif status in (*CONFLICTS, "customized"):
             report["modified"].append(name)
-    current = {item.path.as_posix() for item in files}
-    tracked = {**_manifest_entries(manifest, "retained_obsolete"), **old}
-    for name in sorted(tracked):
-        if name not in current and tracked[name].get("ownership") != PROJECT_OWNED and (root / Path(name)).exists():
-            report["obsolete"].append(name)
+    report["obsolete"] = list(_obsolete(root, manifest, files))
     return report
 
 
-def sync_framework(root: Path, profile: str, *, dry_run: bool = False, force: bool = False) -> tuple[list[str], list[str], list[str], list[str]]:
+@dataclass
+class SyncReport:
+    written: list[str]
+    conflicts: list[str]
+    customized: list[str]
+    unchanged: int
+    obsolete: list[str]
+    removed: list[str]
+    kept: list[str]
+
+
+def sync_framework(root: Path, profile: str, *, dry_run: bool = False, force: bool = False, prune: bool = False) -> SyncReport:
+    profile = parse_profile(profile)
     previous = read_install_manifest(root)
-    state = _state_from_target(root)
+    newer = _newer_install(previous)
+    if newer and not force:
+        raise ValueError(NEWER_INSTALL.format(installed=newer, cli=__version__))
+    state = _repository_state(root, "existing")
     files = managed_payload(profile, state)
-    obsolete = diff_framework(root, profile)["obsolete"]
-    writable, conflicts, skipped = _copy_plan(root, files, previous, mode="sync", force=force)
-    if not conflicts and not dry_run:
-        _apply_files(root, writable)
+    recorded = _recorded(previous)
+    writable, conflicts = _plan(root, files, recorded, force=force, update=True, retired=set())
+    customized = [] if force else [item.path.as_posix() for item in files if file_status(root, item, recorded.get(item.path.as_posix())) == "customized"]
+    obsolete = _obsolete(root, previous, files)
+    report = SyncReport([item.path.as_posix() for item in writable], conflicts, customized, len(files) - len(writable) - len(customized), list(obsolete), [], [])
+    if conflicts:
+        return report
+    if not dry_run:
+        _write(root, writable, recorded)
+    if prune:
+        report.removed, report.kept = _prune(root, obsolete, dry_run=dry_run)
+        gone = {name.split(" (", 1)[0] for name in report.removed}
+        report.obsolete = [name for name in obsolete if name not in gone]
+    if not dry_run:
         _write_manifest(root, profile, state, files, previous)
-    return [item.path.as_posix() for item in writable], conflicts, skipped, obsolete
+    return report
+
+
+def _changed_files(root: Path, profile: str) -> list[str]:
+    """Framework files that differ from both the packaged version and the one that was installed."""
+    recorded = _recorded(read_install_manifest(root))
+    return [
+        item.path.as_posix() for item in managed_payload(profile, "existing")
+        if file_status(root, item, recorded.get(item.path.as_posix())) in (*CONFLICTS, "customized")
+    ]
+
+
+def _governs_agents(name: str) -> bool:
+    return name.startswith(("devspec/contracts/", "devspec/protocols/")) or not name.startswith("devspec/")
+
+
+def doctor(root: Path, profile: str) -> list[str]:
+    """Problems that stop the workflow, or that change what an agent is allowed to do."""
+    profile = parse_profile(profile)
+    recorded = _recorded(read_install_manifest(root))
+    issues = [
+        f"missing: {item.path.as_posix()}" + (" (the devspec block)" if (root / item.path).exists() else "")
+        for item in managed_payload(profile, "existing") if file_status(root, item, recorded.get(item.path.as_posix())) == "missing"
+    ]
+    if read_install_manifest(root):
+        issues.extend(
+            f"changed since it was installed: {name}; restore it with devspec sync --force, and keep project rules in devspec/foundation/rules.md"
+            for name in _changed_files(root, profile) if _governs_agents(name)
+        )
+    for path in sorted((root / "devspec/contracts").glob("devspec.*.md")) + sorted((root / "devspec/protocols").glob("*.xml")):
+        text = read_text(path)
+        try:
+            ElementTree.fromstring(workflow_block(text or "") if path.suffix == ".md" else text or "")
+        except (ValueError, ElementTree.ParseError) as exc:
+            issues.append(f"cannot be read: {path.relative_to(root).as_posix()}: {exc}")
+    for forbidden in ("devspec/work-items/current.md", "devspec/current-work-item.json", "devspec/repositories.json"):
+        if (root / forbidden).exists():
+            issues.append(f"private per-worktree state must not be in the repository: {forbidden}")
+    for label, migrate in (("renamed work-item value", migrate_renamed_meta), ("flat quickfix record", migrate_flat_quickfixes), ("legacy record layout", migrate_record_layout)):
+        pending, stuck = migrate(root, dry_run=True)
+        issues.extend(f"{label}: {change}; run devspec sync" for change in pending)
+        issues.extend(f"{label} cannot be migrated: {item}; resolve it by hand, then run devspec sync" for item in stuck)
+    return issues + record_issues(root)
 
 
 def doctor_warnings(root: Path, profile: str) -> list[str]:
+    profile = parse_profile(profile)
     manifest = read_install_manifest(root)
-    if not manifest:
-        return [f"install manifest is missing: {MANIFEST_PATH.as_posix()}"]
     warnings: list[str] = []
-    if manifest.get("profile") != profile:
-        warnings.append(f"profile mismatch: manifest has '{manifest.get('profile')}', doctor checked '{profile}'")
-    if manifest.get("devspec_version") != __version__:
-        warnings.append(f"installed devspec version '{manifest.get('devspec_version', 'unknown')}' differs from package version '{__version__}'")
-    return warnings
+    if not manifest:
+        warnings.append(f"install manifest is missing: {MANIFEST_PATH.as_posix()}")
+        warnings.extend(f"differs from devspec {__version__}: {name}" for name in _changed_files(root, profile))
+    else:
+        if manifest_profile(root) != profile:
+            warnings.append(f"profile mismatch: manifest has '{manifest.get('profile')}', doctor checked '{profile}'")
+        if manifest.get("devspec_version") != __version__:
+            warnings.append(f"installed devspec version '{manifest.get('devspec_version', 'unknown')}' differs from package version '{__version__}'")
+        warnings.extend(f"changed since it was installed: {name}" for name in _changed_files(root, profile) if not _governs_agents(name))
+    return warnings + record_warnings(root)

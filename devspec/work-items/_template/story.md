@@ -15,8 +15,8 @@
 | Type basis | mapped, confirmed, inferred |
 | Fields used | |
 | Resolved summary shown | |
-| Confirmation basis | `devspec/foundation/provider-integrations.md` |
-| User confirmation | confirmed, rejected, pending |
+| Confirmation basis | `devspec/foundation/provider-integrations.md`, or not applicable for a manual request |
+| User confirmation | confirmed, rejected, pending, not applicable |
 | Manual intake used | yes, no |
 | Manual description | |
 | Manual acceptance criteria | |
@@ -41,7 +41,7 @@ devspec.refine records only the technical constraints that change behavior or sc
 
 ## Open Requirement Gaps
 
-Intake records what the source supplies and lists every remaining requirement gap here. devspec.changerequest adds the gaps a change request leaves open, and devspec.tasks adds a requirement gap its readiness check exposes. Raised by is devspec.story, a CR-### ID, or devspec.tasks (devspec.finalize in records older than devspec 1.0); an entry older than this column was raised by devspec.story. devspec.refine queues each open entry as a material question and clears it.
+Intake records what the source supplies and lists every remaining requirement gap here. devspec.changerequest adds the gaps a change request leaves open, and devspec.tasks adds a requirement gap its readiness check exposes. Raised by is devspec.story, devspec.refine, a CR-### ID, or devspec.tasks (devspec.finalize in records older than devspec 1.0); an entry older than this column was raised by devspec.story. devspec.refine queues each open entry as a material question and clears it. A change request also adds the work already built, as one `resolved` entry to be verified; devspec.tasks plans that verification.
 
 | ID | Gap | Dimension | Raised by | Status | Resolution or skip reason |
 |---|---|---|---|---|---|
@@ -56,6 +56,8 @@ devspec.refine records where the behavior lands, not how it is designed. devspec
 ## Risks and Blockers
 
 ## Change Requests
+
+Status is `open` while devspec.changerequest is still recording the change, then `accepted`.
 
 | ID | Request | Status |
 |---|---|---|

@@ -10,17 +10,19 @@ The terminal CLI is `devspec`. After initialization, the installed agent wrapper
 
 ## Command map
 
+With `uvx`, type `uvx devspec` wherever this guide says `devspec`.
+
 | Goal | Use | Notes |
 |---|---|---|
 | Install the CLI | `uvx`, `uv tool`, `pipx`, WinGet, or Homebrew | Choose one package-manager route below. |
 | Check version | `devspec --version` | Confirms the installed CLI. `devspec version` prints the same output. |
-| Initialize | `devspec init --target <path> --profile <profile> --repo-state <new\|existing>` | Copies canonical artifacts and selected wrappers. `--profile` defaults to `all`. |
-| Validate | `devspec doctor --target <path> --profile <profile>` | Read-only check of contracts, protocols, templates, and wrappers. Exits 1 on errors. |
+| Initialize, or add an agent host | `devspec init --target <path> --profile <hosts> --repo-state <new\|existing>` | Copies canonical artifacts and the files each host needs. `--profile` defaults to `all`. |
+| Validate | `devspec doctor --target <path>` | Read-only check of the installed files and of every saved work-item and quickfix state. Exits 1 on errors. |
 | Compare installed framework files | `devspec diff --target <path>` | Read-only drift report. Exits 1 when files are missing, modified, stale, obsolete, or recorded under another profile. |
-| Synchronize canonical artifacts | `devspec sync --target <path> --profile <profile> --dry-run` | Preview, then run without `--dry-run`; use `--force` only for reviewed framework-owned edits. |
+| Synchronize canonical artifacts | `devspec sync --target <path> --dry-run` | Preview, then run without `--dry-run`. `--force` replaces framework files you changed, and `--prune` deletes retired ones you did not. |
 | Run delivery work | Agent command such as `devspec.story` or `devspec.quickfix` | Use after initialization; see the [workflow guide](workflows.md). |
 
-`sync` requires `--profile`. `doctor` and `diff` use the profile recorded in `devspec/.install-manifest.json` when you omit it, or `all` when there is no manifest.
+`--profile` takes `all`, one agent host, or several separated by commas, such as `claude,codex`. Leave it out of `doctor`, `diff`, and `sync` to use the hosts recorded in `devspec/.install-manifest.json`.
 
 `devspec upgrade` is not a CLI command; upgrade the package with its package manager, then use `diff` and `sync` to update the installed framework files.
 
@@ -53,9 +55,11 @@ devspec init --target D:\Code\orders --profile copilot --repo-state new
 devspec doctor --target D:\Code\orders --profile copilot
 ```
 
-`all` installs every supported wrapper. Use `copilot`, `codex`, `claude`, `cursor`, `gemini`, or `antigravity` when the repository uses only that agent host.
+`all` installs the files for every supported host. Name only the hosts your team uses when you can: some editors read more than one host's skill folder, and then list every command twice.
 
 Commit the installed files, including `devspec/.install-manifest.json`. `sync` compares against that manifest to tell a stale packaged file from a local edit.
+
+When your repository already has an `AGENTS.md`, your text stays as it is. devspec adds one block between `<!-- devspec:start -->` and `<!-- devspec:end -->`, and later changes only that block. Write your own instructions anywhere outside it.
 
 ## 3. Validate the CLI installation
 
@@ -65,7 +69,13 @@ Run Doctor after CLI initialization, after an upgrade, and before reporting a CL
 devspec doctor --target D:\Code\orders --profile all
 ```
 
-Doctor checks that each canonical contract, XML protocol, and selected adapter wrapper exists and that wrappers point to their matching contract. It does not modify repository code.
+Doctor reports as errors:
+
+- a missing framework file, or a contract, protocol, or host file that someone changed after it was installed, because that changes what an agent is allowed to do. Keep project rules in `devspec/foundation/rules.md` instead.
+- a work item or quickfix saved in a state no command accepts, such as a misspelled stage, which would leave the work stuck.
+- records an earlier release wrote that `sync` still has to migrate.
+
+It lists as warnings what a person should look at, such as a changed template, or an ID that two branches both used. It never changes a file.
 
 ## 4. Upgrade the CLI
 
@@ -97,25 +107,37 @@ Preview the exact upgrade first, then apply it:
 
 ```powershell
 devspec diff --target D:\Code\orders
-devspec sync --target D:\Code\orders --profile all --dry-run
-devspec sync --target D:\Code\orders --profile all
-devspec doctor --target D:\Code\orders --profile all
+devspec sync --target D:\Code\orders --dry-run
+devspec sync --target D:\Code\orders
+devspec doctor --target D:\Code\orders
 ```
 
-`sync` adds missing files and replaces packaged files that have not been locally edited. It never overwrites a locally modified framework-owned file unless `--force` is supplied, never overwrites project-owned artifacts, and never deletes retained obsolete wrappers. It also updates work-item `meta.md` stage, next, and resume values that a renamed or merged command left behind and drops retired `meta.md` keys, wraps each work-item record written before 1.0.0 in `## Revision <n>` and `### Pass 1`, and moves each flat `devspec/quickfixes/QF-<number>-<slug>.md` record into its own folder as `quickfix.md`; `doctor` reports any record or quickfix that still needs it. When `sync` reports a conflict it writes nothing at all, so review every listed file before using `--force`, which replaces all of them.
+`sync`:
+
+- adds missing files and replaces framework files you have not edited.
+- keeps a framework file you changed. When this version has an update for that file, it reports a conflict instead of guessing. It never touches project-owned files or the text around its block in `AGENTS.md`.
+- migrates records an earlier release wrote. `doctor` names each one first.
+- never deletes a file, unless you pass `--prune`. That deletes retired framework files whose content is still what devspec installed, and keeps every other one. Add `--dry-run` to see the list first.
+- refuses to run when a newer CLI installed the files. Upgrade the CLI; do not use `--force` here, because it puts the older files back.
+
+When `sync` reports a conflict it writes nothing at all, so review every listed file before using `--force`, which replaces all of them.
 
 ## 6. Change or add a profile
 
-The install manifest records one profile: the one used by the latest `init` or `sync`. To add an agent host, re-run `init` with a profile that covers every host the repository uses, which is usually `all`:
+To add an agent host, run `init` with it. The hosts already installed stay:
 
 ```powershell
-devspec init --target D:\Code\orders --profile all --repo-state existing
-devspec doctor --target D:\Code\orders --profile all
+devspec init --target D:\Code\orders --profile codex --repo-state existing
 ```
 
-Re-running `init` is safe: it skips unchanged files and never overwrites project-owned files. When a framework file differs from the packaged one, for example after a CLI upgrade, `init` refuses with exit code 2 and writes nothing; run `devspec sync --target . --profile all` first, which also adds a new host's wrappers. Do not add a host with its single profile. For example, `init --profile codex` in a Copilot repository adds `AGENTS.md` but records only `codex`, so `diff` then reports the Copilot wrappers as retained obsolete files and later `sync --profile codex` stops updating them.
+Re-running `init` is safe: it skips unchanged files and never overwrites project-owned files. When the installed files come from another version, `init` refuses with exit code 2 and writes nothing. Run `devspec sync` first.
 
-Changing to a narrower profile does not delete wrappers from other agents. `diff` lists them as retained obsolete files. Remove them manually only after confirming no team member needs them.
+To remove a host, name the hosts to keep, and delete the files only the removed one used:
+
+```powershell
+devspec sync --target D:\Code\orders --profile claude,codex --prune --dry-run
+devspec sync --target D:\Code\orders --profile claude,codex --prune
+```
 
 ## 7. Start using the workflow
 
@@ -123,47 +145,46 @@ For a new repository, start with `devspec.projectcontext`. For an existing repos
 
 ## Upgrade from devspec 0.3.x
 
-devspec 1.0.0 merges `devspec.finalize` into `devspec.tasks`, makes `devspec.review` the mandatory, independent gate after `devspec.implement`, and adds attachments and read-only subagents. A repository copied from `main` before the 1.0.0 release upgrades the same way; `sync` applies only what it still lacks.
-
-The work-item route is now `devspec.story → devspec.refine → devspec.tasks → devspec.implement → devspec.review`; `devspec.review`'s `accepted` outcome is the only way a work item completes. `devspec.tasks` writes the readiness brief (still `finalize.md`), the validation plan, and the ordered task list (`tasks.md`) in one run, and corrects that plan before any task has started. The `finalization` stage and the `finalized_revision` key are gone; `planned_revision` is the one planning stamp. Each `finalize.md`, `tasks.md`, `implement.md`, and `review.md` now holds one `## Revision <n>` section per scope revision with a `### Pass <k>` inside it for each run, newest first.
-
-`devspec.implement` checks the pending tasks once for the best approach, builds them one by one, and hands over to `devspec.review` without reviewing its own work. `devspec.review` reviews the change as independent lenses, runs the security review, asks the developer to attest each planned manual check, and, when only non-blocking findings remain, asks whether to accept them as skipped, rework them, or correct the plan.
-
-The `review.md` template gains a `Reviewed by:` line (`devspec.review`, or `devspec.review (self-review)` when the review lenses could not run as subagents), the `plan-correction` outcome, the `proposed-not-applicable` and `proposed-false-positive` dispositions, and Source, Origin, Difficulty, Priority, Proposed fix, and Status columns in place of Severity in its Findings table, with a `deferred` status for findings that are not implementation defects. `finalize.md` gains a Planned verification column in Foundation Traceability and a Validation Plan table that marks each check `automated` or `manual`. The `implement.md` template gains Approach Pre-pass and Handover sections and no longer has its own security table; security results live in `review.md`. `finalize.md` gains a Proposed Exceptions table, `decisions.md` defines its Status values with `blocker` marking the active blocker, and the quickfix record gains Scope and Risk basis fields. A new `plan-correction` outcome lets the pre-pass hand a plan that needs changing back to `devspec.tasks`. A security finding counts as fixed only with a regression test that fails without the fix. An OWASP false-positive or not-applicable exception now needs approval from a named human reviewer other than the developer who confirmed it; `devspec.review` asks for the reviewer's name and approval evidence through `devspec.clarify`, so an existing exception confirmed only by an agent stays proposed until a person approves it. A change request carries the earlier revision's outstanding findings, unfinished tasks, and unbuilt attachment deviations into the story, and a revision 2 or later plan covers only that change. These changes migrate no record: a work item already at `stage: review` still runs `devspec.review`, a work item whose tasks are all complete resumes `devspec.implement` to record its handover, and an earlier review pass keeps its old columns and outcomes.
-
-Each work item and quickfix can hold a `docs/` folder for the mockups, documents, and emails a developer supplies, governed by the new `devspec/protocols/attachments.xml`. To give a quickfix somewhere to keep them, its record moved from the flat file `devspec/quickfixes/QF-<number>-<slug>.md` to `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`. Work items need no migration.
-
-The upgrade also adds `devspec/protocols/parallel.xml`. `devspec.extract`, `devspec.refine`, `devspec.tasks`, `devspec.implement`, `devspec.review`, and `devspec.diagram` may hand read-only evidence gathering and review lenses to subagents when the host supports them. `sync` never writes `foundation/preferences.md`, which commands create from its template, so an existing file has no `Subagents` or `Subagent cap` row; a missing row means `auto` with a cap of 5. A file that already records a cap, such as 4 from an earlier copy of `main`, keeps it. To turn subagents off or change the cap, run a targeted `/devspec.techstack` update, such as `/devspec.techstack Set Subagents to off`; do not edit `preferences.md` by hand.
-
-The upgrade adds three commands. `devspec.investigate` proves the cause of a defect in a quickfix record without fixing it, `devspec.peerreview` reviews any branch or pull request, and `devspec.walkthrough` explains code or what a change would affect. It also adds `devspec/protocols/review-lenses.xml` and `devspec/protocols/quickfix-record.xml`, which hold rules that `devspec.review` and `devspec.quickfix` used to hold themselves.
-
-`finalize.md` gains a Documentation and Record Impact table and a Fails first column in its Validation Plan, `implement.md` gains a Before the change column, and the quickfix record gains a Proof line and a Cause section. Records you already have need no change: a plan without the Fails first column is not held to it. A project with a UI layer can start its `foundation/ui-standards.md` with a targeted `/devspec.coding-standards` update; `sync` never creates it.
-
-GitHub Copilot commands are now agent skills in `.github/skills/`, so type `/devspec-story` instead of `/devspec.story`. Visual Studio Code's Copilot harness, Copilot CLI, and github.com do not load the prompt files earlier releases installed. The `devspec.*` agents stay in the agent picker. Copilot and Claude Code no longer start a devspec command by themselves: type each one, or say `continue` to resume the saved next action. Google Antigravity skills moved from `.agents/skills/devspec-<command>.md` to `.agents/skills/devspec-<command>/SKILL.md`, the layout Antigravity loads.
+One `sync` upgrades the files and migrates every record. The [changelog](../CHANGELOG.md) describes what each change does.
 
 1. Upgrade the CLI with its package manager, and confirm `devspec --version` reports 1.0.0 or later.
 2. From a clean Git working tree in the target repository, preview the upgrade:
 
    ```powershell
-   devspec doctor --target . --profile all
-   devspec sync --target . --profile all --dry-run
+   devspec doctor --target .
+   devspec sync --target . --prune --dry-run
    ```
 
-   `doctor` lists each flat quickfix record and each record that still has the old layout. The dry run lists them under "Quickfix records that would be moved" and "Work-item records that would be wrapped", and lists every `meta.md` value it would change.
-3. Apply the upgrade and validate it:
+3. Apply it and validate it:
 
    ```powershell
-   devspec sync --target . --profile all
-   devspec doctor --target . --profile all
+   devspec sync --target . --prune
+   devspec doctor --target .
    ```
 
-   `sync` moves each quickfix record unchanged. A record whose folder already holds a `quickfix.md` is left in place and reported; merge those two files by hand. It changes `stage: finalization` to `stage: tasks` and `next: devspec.finalize` to `next: devspec.tasks`, removes `finalized_revision`, and wraps each old record under the revision it was stamped with; the body is kept as it was, with its headings moved down two levels.
-4. Remove the retired files. `sync` never deletes a file, and `diff` keeps listing them as retained obsolete files until they are gone: `devspec/contracts/devspec.finalize.md` and, for the hosts you installed, `.agents/skills/devspec-finalize.md`, `.claude/skills/devspec-finalize/`, `.gemini/commands/devspec/finalize.toml`, `.github/agents/devspec.finalize.agent.md`, and `.github/prompts/devspec.finalize.prompt.md`. Keep `devspec/work-items/_template/finalize.md`: it is the brief template. Also delete every `.github/prompts/devspec.*.prompt.md` and `.agents/skills/devspec-*.md` file; a leftover prompt file shows a duplicate command in editors that still load prompt files.
-5. Stage the result with `git add -A devspec` so Git records the moves as renames, then commit it, including `devspec/.install-manifest.json`.
+4. Stage the result with `git add -A` so Git records the moves as renames, check it, and commit it, including `devspec/.install-manifest.json`.
 
-Run `sync` again after merging a branch that still carried flat quickfix records or old-layout work items. A manual-copy installation has no `sync`: move each record by hand as the [manual copy guide](manual-copy.md#5-update-manually) describes.
+What changes in your repository:
 
-Attachments are committed with their record. For large binary files consider Git LFS. devspec does not edit `.gitattributes` or `.gitignore`: when `.gitattributes` forces text conversion on every file, exempt stored attachments with `devspec/**/docs/** -text`, and a stored file that `.gitignore` excludes is reported by the command instead of being stored.
+| Record or file | What `sync` does |
+|---|---|
+| Work item at `stage: finalization` or `next: devspec.finalize` | Changes them to `tasks` and `devspec.tasks`, because `devspec.tasks` now does both, and removes `finalized_revision` |
+| `finalize.md`, `tasks.md`, `implement.md`, `review.md` | Wraps the old content in `## Revision <n>` and `### Pass 1`, with its headings two levels lower and the rest unchanged |
+| `devspec/quickfixes/QF-<number>-<slug>.md` | Moves it unchanged to `QF-<number>-<slug>/quickfix.md`. When that file already exists, it leaves both and tells you; merge them by hand |
+| `AGENTS.md` | Moves devspec's instructions into a marked block and keeps everything you added |
+| Retired files, such as `.github/prompts/devspec.*.prompt.md` and `.agents/skills/devspec-*.md` | Deletes the ones you did not change, with `--prune` |
+
+What your team will notice:
+
+- **The route ends in a review.** `devspec.implement` hands over and never reviews its own work. `devspec.review` is the only command that completes a work item. A work item already at `stage: review` carries on there, and one whose tasks are all complete runs `devspec.implement` once more to record its handover.
+- **Copilot commands use a hyphen.** They are agent skills now, so type `/devspec-story` instead of `/devspec.story`. Copilot and Claude Code no longer start a command by themselves; type it, or say `continue`.
+- **A security exception needs a second person.** One confirmed only by an agent, or only by the developer who raised it, stays proposed until a named reviewer approves it.
+- **Older plans stay valid.** A plan written before the Fails first column is not held to it. Foundation records are never created by `sync`; run a targeted command to add one, such as `/devspec.coding-standards` for `ui-standards.md`.
+- **Folder paths leave Git.** `codebase-structure.md` no longer needs the path of a repository on someone's machine. An old one still works and is replaced the next time that row is written.
+
+Run `sync` again after merging a branch that still carried old records. A manual-copy installation has no `sync`; follow the [manual copy guide](manual-copy.md#5-update-manually).
+
+Attachments are committed with their record. For large binary files consider Git LFS. When `.gitattributes` forces text conversion on every file, exempt them with `devspec/**/docs/** -text`.
 
 ## Upgrade from devspec 0.2.x
 
@@ -185,7 +206,7 @@ devspec 0.3.0 replaced the 0.2.x framework. Commands are now contracts in `devsp
    devspec doctor --target . --profile all
    ```
 
-4. Review the retained obsolete files that `sync` lists; it never deletes them. They are framework files that 0.3.0 no longer ships, such as `devspec/adapters/`, `GEMINI.md`, `.agents/rules/`, `.github/skills/exploration-recovery/`, `.github/prompts/README.md`, `.github/prompts/PATTERNS.md`, the `.github/prompts/devspec.*.prompt.md` files, and the flat `.agents/skills/devspec-*.md` files. Keep any prompt file your team wrote. Delete them once nothing references them. Project records that 0.2.x tracked, such as `devspec/foundation/*.md` outside `_template/` and your work items, stay in place and are not reported.
+4. Review the retained obsolete files that `sync` lists, then delete the unchanged ones with `devspec sync --target . --prune`. They are framework files that later releases no longer ship, such as `devspec/adapters/`, `GEMINI.md`, `.agents/rules/`, `.github/skills/exploration-recovery/`, `.github/prompts/README.md`, `.github/prompts/PATTERNS.md`, the `.github/prompts/devspec.*.prompt.md` files, and the flat `.agents/skills/devspec-*.md` files. A file you changed is kept; delete it yourself once nothing references it. When your `AGENTS.md` had local changes, remove its old 0.2.x instructions by hand: `sync` cannot tell them from yours. Project records that 0.2.x tracked, such as `devspec/foundation/*.md` outside `_template/` and your work items, stay in place. `doctor` lists a 0.2.x work item as a warning, because no command can continue it: open a new one with `devspec.story` for any work left in it.
 5. Commit the result, including `devspec/.install-manifest.json`.
 
 If `sync` reports a conflict, that file differs from what 0.2.x installed. `devspec/glossary.md` was project-owned in 0.2.x and is framework-owned now, so a customized glossary conflicts: copy your terms aside, resolve every other listed conflict the same way, run `sync --force`, and merge your terms back.

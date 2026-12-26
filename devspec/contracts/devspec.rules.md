@@ -19,10 +19,12 @@ Invocation: `/devspec.rules`
   <rules>
     <rule>Keep non-negotiable rules separate from ordinary coding conventions and link applicable active `CP-###` constitution principles rather than duplicating them.</rule>
     <rule>State enforcement or validation for each rule when known.</rule>
+    <rule>Record a business or validation rule in workflow-rules.md instead, with the workflow it applies to, when the developer supplies one or a targeted update corrects one.</rule>
   </rules>
-  <entry>Completed coding standards in the new foundation chain, or an explicit targeted update; reject an existing-system baseline request.</entry>
+  <entry stages="foundation">Completed coding standards in the new foundation chain, or an explicit targeted update; reject an existing-system baseline request.</entry>
   <outputs>
     <artifact path="devspec/foundation/rules.md" />
+    <artifact path="devspec/foundation/workflow-rules.md" />
     <artifact path="devspec/foundation/decisions.md" />
     <artifact path="devspec/foundation/codebase-structure.md" />
   </outputs>

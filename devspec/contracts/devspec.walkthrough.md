@@ -12,7 +12,7 @@ Invocation: `/devspec.walkthrough How does order export work?`, `/devspec.walkth
     <protocol ref="state" />
     <protocol ref="work" />
     <protocol ref="repo-access" />
-    <protocol ref="parallel" />
+    <protocol ref="parallel" load-when="the host can run subagents and a step here may use them" />
   </protocols>
   <scope>Use to understand code before working on it. This command answers one question and keeps no record. Use devspec.extract for the baseline of an existing system, devspec.diagram for a picture, devspec.investigate for a defect, and devspec.story or devspec.quickfix to make a change.</scope>
   <input>A question about a feature, flow, or code area; `impact:` with one planned change; or nothing, for a newcomer's tour.</input>
@@ -29,7 +29,7 @@ Invocation: `/devspec.walkthrough How does order export work?`, `/devspec.walkth
     <rule>Write no state or decision record: the answer in the conversation is the result, and an interrupted run starts again. This is this command's only exemption from the ask and run protocol checkpoint locations. Beyond the run preflight and repo-access questions, ask nothing and record no blocker. When the question has more than one plausible subject, answer the likeliest one and name the others.</rule>
     <rule>Never change a work item's or quickfix's stage, run state, or next action. When one is in progress, report its saved next action and do not run it.</rule>
   </rules>
-  <entry>A repository whose recorded access allows reading it, with confirmed scope; `reference-only` access is enough. When the subject cannot be found, say where it was looked for and end with the not-explained outcome.</entry>
+  <entry stages="any">A repository whose recorded access allows reading it, with confirmed scope; `reference-only` access is enough. When the subject cannot be found, say where it was looked for and end with the not-explained outcome.</entry>
   <outputs>
     <artifact path="devspec/foundation/codebase-structure.md" />
   </outputs>

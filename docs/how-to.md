@@ -1,6 +1,8 @@
 # How to use devspec
 
-This guide uses real developer situations to show which agent command to run, when to run it, and what happens next. Install the framework by either setup route, then invoke the listed `devspec.*` command from your configured agent host. The CLI is one route, not a prerequisite.
+Step-by-step scenarios. To find the command for your situation, start with the [route map](workflows.md).
+
+Commands are written `/devspec.<command>` on this page. Type `/devspec-<command>` in Claude Code and GitHub Copilot, and `/devspec:<command>` in Gemini CLI. In Codex, Cursor, and Antigravity, ask for the command by name.
 
 Git-tracked `devspec/` artifacts are the project record. Do not skip a command because the answer is present in chat: record the evidence or decision in the matching artifact.
 
@@ -8,33 +10,15 @@ Git-tracked `devspec/` artifacts are the project record. Do not skip a command b
 
 ## Choose the scaffold and confirm source scope
 
-The `devspec/` scaffold may live in the code repository or in a separate Git repository that records a multi-repository change. The directory open in the agent host is the scaffold location, not automatic permission to inspect source. Before every `devspec.*` command, confirm single-repository or multi-repository scope when current evidence is absent. The agent collects each repository path, then asks one access-requirement question per repository, as `devspec/protocols/repo-access.xml` defines. A new repository may explicitly confirm that no source exists yet. Current canonical evidence may replace a repeated confirmation only when it records the same facts.
+The `devspec/` scaffold may live in the code repository or in a separate Git repository that records a multi-repository change. The directory open in the agent host is the scaffold location, not automatic permission to inspect source. Before every `devspec.*` command, confirm single-repository or multi-repository scope when current evidence is absent. The agent asks one access-requirement question per repository, and a folder path for any repository other than the one that holds `devspec/`. The access requirement is shared in Git; the folder path stays private to your machine. `devspec/protocols/repo-access.xml` defines both.
 
 Use the [beginner command examples](command-examples.md) to choose a scaffold layout, confirm one or more repository boundaries, and copy a safe first prompt for every command.
 
 For provider-backed story intake, pass one GitHub, Azure DevOps, Jira, GitLab, or other provider work-item URL or identifier to `/devspec.story` only when an authenticated MCP connector is available. Intake reads the item, shows a summary, and asks for explicit structured confirmation before creating the work item; it never writes back to the provider. See [MCP provider intake](command-examples.md#intake-from-mcp-providers).
 
-## Choose the first command
-
-| Developer situation | Run | Then |
-|---|---|---|
-| `devspec/foundation/repository-state.md` says `existing` | `devspec.extract` | Start a work item after the baseline is ready. |
-| `devspec/foundation/repository-state.md` says `new` | `devspec.projectcontext` | Continue the new-foundation route. |
-| New feature, API contract, migration, security change, or multiple concerns | `devspec.story` | Refine, then plan tasks and implement; implement reviews and security-checks the change before you close it. |
-| Something is broken and nobody knows why | `devspec.investigate` | Fix the proven cause with `devspec.quickfix`, or open a story when the fix is wider. |
-| One local, low-risk correction | `devspec.quickfix` | Complete directly, clarify a blocker, or route to a story. |
-| A recorded material decision blocks current work | `devspec.clarify` | Resume the exact saved command. Name a blocked quickfix or foundation command, such as `/devspec.clarify QF-7`, or give no argument to pick from every blocked record. |
-| A related requirement arrives after planning | `devspec.changerequest` | Refine and re-plan the new scope revision. |
-| One evidence-backed architecture or workflow visual is needed | `devspec.diagram` | Return to the caller's workflow and record any evidence gap on the queue row; a diagram requested on its own clarifies an evidence blocker. |
-| You need to understand code, or what a change would affect | `devspec.walkthrough` | Continue where you were; no source or work record changes. |
-| A branch or a teammate's pull request needs a review | `devspec.peerreview` | Continue where you were; findings are reported, never posted. |
-| Uncommitted changes are ready to commit | `devspec.commit` | Continue where you were; no work item changes stage. |
-| A change is ready to share | `devspec.pullrequest` | Continue where you were; an unaccepted work item opens as a draft. |
-| A known foundation artifact needs a narrow update | Its matching foundation command | Return to the caller, or clarify an evidence blocker. |
-
 ## Continue current work without an ID
 
-Say `continue` or run the next work-item command without an ID. devspec resolves private per-worktree context, reads the selected `meta.md` next action, and resumes only that action. If context is missing or multiple active stories exist, it asks you to select one; use an ID only to switch stories explicitly.
+Say `continue` or run the next work-item command without an ID. devspec resolves private per-worktree context, reads the selected `meta.md` next action, and resumes only that action. Without a selected work item, it takes the only open work item or quickfix, and asks when there are several. To resume a quickfix while a work item is selected, name it: `/devspec.quickfix QF-<number>`. In Gemini CLI, type `/devspec:continue`.
 
 ## 1. Map an existing service before changing it
 
@@ -47,8 +31,8 @@ uvx devspec init --target . --profile all --repo-state existing
 uvx devspec doctor --target . --profile all
 ```
 
-2. Confirm source scope: enter the repository path, then choose one of the six named access requirements. For ordinary delivery work that is `edit-and-test`; a repository you only read as evidence is `reference-only`. The [beginner command examples](command-examples.md#confirm-repository-scope-before-every-command) walk through both questions.
-3. In your agent host, run a scoped request such as `/devspec.extract Source scope confirmed: orders API at D:\Code\orders-api (primary, `edit-and-test`).`
+2. Confirm source scope: choose one of the six named access requirements for this repository. For ordinary delivery work that is `edit-and-test`; a repository you only read as evidence is `reference-only`. The [beginner command examples](command-examples.md#confirm-repository-scope-before-every-command) walk through both questions.
+3. In your agent host, run `/devspec.extract`, or add the scope to it: ``/devspec.extract Source scope confirmed: orders API at D:\Code\orders-api (primary, `edit-and-test`).``
 4. It inspects only the confirmed source, tests, configuration, and documentation, then creates the evidence-backed foundation and prepares a list of applicable diagrams.
 5. At extraction closure, it shows the list and asks: **“Do you want me to generate all the possible diagrams?”** Choose **Yes** to generate every listed diagram, **No** to leave the list prepared, or enter selected IDs or subjects. For example, enter `DIA-001, DIA-004` to generate only those two.
 6. Any prepared diagram can be generated later with `/devspec.diagram <DIA-ID-or-subject>`, for example `/devspec.diagram DIA-002`. Static SVG is the default. Use `/devspec.diagram DIA-002 motion=explain` only when the confirmed sequence, flow, or state transition benefits from explanatory motion.
@@ -72,8 +56,8 @@ uvx devspec doctor --target . --profile all
 **Scenario.** Your team has created an empty service repository and wants a durable engineering baseline before accepting feature work.
 
 1. Initialize it with `--repo-state new`.
-2. Confirm the repository scope before the first command, for example: `Scope confirmed: scaffold and planned source at D:\Code\inventory; no source exists yet; `edit-and-test`.`
-3. Run these agent commands in order:
+2. Confirm the repository scope before the first command, for example: ``Scope confirmed: scaffold and planned source in this repository; no source exists yet; `edit-and-test`.``
+3. Run these agent commands in order, or run the first with `through: rules` to go through them in one session:
 
 ```text
 /devspec.projectcontext
@@ -99,20 +83,21 @@ A project with screens also keeps `devspec/foundation/ui-standards.md`: named de
 1. Start one work item: `/devspec.story Add customer export API with authorization`.
 2. Run `/devspec.refine`. It questions every acceptance criterion that is not testable, is ambiguous, or conflicts with another criterion, a decision, or an applicable rule, and turns each behavior rule that applies, such as an accessibility rule, into a criterion scoped to what the story changes. Every work item goes through it after intake: intake records only what the source supplied, lists the rest as open requirement gaps, and never reads the code. When the source was already complete, refinement records the affected areas and closes without questions.
 3. Run `/devspec.tasks`. In one run it checks readiness, asks its own security, compliance, accessibility, and delivery questions, and writes the readiness brief, the validation plan, and the ordered task list. Every rule, principle, and decision a review will verify gets a planned check, marked `automated` or `manual`; a manual check, such as a screen-reader pass, names who performs it and what counts as a pass. A check that proves a fix or a new behavior is marked to fail first. The brief also lists the documents the change makes outdated: project documents are updated by the task that affects them, and foundation records become follow-ups. If it finds an open or new requirement gap, it returns the work item to `/devspec.refine` without recording a blocker; run `/devspec.refine` again. When the plan is ready, run `/devspec.implement`.
-4. Implement checks the pending tasks once for the best approach (code to reuse, overlapping edits, a safer order) without adding, dropping, or merging tasks, and confirms that every rule the review will verify has a planned check that a task's validation includes; when one has none it returns the plan to `/devspec.tasks` before editing code. It builds and validates the tasks one by one, showing each planned fail-first check failing before the change and passing after it, records the changed-work baseline and the manual checks still to attest, and hands over to `/devspec.review`. It never reviews its own work and never closes the story. Run `/devspec.review` next, ideally in a fresh session, so the review reads the recorded evidence and the changed code rather than the implementing run's reasoning.
-5. Review is the independent gate and the only command that completes a work item. It reviews the change through five lenses (scope, task coverage, and decisions; correctness and validation evidence; complexity; security; and a peer code review), as separate subagents when the host has them, and records a self-review when it does not. The peer code review reads the change as a teammate would: readability, your `CS-###` coding standards, error handling, tests, and effects on callers. Review never runs a host agent's own code-review skill. It runs the security review against the OWASP baseline, then asks you to attest each planned manual check as passed, failed, or not run; it never suggests a result. A failed check reopens the task whose validation includes it (or, if no task does, becomes a plan gap for `/devspec.tasks`), and a check not run blocks the review until you report the result through `/devspec.clarify`. Each finding names its Source (the criterion, decision, rule, coding standard, or task it breaks), its Origin, and a proposed fix. Only an `implementation` finding reopens a task; a plan gap, a requirement gap, an issue in code the change did not touch, an earlier revision's work, or advice with no Source is recorded as deferred with its route and never blocks acceptance. The exception is a plan gap that leaves a rule unverified, such as a rule with no planned check: it stays outstanding and returns the plan to `/devspec.tasks`. Review writes findings and proposed fixes only; it never edits code.
+4. Run `/devspec.implement`. It builds and validates the tasks one by one, showing each planned fail-first check failing before the change and passing after it. When the plan turns out to be missing something, before or after it started editing, it returns the plan to `/devspec.tasks` instead of improvising. At the end it hands over to `/devspec.review` and names the manual checks you will be asked about. It never reviews its own work.
+5. Run `/devspec.review`, ideally in a fresh session, so it reads the recorded evidence and the code rather than the reasoning of the run that built it. It reviews the change through five lenses (scope, task coverage, and decisions; correctness and validation evidence; complexity; security; and a peer code review), then asks you about each planned manual check: passed, failed, not run, or cannot be run. It never edits code.
 
-   Its outcome is `accepted` (complete), `rework-required` (only the tasks its findings name are set back to `rework`; run `/devspec.implement`, then `/devspec.review` again), `plan-correction` (run `/devspec.tasks`), or `blocked` (run `/devspec.clarify`). When nothing blocks acceptance but `implementation` findings are outstanding, or a plan gap is deferred, review shows them with their difficulty and priority and asks you to choose:
+| Outcome | What happens next |
+|---|---|
+| `accepted` | The work item is complete. The report lists deferred findings and outdated records you may want to follow up. |
+| `rework-required` | Run `/devspec.implement`; only the tasks its findings name are reopened. |
+| `plan-correction` | Run `/devspec.tasks`; the plan lacked something, such as a check for a rule. |
+| `blocked` | Run `/devspec.clarify`; for example, a manual check has not been run yet. |
 
-   - Accept: the work item is complete, the outstanding findings are recorded as skipped, and deferred ones stay recorded with their routes.
-   - Rework: offered when an outstanding finding names a current-revision task. Those tasks are set back to `rework`; run `/devspec.implement` for the new pass.
-   - Correct the plan: offered when a plan gap is deferred, such as a changed file no task covers. Run `/devspec.tasks` to add the missing checks or tasks.
+When findings remain that do not stop acceptance, such as a broken coding standard, review asks you to choose: accept them as skipped, rework them, or correct the plan. Look at their priority first. It never offers to accept a security finding in the change, a demonstrated defect, an unmet criterion, an unproven rule or decision, or something built that nobody asked for.
 
-   Accept is never offered while a security finding is outstanding or a Security Verification row is `unresolved` (security findings are never skipped), while a proposed OWASP exception still needs reviewer confirmation (review records it only after a named human reviewer other than you approves the exception), while any decision or rule verification is `not-verified`, or while a scope violation is outstanding. When nothing is outstanding, review records `accepted` without asking.
+A finding about code the change does not touch, or about behavior no criterion covers, is recorded with its route and does not hold the work back.
 
-   A material blocker at any point routes to `/devspec.clarify`, which resumes the saved command.
-
-**What to expect.** The brief, tasks, implementation, and review are stamped with the same scope revision. Each review is written to `review.md` as a pass marked `Reviewed by: devspec.review` (or `devspec.review (self-review)`), with your close decision; its security results go to the Security Verification table in `review.md`. Each record keeps one `## Revision <n>` section per scope revision, with a `### Pass <k>` inside it for each run, newest first. To correct the plan before any task has started, run `/devspec.tasks` again: it adds a new pass and marks the earlier one superseded. Review checks the recorded changed-work baseline and the validation evidence, not just the code diff.
+**What to expect.** Every record is stamped with the scope revision it belongs to, newest first, and earlier passes are kept. To correct the plan before any task has started, run `/devspec.tasks` again. For a small story, add `through: implement` to the first prompt to run the steps up to the review in one go.
 
 ## 4. Work across an API and a web application repository
 
@@ -120,7 +105,7 @@ A project with screens also keeps `devspec/foundation/ui-standards.md`: named de
 
 1. Choose one Git-tracked scaffold location for the change record: either the primary code repository or a dedicated devspec repository. Keep the work-item artifacts in that one location.
 2. Initialize the scaffold location with the appropriate profile and repository state. When it is a dedicated scaffold repository, open that directory in the agent host; do not assume it grants access to the code repositories.
-3. Start the story from the primary repository and state the repository roles, local paths, and read, edit, and validation permissions in the request. For example:
+3. Start the story from the scaffold location and state each repository's role, folder, and access requirement in the request. For example:
 
 ```text
 /devspec.story Add checkout address validation. Primary: orders-api at D:\Code\orders-api (`edit-and-test`). Dependent UI: orders-web at D:\Code\orders-web (`edit-and-test`).
@@ -129,7 +114,7 @@ A project with screens also keeps `devspec/foundation/ui-standards.md`: named de
 4. When a command needs the second repository, it uses the `repo-access` protocol before reading, editing, or validating it. Record a repository as reference-only or validation-only when that is its real boundary.
 5. Run `/devspec.extract` instead of the individual foundation commands when you need an evidence-backed baseline for an explicitly scoped multi-repository existing system.
 
-**What to expect.** There is no separate multi-repository configuration command. The approved roles, paths, and access permissions are the configuration, recorded in canonical devspec artifacts. Never infer access from a path. Honor exactly the recorded requirement: never inspect a `release-coordination` or `unavailable` repository; never edit a `reference-only`, `validation-only`, `release-coordination`, or `unavailable` one; and never validate a `reference-only`, `edit`, `release-coordination`, or `unavailable` one. `devspec/protocols/repo-access.xml` is the authority.
+**What to expect.** There is no separate multi-repository configuration command. Roles and access requirements are recorded in `devspec/foundation/codebase-structure.md`, which your team shares. Folder paths are kept privately on each machine, so a teammate is asked for theirs once. The [access table](command-examples.md#confirm-repository-scope-before-every-command) says what each requirement allows.
 
 - Next command for a new change: `/devspec.story <one request with repository scope>`.
 
@@ -139,10 +124,10 @@ A project with screens also keeps `devspec/foundation/ui-standards.md`: named de
 
 **Scenario.** The Orders page has an incorrect empty-state label and no contract, data, security, or cross-cutting behavior changes are involved.
 
-1. Run `/devspec.quickfix Fix Orders empty-state text` and select `UI` as the primary scope.
+1. Run `/devspec.quickfix Fix Orders empty-state text`. It asks for a record number; take the recommended date-based one. Select `UI` as the primary scope.
 2. Check the changed area, the proof, and the focused validation in the generated quickfix record, `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`.
 
-**What to expect.** A quickfix completes directly only when the risk stays local. If the work exposes authentication, a public API, a migration, unresolved risk, or unrelated work, it routes to `/devspec.story` without editing code.
+**What to expect.** A quickfix completes directly only when the risk stays local. If the work exposes authentication, a public API, a migration, unresolved risk, or unrelated work, it routes to `/devspec.story`. When that shows only after it started editing, it undoes its own edits first. To drop one at any point, run `/devspec.quickfix QF-<number> drop it: <reason>`; it is closed as withdrawn.
 
 ### Find the cause of a bug
 
@@ -160,7 +145,7 @@ It reproduces the failure, narrows it down, and tests one possible cause at a ti
 | A proven cause with a wider or riskier fix, or a security weakness | `/devspec.story QF-<number>` opens a work item with the evidence |
 | It cannot reproduce the failure or needs a result only you can get | `/devspec.clarify` asks for that one thing |
 | The behavior is intended, or already fixed | The record closes with the evidence |
-| The defect is in a story you are still building | It reports the cause, and you carry on with that story |
+| The defect is in a story you are still building | It records the cause in that story's `implement.md`, and `/devspec.implement` fixes it before the handover |
 
 **What to expect.** The evidence is kept in the Cause section of `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`, including the causes it ruled out. It never fixes the bug. Any temporary logging or test it adds is removed, your uncommitted work is left alone, and it never tests against production.
 
@@ -209,9 +194,9 @@ The first explains one flow from start to finish. The second lists the code, dat
 ```
 
 2. Answer the one storage question. It lists each file with its stored name, destination, size, and any flag for personal data, credential-like text, or a file over 5 MB. It recommends storing the unflagged files and keeping only a summary of the flagged ones.
-3. Supply later files the same way with `/devspec.refine`, `/devspec.clarify`, `/devspec.changerequest`, or `/devspec.quickfix`. A file that only illustrates criteria already approved, such as a final mockup for AC-2, can also be supplied with `/devspec.tasks` or `/devspec.review`, which store it with those criteria in Used for. A file for the task being implemented goes with `/devspec.implement`; see [Use a mockup for the task being implemented](#use-a-mockup-for-the-task-being-implemented).
+3. Supply later files the same way with `/devspec.refine`, `/devspec.clarify`, `/devspec.changerequest`, `/devspec.investigate`, or `/devspec.quickfix`. A file that only illustrates criteria already approved, such as a final mockup for AC-2, can also be supplied with `/devspec.tasks` or `/devspec.review`, which store it with those criteria in Used for. A file for the task being implemented goes with `/devspec.implement`; see [Use a mockup for the task being implemented](#use-a-mockup-for-the-task-being-implemented).
 
-**What to expect.** Files are copied, never moved, into `docs/` inside the work-item or quickfix folder, and each gets a row in `docs/index.md`. The folder appears only with the first attachment. Pasted text is saved as a redacted Markdown file; a pasted image is saved when the agent has its file, and otherwise you are asked once for a path. `tasks`, `implement`, and `review` read the index and open only the files they need. A quickfix routed to a story carries its attachments into the new work item. Stored files are committed with the record, so check them for secrets and personal data before confirming. `devspec/protocols/attachments.xml` owns these rules.
+**What to expect.** Files are copied, never moved, into `docs/` inside the work-item or quickfix folder, and each gets a row in `docs/index.md`. The folder appears only with the first attachment or visual sample. Pasted text is saved as a redacted Markdown file; a pasted image is saved when the agent has its file, and otherwise you are asked once for a path. `tasks`, `implement`, and `review` read the index and open only the files they need. A quickfix routed to a story carries its attachments into the new work item. Stored files are committed with the record, so check them for secrets and personal data before confirming. `devspec/protocols/attachments.xml` owns these rules.
 
 ### Use a mockup for the task being implemented
 
@@ -233,18 +218,24 @@ The first explains one flow from start to finish. The second lists the code, dat
 
 1. With visual samples on, the first visual question of a story asks once whether this story builds a full-page HTML sample for each choice. HTML samples use many more tokens than text wireframes, so the answer is kept in `meta.md` `html_samples` (or the quickfix's HTML samples bullet) and is not asked again for that story.
 2. Each choice's sample is written to `docs/visual-samples/` before the question is asked. A host that can render HTML shows it beside the choice. A terminal CLI lists each file path as a link to open in a browser.
-3. To see a sample of a request or an observation outside a question, ask for one, for example `/devspec.implement Show observation OBS-2 as a sample`.
+3. To see something as a sample outside a question, ask for it, for example `/devspec.refine Show the filter layout as a sample`.
 
-**What to expect.** Each file is named after its source: `<decision-id>-<choice-slug>.html` for a question's choice, `request-<slug>.html` for a request, and `observation-<observation-id>-<slug>.html` for an observation. Once you answer, the chosen sample stays and is linked from its decision row. The rejected samples move to `docs/visual-samples/rejected/` under the same names, and you are told which ones moved, so you can revisit the decision without regenerating them. They are never linked or read as the design, and the `rejected/` folder is deleted when the story or quickfix closes. Samples are not attachments, so they never appear in `docs/index.md`. Every sample is labelled `Illustrative` and is a reference, never a pixel-perfect specification. `devspec/protocols/ask.xml` owns these rules.
+**What to expect.** Each file is named after its source: `<decision-id>-<choice-slug>.html` for a question's choice, and `request-<slug>.html` for a sample you asked for. Once you answer, the chosen sample stays and is linked from its decision row. The rejected samples move to `docs/visual-samples/rejected/` under the same names, and you are told which ones moved, so you can revisit the decision without regenerating them. They are never linked or read as the design, and the `rejected/` folder is deleted when the story or quickfix closes. Samples are not attachments, so they never appear in `docs/index.md`. Every sample is labelled `Illustrative` and is a reference, never a pixel-perfect specification. `devspec/protocols/visual-samples.xml` owns these rules.
 
 ### Add a related requirement after implementation started
 
 **Scenario.** After export implementation begins, product asks for a new JSON format in the same feature.
 
 1. Run `/devspec.changerequest Add JSON export`.
-2. Follow the route back through `/devspec.refine`, `/devspec.tasks`, and `/devspec.implement`, with `/devspec.review` only if you keep the story open for it.
+2. Follow the route again: `/devspec.refine`, `/devspec.tasks`, `/devspec.implement`, and `/devspec.review`.
 
-**What to expect.** This is the post-planning route: the command increments `scope_revision`, retains previous records as superseded history, and prevents implementation against stale tasks.
+**What to expect.** This is the post-planning route: the command increments `scope_revision` and keeps the earlier records as history. Unfinished tasks and open findings are carried into the new revision. What you already built stays, and the new plan adds one task that verifies it, so the review covers it too.
+
+### Drop a work item
+
+**Scenario.** Product cancels the export feature half way through.
+
+Run `/devspec.changerequest withdraw: product cancelled the export`. It acts on the selected work item, so give the ID when more than one is open, such as `/devspec.changerequest 26122601-customer-export withdraw: product cancelled it`. A withdrawn work item is never reopened. The work item is closed as withdrawn, its records stay, and the report lists the code changes it leaves behind. Nothing is reverted for you. It works at any stage, blocked or not.
 
 ### Commit changes with a clear message
 
@@ -264,7 +255,7 @@ spreadsheet tools reject. Write the header row before checking for rows.
 Refs: QF-26122601
 ```
 
-**What to expect.** Messages follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). Commit rules your project records, such as a commitlint configuration or a rule in `devspec/foundation/rules.md`, narrow the allowed types, scopes, and lengths. Files that contain a secret, and untracked build output, are held back and reported. Nothing is pushed, hooks always run, and a failing hook stops the command. To change a message before you push, use `git commit --amend`.
+**What to expect.** Messages follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). Commit rules your project records, such as a commitlint configuration or a rule in `devspec/foundation/rules.md`, narrow the allowed types, scopes, and lengths. Files that contain a secret, and untracked build output, are held back and reported. Nothing is pushed, hooks always run, and a failing hook stops the command. To change the last message before you push, use `git commit --amend`.
 
 ### Open a pull request
 
@@ -293,7 +284,7 @@ The command commits what is uncommitted, creates a branch when you are on the ba
 1. Run a targeted `/devspec.techstack` update, for example `/devspec.techstack Set Subagents to off` or `/devspec.techstack Set Subagent cap to 2`. `Subagents` is `auto`, which lets commands hand read-only evidence gathering and review lenses to subagents, or `off`, which runs every step in order. `Subagent cap` is the most subagents one step may run at once, from 1 to 5.
 2. Do not edit `devspec/foundation/preferences.md` by hand; the techstack update records the change with its decision. A missing row means `auto` with a cap of 5, enough for the five review lenses. A recorded value stays as it is; with a lower cap the remaining lenses run as earlier ones finish.
 
-**What to expect.** Records are the same either way. Subagents never edit code or records and never ask you anything; the command verifies what they return before recording it.
+**What to expect.** With `off`, every `devspec.review` is recorded as a self-review, because its five lenses no longer run independently of each other. Everything else is recorded the same way. Subagents never edit code or records and never ask you anything; the command verifies what they return before recording it.
 
 ### Resolve a material question without guessing
 

@@ -24,7 +24,7 @@ Invocation: `/devspec.coding-standards`, or `/devspec.coding-standards from revi
     <rule>With `from reviews`, look for lessons the project keeps relearning. Read only the Findings tables of each work item's review.md and the standards and rules already recorded. Group findings that share one underlying weakness, leaving out those that are dropped, `advisory`, or `pre-existing`, and keep a group only when its findings come from two or more work items. When a recorded standard or rule already covers a group, report that it is not being followed instead of writing it again.</rule>
     <rule>Propose each remaining group as one material question, showing its finding IDs, the proposed wording, and an example, and offering Add as a standard, Hand to devspec.rules, and Skip. Write only what the developer accepts, as developer-defined with those finding IDs as evidence. Recommend Hand to devspec.rules for a group that must never be broken, such as a security one, and report the devspec.rules request that would record it; never write rules.md here. Do not propose a skipped group again until a newer finding joins it. When nothing repeats, say so and change no standard.</rule>
   </rules>
-  <entry>Completed codebase structure in the new foundation chain, or an explicit targeted update; reject an existing-system baseline request.</entry>
+  <entry stages="foundation">Completed codebase structure in the new foundation chain, or an explicit targeted update; reject an existing-system baseline request.</entry>
   <outputs>
     <artifact path="devspec/foundation/coding-standards.md" />
     <artifact path="devspec/foundation/ui-standards.md" />

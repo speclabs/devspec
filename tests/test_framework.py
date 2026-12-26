@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import re
 import tempfile
 import unittest
@@ -11,8 +12,29 @@ from xml.etree import ElementTree
 
 from devspec import __version__
 from devspec.cli import main
-from devspec.definitions import COMMANDS
-from devspec.framework import PROFILES, doctor, install_framework, xml_block
+from devspec.definitions import COMMANDS, workflow_block
+from devspec.framework import MANIFEST_PATH, PROFILES, doctor, doctor_warnings, install_framework
+
+
+_INSTALLED = tempfile.TemporaryDirectory()
+
+
+@contextlib.contextmanager
+def installed(profile: str, repo_state: str):
+    """One installation shared by every test that only reads it."""
+    target = Path(_INSTALLED.name) / f"{profile}-{repo_state}"
+    if not target.is_dir():
+        target.mkdir()
+        install_framework(target, profile, repo_state)
+    yield target
+
+
+def pretend_older_version(target: Path, name: str) -> None:
+    """Record another digest for a file, as if an earlier version with different text had installed it."""
+    path = target / MANIFEST_PATH
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    next(entry for entry in manifest["files"] if entry["path"] == name)["sha256"] = "0" * 64
+    path.write_text(json.dumps(manifest), encoding="utf-8")
 
 
 class FrameworkTests(unittest.TestCase):
@@ -52,7 +74,7 @@ class FrameworkTests(unittest.TestCase):
             (target / "devspec/protocols/run.xml").write_text('<protocol id="run" />\n', encoding="utf-8")
             (target / "devspec/work-items/_template/tasks.md").unlink()
             issues = doctor(target, "codex")
-            self.assertTrue(any("missing protocol tags" in issue for issue in issues))
+            self.assertTrue(any("changed since it was installed: devspec/protocols/run.xml" in issue for issue in issues))
             self.assertIn("missing: devspec/work-items/_template/tasks.md", [issue.replace("\\", "/") for issue in issues])
 
     def test_doctor_flags_a_weakened_safety_rule(self) -> None:
@@ -65,12 +87,13 @@ class FrameworkTests(unittest.TestCase):
             security = target / "devspec/protocols/security.xml"
             security.write_text(security.read_text(encoding="utf-8").replace("or close a work item", ""), encoding="utf-8")
             issues = doctor(target, "codex")
-            self.assertTrue(any("missing contract requirement" in issue and "devspec.review.md" in issue for issue in issues))
-            self.assertTrue(any("missing protocol requirement" in issue and "security.xml" in issue for issue in issues))
+            for name in ("devspec/contracts/devspec.review.md", "devspec/protocols/security.xml"):
+                self.assertTrue(any(f"changed since it was installed: {name}" in issue for issue in issues), name)
 
     def test_writes_refuse_a_link_out_of_the_target(self) -> None:
         # A cloned repository can carry a link to a file elsewhere; sync must not write through it.
-        from devspec.framework import is_contained, migrate_record_layout, sync_framework
+        from devspec.framework import sync_framework
+        from devspec.records import is_contained, migrate_record_layout
         with tempfile.TemporaryDirectory() as raw, tempfile.TemporaryDirectory() as outside_raw:
             target, outside = Path(raw), Path(outside_raw)
             install_framework(target, "codex", "existing")
@@ -85,8 +108,9 @@ class FrameworkTests(unittest.TestCase):
             except (OSError, NotImplementedError):
                 self.skipTest("this platform does not let the test create a symbolic link")
             self.assertFalse(is_contained(target, link))
-            changes = migrate_record_layout(target)
-            self.assertTrue(any("skipped" in change for change in changes))
+            changes, left = migrate_record_layout(target)
+            self.assertEqual([], changes)
+            self.assertTrue(any("it is a link or outside the target" in item for item in left))
             self.assertEqual("keep: me\n", victim.read_text(encoding="utf-8"))
             contract = target / "devspec/contracts/devspec.review.md"
             contract.unlink()
@@ -96,9 +120,7 @@ class FrameworkTests(unittest.TestCase):
             self.assertEqual("keep: me\n", victim.read_text(encoding="utf-8"))
 
     def test_ask_protocol_requires_interactive_choices(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"])
+        with installed("codex", "new") as target:
             root = ElementTree.fromstring((target / "devspec/protocols/ask.xml").read_text(encoding="utf-8"))
             interaction = root.find("interaction")
             self.assertIsNotNone(interaction)
@@ -125,9 +147,7 @@ class FrameworkTests(unittest.TestCase):
             self.assertFalse((target / ".github").exists())
 
     def test_reusable_decision_traceability_is_installed(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "all", "--repo-state", "existing"])
+        with installed("all", "existing") as target:
             decisions = (target / "devspec/work-items/_template/decisions.md").read_text(encoding="utf-8")
             workflow_rules = (target / "devspec/foundation/_template/workflow-rules.md").read_text(encoding="utf-8")
             engineering_rules = (target / "devspec/foundation/_template/rules.md").read_text(encoding="utf-8")
@@ -151,9 +171,7 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("implemented-as-decided", review_contract)
             self.assertIn("do not scan unrelated historical work-item decisions", story)
     def test_security_foundation_and_confirmed_exception_path_are_installed(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "all", "--repo-state", "existing"])
+        with installed("all", "existing") as target:
             rules = (target / "devspec/foundation/_template/rules.md").read_text(encoding="utf-8")
             finalize_template = (target / "devspec/work-items/_template/finalize.md").read_text(encoding="utf-8")
             implementation_template = (target / "devspec/work-items/_template/implement.md").read_text(encoding="utf-8")
@@ -183,9 +201,7 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("internal-only", security_protocol)
             self.assertIn("foundation trace", planning_contract)
     def test_contract_xml_and_quickfix_routing_are_present(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "copilot", "--repo-state", "existing"])
+        with installed("copilot", "existing") as target:
             quickfix = (target / "devspec/contracts/devspec.quickfix.md").read_text(encoding="utf-8")
             boundary = (target / "devspec/protocols/quickfix-record.xml").read_text(encoding="utf-8")
             self.assertIn("Route public API contracts", boundary)
@@ -198,9 +214,7 @@ class FrameworkTests(unittest.TestCase):
 
     def test_skill_wrappers_follow_the_agent_skills_format(self) -> None:
         # Copilot and Antigravity ignore a skill, without an error, when its name or layout is wrong.
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "all", "--repo-state", "new"])
+        with installed("all", "new") as target:
             for folder in (".github/skills", ".agents/skills", ".claude/skills"):
                 skills = sorted((target / folder).iterdir())
                 self.assertEqual(sorted(["devspec-continue", *(f"devspec-{command.name}" for command in COMMANDS)]), [path.name for path in skills])
@@ -215,10 +229,7 @@ class FrameworkTests(unittest.TestCase):
                         self.assertNotIn(": ", fields["description"])
 
     def test_commands_start_only_when_the_developer_asks(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            # The all profile matters most: hosts also read each other's skill folders.
-            main(["init", "--target", str(target), "--profile", "all", "--repo-state", "new"])
+        with installed("all", "new") as target:
             manual = "\ndisable-model-invocation: true\n"
             for command in COMMANDS:
                 skill = f"skills/devspec-{command.name}"
@@ -233,20 +244,18 @@ class FrameworkTests(unittest.TestCase):
                 resume = (target / folder / "skills/devspec-continue/SKILL.md").read_text(encoding="utf-8")
                 self.assertNotIn(manual, resume)
                 self.assertIn("devspec/protocols/current-work-item.xml", resume)
-                self.assertIn("run only the next action saved", resume)
+                self.assertIn("run only the next action its record saved", resume)
                 self.assertFalse((target / folder / "skills/devspec-continue/agents").exists())
             instructions = (target / ".github/instructions/devspec.instructions.md").read_text(encoding="utf-8")
             self.assertIn('applyTo: "**"', instructions)
-            self.assertIn("run only its saved next action", instructions)
+            self.assertIn("run only the saved next action", instructions)
             self.assertIn("A question about a command does not run it.", instructions)
             # The Copilot harness, Copilot CLI, and github.com never load prompt files.
             self.assertFalse((target / ".github/prompts").exists())
 
     def test_extract_completes_existing_system_baseline(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "existing"])
-            extract = ElementTree.fromstring(xml_block((target / "devspec/contracts/devspec.extract.md").read_text(encoding="utf-8")))
+        with installed("codex", "existing") as target:
+            extract = ElementTree.fromstring(workflow_block((target / "devspec/contracts/devspec.extract.md").read_text(encoding="utf-8")))
             refs = {protocol.attrib["ref"] for protocol in extract.find("protocols")}
             self.assertTrue({"ask", "run", "work", "repo-access"}.issubset(refs))
             outputs = {artifact.attrib["path"] for artifact in extract.find("outputs")}
@@ -254,7 +263,7 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("devspec/foundation/workflow-rules.md", outputs)
             self.assertIn("devspec/architecture/artifact-queue.md", outputs)
             self.assertTrue((target / "devspec/foundation/_template/technical-baseline.md").is_file())
-            self.assertTrue((target / "devspec/foundation/_template/extraction-coverage.md").is_file())
+            self.assertIn("## Coverage", (target / "devspec/foundation/_template/extraction-state.md").read_text(encoding="utf-8"))
             diagram_types = (target / "devspec/architecture/_template/diagram-types.md").read_text(encoding="utf-8")
             self.assertIn("Infrastructure topology", diagram_types)
             self.assertIn("Application landscape", diagram_types)
@@ -266,9 +275,7 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("Origin:** Observed | Developer-defined", structure_template)
 
     def test_extract_prepares_diagrams_and_requests_generation_confirmation(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "all", "--repo-state", "existing"])
+        with installed("all", "existing") as target:
             extract = (target / "devspec/contracts/devspec.extract.md").read_text(encoding="utf-8")
             diagram = (target / "devspec/contracts/devspec.diagram.md").read_text(encoding="utf-8")
             how_to = (Path(__file__).resolve().parents[1] / "docs/how-to.md").read_text(encoding="utf-8")
@@ -285,9 +292,7 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("/devspec.diagram DIA-002", how_to)
 
     def test_coding_standard_examples_are_extracted_and_can_be_developer_defined(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "all", "--repo-state", "existing"])
+        with installed("all", "existing") as target:
             extract = (target / "devspec/contracts/devspec.extract.md").read_text(encoding="utf-8")
             standards = (target / "devspec/contracts/devspec.coding-standards.md").read_text(encoding="utf-8")
             template = (target / "devspec/foundation/_template/coding-standards.md").read_text(encoding="utf-8")
@@ -305,14 +310,12 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("## Standards Examples", extract)
             self.assertIn("coding standards and their follow examples", implement)
     def test_command_scopes_and_closure_are_explicit(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "all", "--repo-state", "existing"])
+        with installed("all", "existing") as target:
             for command in ("projectcontext", "techstack", "codebase-structure", "coding-standards", "rules"):
                 contract = (target / f"devspec/contracts/devspec.{command}.md").read_text(encoding="utf-8")
                 self.assertIn("new-repository foundation authoring", contract)
                 self.assertIn("devspec.extract, not this command", contract)
-            diagram = ElementTree.fromstring(xml_block((target / "devspec/contracts/devspec.diagram.md").read_text(encoding="utf-8")))
+            diagram = ElementTree.fromstring(workflow_block((target / "devspec/contracts/devspec.diagram.md").read_text(encoding="utf-8")))
             diagram_refs = {protocol.attrib["ref"] for protocol in diagram.find("protocols")}
             self.assertIn("repo-access", diagram_refs)
             self.assertIn("targeted diagram", diagram.findtext("scope"))
@@ -323,13 +326,12 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("material classification question", change_request)
             review = (target / "devspec/contracts/devspec.review.md").read_text(encoding="utf-8")
             review_template = (target / "devspec/work-items/_template/review.md").read_text(encoding="utf-8")
-            self.assertIn("accepted, rework-required, plan-correction, or blocked", review)
-            self.assertIn("Outcome: accepted | rework-required | plan-correction | blocked", review_template)
+            for outcome in ("plan-correction", "rework-required", "blocked", "accepted"):
+                self.assertIn(f": {outcome}", review)
+            self.assertIn("Outcome: in-progress | accepted | rework-required | plan-correction | blocked", review_template)
             self.assertIn("Next action:", review_template)
     def test_installs_complete_compact_artifact_structure(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "all", "--repo-state", "new"])
+        with installed("all", "new") as target:
             self.assertTrue((target / "devspec/README.md").is_file())
             self.assertTrue((target / "devspec/glossary.md").is_file())
             self.assertTrue((target / "devspec/architecture/_template/artifact-queue.md").is_file())
@@ -340,16 +342,13 @@ class FrameworkTests(unittest.TestCase):
             sample_svg = ElementTree.parse(target / "devspec/architecture/_template/diagram-sample.svg").getroot()
             self.assertIsNotNone(sample_svg.find("{http://www.w3.org/2000/svg}title"))
             self.assertIsNotNone(sample_svg.find("{http://www.w3.org/2000/svg}desc"))
-            self.assertTrue((target / "devspec/foundation/_template/exploration-state.md").is_file())
             meta = (target / "devspec/work-items/_template/meta.md").read_text(encoding="utf-8")
             self.assertIn("stage:", meta)
             self.assertIn("run:", meta)
             self.assertIn("last:", meta)
 
     def test_diagram_contract_preserves_traceability_and_svg_quality(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"])
+        with installed("codex", "new") as target:
             diagram = (target / "devspec/contracts/devspec.diagram.md").read_text(encoding="utf-8")
             self.assertIn("non-duplicate diagrams", diagram)
             self.assertIn("index completed output in the overview", diagram)
@@ -362,9 +361,7 @@ class FrameworkTests(unittest.TestCase):
             self.assertTrue((target / "devspec/architecture/overview.md").is_file())
 
     def test_motion_diagram_sample_is_accessible_finite_and_self_contained(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "all", "--repo-state", "existing"])
+        with installed("all", "existing") as target:
             sample = target / "devspec/architecture/_template/diagram-motion-sample.svg"
             root = ElementTree.parse(sample).getroot()
             namespace = "{http://www.w3.org/2000/svg}"
@@ -399,9 +396,7 @@ class FrameworkTests(unittest.TestCase):
             self.assertTrue(any(path.attrib.get("pathLength") == "1" for path in root.findall(f".//{namespace}path")))
 
     def test_family_specific_diagram_templates_are_installed_and_well_formed(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "all", "--repo-state", "existing"])
+        with installed("all", "existing") as target:
             template_root = target / "devspec/architecture/_template"
             expected = (
                 "architecture-diagram.svg",
@@ -433,9 +428,7 @@ class FrameworkTests(unittest.TestCase):
 
     def test_diagram_templates_have_no_dangling_marker_references(self) -> None:
         """A marker-end pointing at a missing id renders a connector with no arrowhead."""
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "all", "--repo-state", "existing"])
+        with installed("all", "existing") as target:
             namespace = "{http://www.w3.org/2000/svg}"
             for path in sorted((target / "devspec/architecture/_template").glob("*.svg")):
                 with self.subTest(template=path.name):
@@ -460,7 +453,12 @@ class FrameworkTests(unittest.TestCase):
             main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"])
             contract = target / "devspec/contracts/devspec.story.md"
             contract.write_text("user change", encoding="utf-8")
+            # With nothing newer to deliver, init leaves the change alone and doctor reports it.
+            self.assertEqual(0, main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"]))
+            self.assertEqual("user change", contract.read_text(encoding="utf-8"))
+            pretend_older_version(target, "devspec/contracts/devspec.story.md")
             self.assertEqual(2, main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"]))
+            self.assertEqual("user change", contract.read_text(encoding="utf-8"))
 
     def test_doctor_reports_missing_contract(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -477,8 +475,7 @@ class FrameworkTests(unittest.TestCase):
             wrapper = target / ".claude/skills/devspec-story/SKILL.md"
             wrapper.write_text("<workflow />", encoding="utf-8")
             issues = doctor(target, "claude")
-            self.assertTrue(any("does not reference contract" in issue for issue in issues))
-            self.assertTrue(any("duplicates workflow logic" in issue for issue in issues))
+            self.assertTrue(any("changed since it was installed: .claude/skills/devspec-story/SKILL.md" in issue for issue in issues))
 
 
     def test_sync_renames_work_item_values_a_command_rename_left_behind(self) -> None:
@@ -510,7 +507,7 @@ class FrameworkTests(unittest.TestCase):
             # docs/ appears with the first attachment, so no record template may carry one.
             self.assertFalse((target / "devspec/work-items/_template/docs").exists())
             path.write_text(path.read_text(encoding="utf-8").replace("Always copy", "Move"), encoding="utf-8")
-            self.assertTrue(any("missing protocol requirement" in issue and "Always copy" in issue for issue in doctor(target, "codex")))
+            self.assertTrue(any("changed since it was installed: devspec/protocols/attachments.xml" in issue for issue in doctor(target, "codex")))
 
     def test_commit_protocol_is_installed_and_checked(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -525,7 +522,7 @@ class FrameworkTests(unittest.TestCase):
                            "never bypass hooks or commit signing", "commit only those and leave every other change as it is"):
                 with self.subTest(phrase):
                     path.write_text(original.replace(phrase, "removed"), encoding="utf-8")
-                    self.assertTrue(any("missing protocol requirement" in issue and phrase in issue for issue in doctor(target, "claude")))
+                    self.assertTrue(any("changed since it was installed: devspec/protocols/commit.xml" in issue for issue in doctor(target, "claude")))
 
     def test_pull_request_protocol_and_templates_are_installed_and_checked(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -541,11 +538,13 @@ class FrameworkTests(unittest.TestCase):
             for phrase in ("Check the content of every outgoing commit", "Never ask for, read, or store a token", "Never force a push, merge, approve"):
                 with self.subTest(phrase):
                     path.write_text(original.replace(phrase, "removed"), encoding="utf-8")
-                    self.assertTrue(any("missing protocol requirement" in issue and phrase in issue for issue in doctor(target, "claude")))
+                    self.assertTrue(any("changed since it was installed: devspec/protocols/pull-request.xml" in issue for issue in doctor(target, "claude")))
             path.write_text(original, encoding="utf-8")
             template = target / "devspec/pull-requests/_template/ui-api.md"
             template.write_text(template.read_text(encoding="utf-8").replace("## Before and after", "## Other"), encoding="utf-8")
-            self.assertTrue(any("ui-api.md: ## Before and after" in issue for issue in doctor(target, "claude")))
+            # A team may adapt a template, so doctor only mentions it.
+            self.assertEqual([], doctor(target, "claude"))
+            self.assertTrue(any("ui-api.md" in warning for warning in doctor_warnings(target, "claude")))
 
     def test_sync_moves_a_flat_quickfix_record_into_its_folder(self) -> None:
         # Quickfix records were single QF-*.md files before each quickfix got a folder for its docs/.
@@ -621,7 +620,7 @@ class FrameworkTests(unittest.TestCase):
             self.assertNotIn("Quickfix records moved", stdout.getvalue())
             self.assertEqual("flat\n", flat.read_text(encoding="utf-8"))
             self.assertEqual("foldered\n", foldered.read_text(encoding="utf-8"))
-            self.assertTrue(any("flat quickfix record cannot move" in issue for issue in doctor(target, "codex")))
+            self.assertTrue(any("flat quickfix record cannot be migrated" in issue for issue in doctor(target, "codex")))
 
     def test_sync_leaves_a_flat_quickfix_record_when_a_file_holds_its_folder_name(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -686,7 +685,7 @@ class FrameworkTests(unittest.TestCase):
             main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "new"])
             folder = target / "devspec/work-items/260101-01-export"
             folder.mkdir(parents=True)
-            (folder / "meta.md").write_text("---\nstage: implementation\nscope_revision: 3\n---\n", encoding="utf-8")
+            (folder / "meta.md").write_text("---\nstage: implementation\nrun: active\nnext: devspec.implement\nscope_revision: 3\n---\n", encoding="utf-8")
             brief = folder / "finalize.md"
             brief.write_bytes(
                 b"# Finalization\r\n\r\n- Scope revision: 2\r\n\r\n## Readiness\r\n\r\nready\r\n\r\n"
@@ -732,15 +731,13 @@ class FrameworkTests(unittest.TestCase):
             self.assertEqual(wrapped, brief.read_bytes())
 
     def test_lifecycle_contracts_are_complete_and_routable(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            main(["init", "--target", str(target), "--profile", "codex", "--repo-state", "existing"])
+        with installed("codex", "existing") as target:
             self.assertTrue((target / "devspec/lifecycle.md").is_file())
             required = {"entry", "outputs", "transitions", "closure"}
             valid_next = {f"devspec.{command.name}" for command in COMMANDS} | {"none", "return-to-caller", "resume-origin"}
             for command in COMMANDS:
                 contract = (target / f"devspec/contracts/devspec.{command.name}.md").read_text(encoding="utf-8")
-                workflow = ElementTree.fromstring(xml_block(contract))
+                workflow = ElementTree.fromstring(workflow_block(contract))
                 self.assertFalse(required - {child.tag for child in workflow})
                 transitions = workflow.find("transitions")
                 self.assertIsNotNone(transitions)
@@ -756,7 +753,7 @@ class FrameworkTests(unittest.TestCase):
             text = contract.read_text(encoding="utf-8").replace('next="devspec.story"', 'next="devspec.missing"')
             contract.write_text(text, encoding="utf-8")
             issues = doctor(target, "codex")
-            self.assertTrue(any("invalid lifecycle transition" in issue for issue in issues))
+            self.assertTrue(any("changed since it was installed: devspec/contracts/devspec.rules.md" in issue for issue in issues))
 
     def test_current_work_item_protocol_and_optional_ids_are_installed(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -770,7 +767,7 @@ class FrameworkTests(unittest.TestCase):
             for command in ("story", "refine", "tasks", "implement", "review", "clarify", "changerequest"):
                 with self.subTest(command=command):
                     contract = (target / f"devspec/contracts/devspec.{command}.md").read_text(encoding="utf-8")
-                    workflow = ElementTree.fromstring(xml_block(contract))
+                    workflow = ElementTree.fromstring(workflow_block(contract))
                     refs = {item.attrib["ref"] for item in workflow.find("protocols")}
                     self.assertIn("current-work-item", refs)
                     if command != "story":
@@ -780,12 +777,12 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("selected `meta.md` next action", how_to)
             self.assertIn("post-planning route", how_to)
             # Both the legacy path and the path a real violation takes today.
-            for forbidden in ("devspec/work-items/current.md", "devspec/current-work-item.json"):
+            for forbidden in ("devspec/work-items/current.md", "devspec/current-work-item.json", "devspec/repositories.json"):
                 tracked_context = target / forbidden
                 tracked_context.parent.mkdir(parents=True, exist_ok=True)
                 tracked_context.write_text("current: STORY-001\n", encoding="utf-8")
                 issues = doctor(target, "all")
-                self.assertTrue(any(f"tracked current-work-item artifact is not allowed: {forbidden}" in issue for issue in issues))
+                self.assertTrue(any(f"private per-worktree state must not be in the repository: {forbidden}" in issue for issue in issues))
                 tracked_context.unlink()
 
 if __name__ == "__main__":

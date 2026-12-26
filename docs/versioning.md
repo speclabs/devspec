@@ -9,10 +9,10 @@ Within 1.x, a minor or patch release does not break any of the following. Changi
 | Surface | Stable in 1.x |
 |---|---|
 | CLI commands | `init`, `doctor`, `diff`, `sync`, and `version`, with their current options. |
-| Exit codes | `0` on success. `1` when `doctor` finds errors, when `diff` finds drift, or when `sync` finds conflicts. |
-| Profiles | `all`, `copilot`, `codex`, `claude`, `cursor`, `gemini`, and `antigravity`. |
+| Exit codes | `0` on success. `1` when `doctor` finds errors, when `diff` finds drift, or when `sync` finds conflicts. `2` when a command cannot run, such as a wrong option, a damaged install manifest, files a newer CLI installed, or `init` meeting files from another version. |
+| Profiles | `all`, `copilot`, `codex`, `claude`, `cursor`, `gemini`, and `antigravity`, alone or several separated by commas. |
 | Workflow commands | The 20 `devspec.*` commands in `devspec/command-registry.md` keep their names, and their wrappers keep their install locations. |
-| Ownership | `init` and `sync` never overwrite project-owned files (`devspec/constitution.md`, `devspec/foundation/repository-state.md`, `devspec/architecture/overview.md`, `devspec/architecture/artifact-queue.md`), even with `--force`. `sync` changes your work-item and quickfix records only to apply a listed migration, keeps their content, and never deletes a file. |
+| Ownership | `init` and `sync` never overwrite project-owned files (`devspec/constitution.md`, `devspec/foundation/repository-state.md`, `devspec/architecture/overview.md`, `devspec/architecture/artifact-queue.md`), even with `--force`. In `AGENTS.md`, they change only the block between the devspec markers. `sync` changes your work-item and quickfix records only to apply a listed migration, and keeps their content. It deletes a file only with `--prune`, and then only a retired framework file nobody changed. |
 | Record layout | Work items in `devspec/work-items/<id>/`, the `meta.md` keys and stage values, `## Revision <n>` / `### Pass <k>` sections, quickfixes in `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`, and attachments in each record's `docs/` folder. |
 | Install manifest | `devspec/.install-manifest.json` with `schema_version` 1. |
 
@@ -27,7 +27,7 @@ Within 1.x, a minor or patch release does not break any of the following. Changi
 
 - Any 1.x release upgrades any earlier 1.x installation with `devspec sync` and no manual steps.
 - Installations from 0.2.x and 0.3.x stay upgradable throughout 1.x. `sync` keeps their migrations, and tests upgrade real installations made by those published releases.
-- When a release retires a framework file, `sync` keeps it and `diff` lists it as a retained obsolete file until you delete it.
+- When a release retires a framework file, `sync` keeps it and `diff` lists it as a retained obsolete file until you run `sync --prune` or delete it.
 
 ## Deprecation
 

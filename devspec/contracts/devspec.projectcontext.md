@@ -2,7 +2,7 @@
 
 Capture product purpose, users, outcomes, and scope boundaries.
 
-Invocation: `/devspec.projectcontext`
+Invocation: `/devspec.projectcontext`, or `/devspec.projectcontext Managers now approve refunds`
 
 <workflow command="devspec.projectcontext">
   <purpose>Capture product purpose, users, outcomes, and scope boundaries.</purpose>
@@ -14,13 +14,16 @@ Invocation: `/devspec.projectcontext`
     <protocol ref="repo-access" />
   </protocols>
   <scope>Use for new-repository foundation authoring or an explicitly requested targeted update. Use devspec.extract, not this command, to establish an existing-system baseline.</scope>
-  <input>Product context, a confirmed source, or an explicit durable-principle promotion or retirement.</input>
+  <input>Product context, a role, a business workflow, a confirmed source, or an explicit durable-principle promotion or retirement.</input>
   <rules>
     <rule>Capture purpose, users, outcomes, boundaries, and delivery context only. When the developer explicitly promotes or retires a rare cross-work-item principle, update `devspec/constitution.md` with its stable `CP-###` ID, evidence, state, and append-only history; do not infer a promotion.</rule>
+    <rule>Record a role with its responsibilities and permission boundary in roles.md, and a business workflow with its trigger, outcome, and participating roles in workflows.md, when the developer describes one or a targeted update corrects one. In the new foundation chain, ask for the main roles and workflows once, and record none when the developer has none to give yet.</rule>
   </rules>
-  <entry>New foundation chain with project context absent, an explicit targeted update, or this command's own blocked run resumed by devspec.clarify from its Run State row; reject an existing-system baseline request.</entry>
+  <entry stages="foundation">New foundation chain with project context absent, an explicit targeted update, or this command's own unfinished run in its Run State row, resumed directly or by devspec.clarify; reject an existing-system baseline request.</entry>
   <outputs>
     <artifact path="devspec/foundation/project-context.md" />
+    <artifact path="devspec/foundation/roles.md" />
+    <artifact path="devspec/foundation/workflows.md" />
     <artifact path="devspec/constitution.md" />
     <artifact path="devspec/foundation/decisions.md" />
     <artifact path="devspec/foundation/codebase-structure.md" />

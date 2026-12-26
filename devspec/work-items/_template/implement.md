@@ -5,7 +5,7 @@
 ### Pass <k>
 
 - Scope revision: <n>
-- Changed-work baseline: base <revision>; compared <revision or working-tree>; changed paths: <list>
+- Changed-work baseline: base <revision, recorded before the work item's first edit>; already changed then: <list or none>; compared <revision or working-tree>; changed paths: <list>; outside this work item: <path and what owns it, or none>; repeat this line for each repository
 - Status: active | blocked | complete | superseded
 
 #### Approach Pre-pass
@@ -18,12 +18,24 @@ Recorded once before the first edit of the pass. It never adds, drops, or merges
 | Overlapping edits | | |
 | Order | | |
 
+Every rule, principle, and decision the review will verify, with the check that proves it. A row without one is a plan gap for `devspec.tasks`.
+
+| Rule, principle, or decision | Validation-plan check |
+|---|---|
+
 #### Tasks
 
 | Task | Decision or rule IDs | Changed areas | Before the change | Validation | Outcome |
 |---|---|---|---|---|---|
 
 Before the change holds the failing result of each check the plan marks `Fails first: yes`, or the passing result when the change keeps behavior the same. Validation holds the result after the change.
+
+#### Defects Found
+
+One row per defect found in this work before the review, by `devspec.investigate` or by `devspec.implement` itself. Status is open or fixed. `devspec.implement` fixes every open row before the handover, and `devspec.review` treats one that is still open as a finding.
+
+| ID | Defect and proven cause (`file:line`) | Check that fails until the fix | Temporary changes | Task | Status |
+|---|---|---|---|---|---|
 
 #### Attachments Applied
 
