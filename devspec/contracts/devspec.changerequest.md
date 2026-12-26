@@ -2,7 +2,7 @@
 
 Append one related post-planning requirement without rewriting history, or withdraw a work item the developer drops.
 
-Invocation: `/devspec.changerequest [work-item-id] Add JSON export`, or `/devspec.changerequest [work-item-id] withdraw: <reason>`
+Invocation: `/devspec-changerequest [work-item-id] Add JSON export`, or `/devspec-changerequest [work-item-id] withdraw: <reason>`
 
 <workflow command="devspec.changerequest">
   <purpose>Append one related post-planning requirement without rewriting history, or withdraw a work item the developer drops.</purpose>

@@ -2,7 +2,7 @@
 
 Make one draft story buildable through scoped review and material questions.
 
-Invocation: `/devspec.refine [work-item-id]`
+Invocation: `/devspec-refine [work-item-id]`
 
 <workflow command="devspec.refine">
   <purpose>Make one draft story buildable through scoped review and material questions.</purpose>

@@ -2,7 +2,7 @@
 
 Push the current branch and open one pull request with a clear title, description, and evidence.
 
-Invocation: `/devspec.pullrequest [hint]`
+Invocation: `/devspec-pullrequest [hint]`
 
 <workflow command="devspec.pullrequest">
   <purpose>Push the current branch and open one pull request with a clear title, description, and evidence.</purpose>

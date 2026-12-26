@@ -2,7 +2,7 @@
 
 Create one evidence-backed diagram with duplicate checks and durable queue state.
 
-Invocation: `/devspec.diagram runtime architecture format=svg motion=none|explain`
+Invocation: `/devspec-diagram runtime architecture format=svg motion=none|explain`
 
 <workflow command="devspec.diagram">
   <purpose>Create one evidence-backed diagram with duplicate checks and durable queue state.</purpose>

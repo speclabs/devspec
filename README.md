@@ -31,16 +31,18 @@ With `uvx`, type `uvx devspec` wherever these pages say `devspec`. Before a fram
 
 ## Supported agent hosts
 
-| Agent host | Profile | Installed wrapper | Invoke a command |
+Type `/devspec-<command>` in every host, or `$devspec-<command>` in Codex.
+
+| Agent host | Profile | Installed wrapper | Type |
 |---|---|---|---|
 | GitHub Copilot | `copilot` | `.github/skills/`, `.github/agents/`, and `.github/instructions/devspec.instructions.md` | `/devspec-story`, or pick the `devspec.story` agent |
-| OpenAI Codex | `codex` | `AGENTS.md` | Ask for `devspec.story` |
+| OpenAI Codex | `codex` | `.agents/skills/` and `AGENTS.md` | `$devspec-story`; its app also lists `/devspec-story` |
 | Claude Code | `claude` | `.claude/skills/` | `/devspec-story` |
-| Cursor | `cursor` | `.cursor/rules/devspec-workflow.mdc` | Ask for `devspec.story` |
-| Gemini CLI | `gemini` | `.gemini/commands/devspec/` | `/devspec:story` |
-| Google Antigravity | `antigravity` | `.agents/skills/` | Ask for the `devspec-story` skill |
+| Cursor, now Grok Build | `cursor` | `.agents/skills/` and `.cursor/rules/devspec-workflow.mdc` | `/devspec-story` |
+| Gemini CLI, 0.34.0 or later | `gemini` | `.agents/skills/` | `/devspec-story` |
+| Google Antigravity | `antigravity` | `.agents/skills/` | `/devspec-story` |
 
-Each wrapper only points at its contract in `devspec/contracts/`, so every host runs the same workflow. The `all` profile installs every wrapper.
+Each wrapper only points at its contract in `devspec/contracts/`, so every host runs the same workflow. Codex, Cursor, Gemini CLI, and Antigravity share the skills in `.agents/skills/`. The `all` profile installs every wrapper. Saved records name a command as `devspec.story`, whatever host wrote them.
 
 ## Choose a workflow route
 

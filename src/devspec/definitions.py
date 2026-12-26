@@ -71,33 +71,3 @@ def install_files() -> tuple[Path, ...]:
 
 
 COMMANDS = load_commands()
-
-# Reading order for human-facing command lists. COMMANDS is sorted by filename, which would
-# open every listing with changerequest and hide the route the commands actually follow.
-LIFECYCLE_ORDER = (
-    "extract",
-    "projectcontext",
-    "techstack",
-    "codebase-structure",
-    "coding-standards",
-    "rules",
-    "story",
-    "refine",
-    "clarify",
-    "changerequest",
-    "tasks",
-    "implement",
-    "review",
-    "diagram",
-    "investigate",
-    "quickfix",
-    "peerreview",
-    "commit",
-    "pullrequest",
-    "walkthrough",
-)
-
-
-def lifecycle_commands() -> tuple[Command, ...]:
-    by_name = {command.name: command for command in COMMANDS}
-    return tuple(by_name[name] for name in LIFECYCLE_ORDER)

@@ -13,7 +13,7 @@ from xml.etree import ElementTree
 from devspec import __version__
 from devspec.cli import main
 from devspec.definitions import COMMANDS, workflow_block
-from devspec.framework import MANIFEST_PATH, PROFILES, doctor, doctor_warnings, install_framework
+from devspec.framework import ADAPTERS, MANIFEST_PATH, PROFILES, doctor, doctor_warnings, host_files, install_framework
 
 
 _INSTALLED = tempfile.TemporaryDirectory()
@@ -35,6 +35,13 @@ def pretend_older_version(target: Path, name: str) -> None:
     manifest = json.loads(path.read_text(encoding="utf-8"))
     next(entry for entry in manifest["files"] if entry["path"] == name)["sha256"] = "0" * 64
     path.write_text(json.dumps(manifest), encoding="utf-8")
+
+
+# Written out rather than imported, so a changed folder in the installer fails a test.
+HOST_SKILLS = {
+    "copilot": ".github/skills", "claude": ".claude/skills",
+    "codex": ".agents/skills", "cursor": ".agents/skills", "gemini": ".agents/skills", "antigravity": ".agents/skills",
+}
 
 
 class FrameworkTests(unittest.TestCase):
@@ -228,21 +235,39 @@ class FrameworkTests(unittest.TestCase):
                         # An unquoted colon-space would make the YAML header invalid.
                         self.assertNotIn(": ", fields["description"])
 
-    def test_commands_start_only_when_the_developer_asks(self) -> None:
-        with installed("all", "new") as target:
-            manual = "\ndisable-model-invocation: true\n"
+    def test_every_host_starts_a_command_by_the_same_name(self) -> None:
+        # Gemini used /devspec:story, and Codex and Cursor had no command to type at all.
+        self.assertEqual(set(ADAPTERS), set(HOST_SKILLS))
+        for host, folder in HOST_SKILLS.items():
+            files = {item.path.as_posix(): item.content for item in host_files(host)}
+            self.assertIn(f"{folder}/devspec-continue/SKILL.md", files)
             for command in COMMANDS:
-                skill = f"skills/devspec-{command.name}"
-                for wrapper in (f".github/{skill}/SKILL.md", f".claude/{skill}/SKILL.md", f".github/agents/devspec.{command.name}.agent.md"):
-                    with self.subTest(wrapper=wrapper):
-                        self.assertIn(manual, (target / wrapper).read_text(encoding="utf-8").split("---\n")[1])
-                with self.subTest(wrapper=f".agents/{skill}"):
-                    self.assertIn("Run only when the developer asks for this command.\n", (target / f".agents/{skill}/SKILL.md").read_text(encoding="utf-8"))
-                    self.assertEqual("policy:\n  allow_implicit_invocation: false\n", (target / f".agents/{skill}/agents/openai.yaml").read_text(encoding="utf-8"))
+                with self.subTest(host=host, command=command.name):
+                    self.assertIn(f"Read and execute `devspec/contracts/devspec.{command.name}.md`", files[f"{folder}/devspec-{command.name}/SKILL.md"])
+            # Gemini CLI renames both when a command file and a skill share a name.
+            self.assertFalse([path for path in files if path.startswith(".gemini/")])
+
+    def test_no_host_ships_a_command_that_starts_by_itself(self) -> None:
+        # In an `all` install the hosts that share a folder hide each other's mistakes, so check each alone.
+        for host, folder in HOST_SKILLS.items():
+            files = {item.path.as_posix(): item.content for item in host_files(host)}
+            for command in COMMANDS:
+                skill = f"{folder}/devspec-{command.name}"
+                wrappers = [f"{skill}/SKILL.md"] + ([f".github/agents/devspec.{command.name}.agent.md"] if host == "copilot" else [])
+                with self.subTest(host=host, command=command.name):
+                    for wrapper in wrappers:
+                        self.assertIn("\ndisable-model-invocation: true\n", files[wrapper].split("---\n")[1])
+                    if folder == ".agents/skills":
+                        # Antigravity and Gemini CLI have no manual-only setting, so the description says it too.
+                        self.assertIn("Run only when the developer asks for this command.\n", files[f"{skill}/SKILL.md"])
+                        self.assertEqual("policy:\n  allow_implicit_invocation: false\n", files[f"{skill}/agents/openai.yaml"])
+
+    def test_a_bare_continue_and_a_question_reach_the_agent(self) -> None:
+        with installed("all", "new") as target:
             # A bare "continue" reaches the model only through a skill it may start.
             for folder in (".github", ".claude", ".agents"):
                 resume = (target / folder / "skills/devspec-continue/SKILL.md").read_text(encoding="utf-8")
-                self.assertNotIn(manual, resume)
+                self.assertNotIn("disable-model-invocation", resume)
                 self.assertIn("devspec/protocols/current-work-item.xml", resume)
                 self.assertIn("run only the next action its record saved", resume)
                 self.assertFalse((target / folder / "skills/devspec-continue/agents").exists())
@@ -250,6 +275,10 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn('applyTo: "**"', instructions)
             self.assertIn("run only the saved next action", instructions)
             self.assertIn("A question about a command does not run it.", instructions)
+            for path in ("AGENTS.md", ".cursor/rules/devspec-workflow.mdc"):
+                guidance = (target / path).read_text(encoding="utf-8")
+                self.assertIn("When the developer asks to run `devspec-<command>` or `devspec.<command>`", guidance)
+                self.assertIn("`devspec/command-registry.md` lists the commands, and `devspec-continue` means `continue`", guidance)
             # The Copilot harness, Copilot CLI, and github.com never load prompt files.
             self.assertFalse((target / ".github/prompts").exists())
 
@@ -283,13 +312,11 @@ class FrameworkTests(unittest.TestCase):
             self.assertIn("Yes — generate all listed diagrams", extract)
             self.assertIn("No — prepare the list only", extract)
             self.assertIn("Choose diagrams — enter the IDs or subjects to generate", extract)
-            self.assertIn("devspec.diagram &lt;DIA-ID-or-subject&gt;", extract)
-            # A fixed slash form is wrong in every host whose commands are skills.
-            self.assertNotIn("/devspec.diagram", extract)
-            self.assertIn("the way this agent host invokes it", extract)
+            self.assertIn("/devspec-diagram &lt;DIA-ID-or-subject&gt;", extract)
+            self.assertIn("in the form the run protocol gives", extract)
             self.assertIn("do not generate an SVG", extract)
             self.assertIn("Accept a stable queued `DIA-###` ID", diagram)
-            self.assertIn("/devspec.diagram DIA-002", how_to)
+            self.assertIn("/devspec-diagram DIA-002", how_to)
 
     def test_coding_standard_examples_are_extracted_and_can_be_developer_defined(self) -> None:
         with installed("all", "existing") as target:
@@ -771,7 +798,7 @@ class FrameworkTests(unittest.TestCase):
                     refs = {item.attrib["ref"] for item in workflow.find("protocols")}
                     self.assertIn("current-work-item", refs)
                     if command != "story":
-                        self.assertIn(f"/devspec.{command} [work-item-id]", contract)
+                        self.assertIn(f"/devspec-{command} [work-item-id]", contract)
             how_to = (Path(__file__).resolve().parents[1] / "docs/how-to.md").read_text(encoding="utf-8")
             self.assertIn("Continue current work without an ID", how_to)
             self.assertIn("selected `meta.md` next action", how_to)

@@ -2,7 +2,7 @@
 
 Explain how a feature or code area works, or what a planned change would affect, with evidence and without changing anything.
 
-Invocation: `/devspec.walkthrough How does order export work?`, `/devspec.walkthrough impact: add a currency to order totals`, or no subject for a tour of the repository
+Invocation: `/devspec-walkthrough How does order export work?`, `/devspec-walkthrough impact: add a currency to order totals`, or no subject for a tour of the repository
 
 <workflow command="devspec.walkthrough">
   <purpose>Explain how a feature or code area works, or what a planned change would affect, with evidence and without changing anything.</purpose>

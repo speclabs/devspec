@@ -2,7 +2,7 @@
 
 Implement ready tasks one by one with focused validation and hand the changed work to devspec.review.
 
-Invocation: `/devspec.implement [work-item-id]`, or `/devspec.implement Rename add_customer to register_customer`
+Invocation: `/devspec-implement [work-item-id]`, or `/devspec-implement Rename add_customer to register_customer`
 
 <workflow command="devspec.implement">
   <purpose>Implement ready tasks one by one with focused validation and hand the changed work to devspec.review.</purpose>

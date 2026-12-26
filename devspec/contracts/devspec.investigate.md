@@ -2,7 +2,7 @@
 
 Reproduce one defect, prove its cause with evidence, and hand it to the command that fixes it.
 
-Invocation: `/devspec.investigate Orders export fails for managers`
+Invocation: `/devspec-investigate Orders export fails for managers`
 
 <workflow command="devspec.investigate">
   <purpose>Reproduce one defect, prove its cause with evidence, and hand it to the command that fixes it.</purpose>

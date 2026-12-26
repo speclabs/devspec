@@ -21,10 +21,10 @@ Copy `devspec/` and the folder or file for the agent host into the target reposi
 | Profile | Copy from the `main` checkout | Copy into the target repository |
 |---|---|---|
 | Copilot | `devspec/`, `.github/skills/devspec-*/`, `.github/agents/devspec.*`, `.github/instructions/devspec.instructions.md` | `devspec/`, `.github/skills/devspec-*/`, `.github/agents/devspec.*`, `.github/instructions/devspec.instructions.md` |
-| Codex | `devspec/`, `AGENTS.md` | `devspec/`, `AGENTS.md`; when the target already has one, copy only the block between the devspec markers into it |
+| Codex | `devspec/`, `.agents/`, `AGENTS.md` | `devspec/`, `.agents/`, `AGENTS.md`; when the target already has one, copy only the block between the devspec markers into it |
 | Claude | `devspec/`, `.claude/` | `devspec/`, `.claude/` |
-| Cursor | `devspec/`, `.cursor/` | `devspec/`, `.cursor/` |
-| Gemini | `devspec/`, `.gemini/` | `devspec/`, `.gemini/` |
+| Cursor | `devspec/`, `.agents/`, `.cursor/` | `devspec/`, `.agents/`, `.cursor/` |
+| Gemini | `devspec/`, `.agents/` | `devspec/`, `.agents/` |
 | Antigravity | `devspec/`, `.agents/` | `devspec/`, `.agents/` |
 
 Do not pre-copy individual foundation or work-item templates. When an agent needs a missing target artifact, the shared `work` protocol creates it from the matching `_template`; creating a work item initializes `story.md`, `meta.md`, and `decisions.md` from `devspec/work-items/_template`, and each later file, such as `tasks.md`, is created when the command that owns it first writes it. A `docs/` folder is added to a work item or quickfix only for an attachment or a visual sample.
@@ -80,7 +80,7 @@ When updating from 0.3.x:
 
 - Move each `devspec/quickfixes/QF-<number>-<slug>.md` to `devspec/quickfixes/QF-<number>-<slug>/quickfix.md` without changing its content.
 - Delete `devspec/contracts/devspec.finalize.md` and the copied `devspec.finalize` wrappers; `devspec.tasks` replaces it. Keep `devspec/work-items/_template/finalize.md`.
-- Delete the copied `.github/prompts/devspec.*.prompt.md` files; `.github/skills/` replaces them. Delete the copied `.agents/skills/devspec-*.md` files; each Antigravity skill now has its own folder. Delete `discovery-exclusions.md`, `exploration-state.md`, and `extraction-coverage.md` from `devspec/foundation/_template/`; `extraction-state.md` there replaces them.
+- Delete the copied `.github/prompts/devspec.*.prompt.md` files; `.github/skills/` replaces them. Delete the copied `.agents/skills/devspec-*.md` files; each skill now has its own folder. Delete the copied `.gemini/commands/devspec/` folder; Gemini CLI reads `.agents/skills/` now. Delete `discovery-exclusions.md`, `exploration-state.md`, and `extraction-coverage.md` from `devspec/foundation/_template/`; `extraction-state.md` there replaces them.
 - In each work item's `meta.md`, change `stage: finalization` to `stage: tasks` and `devspec.finalize` to `devspec.tasks` in `next` and `resume`, and delete the `finalized_revision` line.
 - In `AGENTS.md`, delete the old devspec heading, sentence, and command list before adding the marked block, so the commands are not listed twice.
 - In each `finalize.md`, `tasks.md`, `implement.md`, and `review.md` without a `## Revision` heading, add `## Revision <n>` and `### Pass 1` under the title and move the existing headings down two levels.

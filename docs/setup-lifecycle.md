@@ -6,7 +6,7 @@ Use this guide only after installing the devspec CLI through `uvx`, `uv tool`, `
 
 ![CLI installation and maintenance flow](assets/maintenance-flow.svg)
 
-The terminal CLI is `devspec`. After initialization, the installed agent wrappers expose the `devspec.*` workflow commands. They are intentionally different interfaces.
+The terminal CLI is `devspec`. After initialization, the installed agent wrappers add the workflow commands, such as `/devspec-story`. They are intentionally different interfaces.
 
 ## Command map
 
@@ -20,7 +20,7 @@ With `uvx`, type `uvx devspec` wherever this guide says `devspec`.
 | Validate | `devspec doctor --target <path>` | Read-only check of the installed files and of every saved work-item and quickfix state. Exits 1 on errors. |
 | Compare installed framework files | `devspec diff --target <path>` | Read-only drift report. Exits 1 when files are missing, modified, stale, obsolete, or recorded under another profile. |
 | Synchronize canonical artifacts | `devspec sync --target <path> --dry-run` | Preview, then run without `--dry-run`. `--force` replaces framework files you changed, and `--prune` deletes retired ones you did not. |
-| Run delivery work | Agent command such as `devspec.story` or `devspec.quickfix` | Use after initialization; see the [workflow guide](workflows.md). |
+| Run delivery work | Agent command such as `/devspec-story` or `/devspec-quickfix` | Use after initialization; see the [workflow guide](workflows.md). |
 
 `--profile` takes `all`, one agent host, or several separated by commas, such as `claude,codex`. Leave it out of `doctor`, `diff`, and `sync` to use the hosts recorded in `devspec/.install-manifest.json`.
 
@@ -55,7 +55,7 @@ devspec init --target D:\Code\orders --profile copilot --repo-state new
 devspec doctor --target D:\Code\orders --profile copilot
 ```
 
-`all` installs the files for every supported host. Name only the hosts your team uses when you can: some editors read more than one host's skill folder, and then list every command twice.
+`all` installs the files for every supported host. Name only the hosts your team uses when you can: some editors read more than one host's skill folder, and may then list a command twice. Both entries do the same.
 
 Commit the installed files, including `devspec/.install-manifest.json`. `sync` compares against that manifest to tell a stale packaged file from a local edit.
 
@@ -141,7 +141,7 @@ devspec sync --target D:\Code\orders --profile claude,codex --prune
 
 ## 7. Start using the workflow
 
-For a new repository, start with `devspec.projectcontext`. For an existing repository, start with `devspec.extract`. Then follow the route in [the workflow guide](workflows.md). Use `devspec.quickfix` only for one localized, low-risk change.
+For a new repository, start with `/devspec-projectcontext`. For an existing repository, start with `/devspec-extract`. Then follow the route in [the workflow guide](workflows.md). Use `/devspec-quickfix` only for one localized, low-risk change.
 
 ## Upgrade from devspec 0.3.x
 
@@ -172,14 +172,14 @@ What changes in your repository:
 | `finalize.md`, `tasks.md`, `implement.md`, `review.md` | Wraps the old content in `## Revision <n>` and `### Pass 1`, with its headings two levels lower and the rest unchanged |
 | `devspec/quickfixes/QF-<number>-<slug>.md` | Moves it unchanged to `QF-<number>-<slug>/quickfix.md`. When that file already exists, it leaves both and tells you; merge them by hand |
 | `AGENTS.md` | Moves devspec's instructions into a marked block and keeps everything you added |
-| Retired files, such as `.github/prompts/devspec.*.prompt.md` and `.agents/skills/devspec-*.md` | Deletes the ones you did not change, with `--prune` |
+| Retired files, such as `.github/prompts/devspec.*.prompt.md`, `.agents/skills/devspec-*.md`, and `.gemini/commands/devspec/` | Deletes the ones you did not change, with `--prune` |
 
 What your team will notice:
 
 - **The route ends in a review.** `devspec.implement` hands over and never reviews its own work. `devspec.review` is the only command that completes a work item. A work item already at `stage: review` carries on there, and one whose tasks are all complete runs `devspec.implement` once more to record its handover.
-- **Copilot commands use a hyphen.** They are agent skills now, so type `/devspec-story` instead of `/devspec.story`. Copilot and Claude Code no longer start a command by themselves; type it, or say `continue`.
+- **One command form.** Type `/devspec-story` in every agent tool, instead of `/devspec.story` in Copilot and `/devspec:story` in Gemini CLI. Codex uses `$devspec-story`. Codex, Cursor, and Gemini CLI now get skills in `.agents/skills/`, so commit that folder. Gemini CLI has to be 0.34.0 or later. Run `sync --prune` when you use it: its old commands in `.gemini/commands/devspec/` still answer to `/devspec:story` until then. Commands no longer start by themselves; type one, or say `continue`.
 - **A security exception needs a second person.** One confirmed only by an agent, or only by the developer who raised it, stays proposed until a named reviewer approves it.
-- **Older plans stay valid.** A plan written before the Fails first column is not held to it. Foundation records are never created by `sync`; run a targeted command to add one, such as `/devspec.coding-standards` for `ui-standards.md`.
+- **Older plans stay valid.** A plan written before the Fails first column is not held to it. Foundation records are never created by `sync`; run a targeted command to add one, such as `/devspec-coding-standards` for `ui-standards.md`.
 - **Folder paths leave Git.** `codebase-structure.md` no longer needs the path of a repository on someone's machine. An old one still works and is replaced the next time that row is written.
 
 Run `sync` again after merging a branch that still carried old records. A manual-copy installation has no `sync`; follow the [manual copy guide](manual-copy.md#5-update-manually).
@@ -206,7 +206,7 @@ devspec 0.3.0 replaced the 0.2.x framework. Commands are now contracts in `devsp
    devspec doctor --target . --profile all
    ```
 
-4. Review the retained obsolete files that `sync` lists, then delete the unchanged ones with `devspec sync --target . --prune`. They are framework files that later releases no longer ship, such as `devspec/adapters/`, `GEMINI.md`, `.agents/rules/`, `.github/skills/exploration-recovery/`, `.github/prompts/README.md`, `.github/prompts/PATTERNS.md`, the `.github/prompts/devspec.*.prompt.md` files, and the flat `.agents/skills/devspec-*.md` files. A file you changed is kept; delete it yourself once nothing references it. When your `AGENTS.md` had local changes, remove its old 0.2.x instructions by hand: `sync` cannot tell them from yours. Project records that 0.2.x tracked, such as `devspec/foundation/*.md` outside `_template/` and your work items, stay in place. `doctor` lists a 0.2.x work item as a warning, because no command can continue it: open a new one with `devspec.story` for any work left in it.
+4. Review the retained obsolete files that `sync` lists, then delete the unchanged ones with `devspec sync --target . --prune`. They are framework files that later releases no longer ship, such as `devspec/adapters/`, `GEMINI.md`, `.agents/rules/`, `.github/skills/exploration-recovery/`, `.github/prompts/README.md`, `.github/prompts/PATTERNS.md`, the `.github/prompts/devspec.*.prompt.md` files, the flat `.agents/skills/devspec-*.md` files, and the `.gemini/commands/devspec/` folder. A file you changed is kept; delete it yourself once nothing references it. When your `AGENTS.md` had local changes, remove its old 0.2.x instructions by hand: `sync` cannot tell them from yours. Project records that 0.2.x tracked, such as `devspec/foundation/*.md` outside `_template/` and your work items, stay in place. `doctor` lists a 0.2.x work item as a warning, because no command can continue it: open a new one with `/devspec-story` for any work left in it.
 5. Commit the result, including `devspec/.install-manifest.json`.
 
 If `sync` reports a conflict, that file differs from what 0.2.x installed. `devspec/glossary.md` was project-owned in 0.2.x and is framework-owned now, so a customized glossary conflicts: copy your terms aside, resolve every other listed conflict the same way, run `sync --force`, and merge your terms back.

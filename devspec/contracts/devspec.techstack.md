@@ -2,7 +2,7 @@
 
 Capture evidence-backed runtime, frameworks, data, tooling, and delivery constraints.
 
-Invocation: `/devspec.techstack`
+Invocation: `/devspec-techstack`
 
 <workflow command="devspec.techstack">
   <purpose>Capture evidence-backed runtime, frameworks, data, tooling, and delivery constraints.</purpose>

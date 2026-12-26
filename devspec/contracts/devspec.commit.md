@@ -2,7 +2,7 @@
 
 Summarize the current uncommitted changes as Conventional Commits messages and commit them.
 
-Invocation: `/devspec.commit [hint]`
+Invocation: `/devspec-commit [hint]`
 
 <workflow command="devspec.commit">
   <purpose>Summarize the current uncommitted changes as Conventional Commits messages and commit them.</purpose>

@@ -2,7 +2,7 @@
 
 Resolve one active blocker and resume its originating stage.
 
-Invocation: `/devspec.clarify [work-item-id]`, or name a blocked quickfix or foundation command: `/devspec.clarify QF-7`, `/devspec.clarify devspec.rules`
+Invocation: `/devspec-clarify [work-item-id]`, or name a blocked quickfix or foundation command: `/devspec-clarify QF-7`, `/devspec-clarify rules`
 
 <workflow command="devspec.clarify">
   <purpose>Resolve one active blocker and resume its originating stage.</purpose>

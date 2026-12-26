@@ -1,2 +1,0 @@
-description = "Append one related post-planning requirement without rewriting history, or withdraw a work item the developer drops."
-prompt = "Read and execute devspec/contracts/devspec.changerequest.md"
