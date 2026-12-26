@@ -17,8 +17,8 @@ from xml.etree import ElementTree
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
-from devspec.definitions import COMMANDS, LIFECYCLE_ORDER, lifecycle_commands  # noqa: E402
-from devspec.framework import PROJECT_OWNED, doctor, file_status, managed_payload  # noqa: E402
+from devspec.definitions import COMMANDS  # noqa: E402
+from devspec.framework import ADAPTERS, PROJECT_OWNED, doctor, file_status, host_files, managed_payload  # noqa: E402
 
 CONTRACTS = REPO / "devspec/contracts"
 PROTOCOLS = tuple(path.stem for path in sorted((REPO / "devspec/protocols").glob("*.xml")))
@@ -229,9 +229,6 @@ class RepositoryIsCurrentTests(unittest.TestCase):
 
 
 class ContractSchemaTests(unittest.TestCase):
-    def test_every_command_has_a_lifecycle_position(self) -> None:
-        self.assertEqual(sorted(LIFECYCLE_ORDER), sorted(c.name for c in COMMANDS))
-
     def test_heading_summary_matches_purpose(self) -> None:
         for command in COMMANDS:
             with self.subTest(command.name):
@@ -731,13 +728,41 @@ class RouteGraphTests(unittest.TestCase):
         template = (REPO / "devspec/work-items/_template/finalize.md").read_text(encoding="utf-8")
         self.assertIn("How to undo it", template[template.index("##### Rollout and Compatibility"):template.index("#### Documentation and Record Impact")])
 
-    def test_a_suggested_command_can_be_pasted_into_the_host(self) -> None:
-        # Agents told Claude Code users to run `/devspec.review`, which no installed command matches.
+    def test_one_command_form_is_shown_everywhere(self) -> None:
+        # The guides showed `/devspec.story`, which no host accepts, and agents suggested it too.
         closure = ElementTree.fromstring(protocol_text("run")).findtext("closure")
-        self.assertIn("Write every command you show the developer the way this agent host invokes it", closure)
+        self.assertIn("Write every command you show the developer as `/devspec-story`, or in Codex always as `$devspec-story`", closure)
         self.assertIn("records keep the name `devspec.story`", closure)
-        for path in (".claude/skills/devspec-story/SKILL.md", ".github/skills/devspec-story/SKILL.md", ".gemini/commands/devspec/story.toml"):
-            self.assertTrue((REPO / path).is_file(), f"the example in the rule must match an installed command: {path}")
+        names = "|".join(command.name for command in COMMANDS)
+        unusable = re.compile(rf"/devspec[.:]({names}|continue|<command>)(?![\w-]|\.(?:md|agent|prompt))")
+        pages = [REPO / "README.md", *sorted((REPO / "docs").glob("*.md")), REPO / "devspec/README.md", REPO / "packaging/README.md"]
+        pages += [path for folder in ("contracts", "protocols") for path in sorted((REPO / "devspec" / folder).iterdir())]
+        pages += sorted((REPO / "devspec").glob("*/_template/*.md"))
+        for page in pages:
+            with self.subTest(page=page.relative_to(REPO).as_posix()):
+                # Upgrade notes name the forms that earlier releases used.
+                current = page.read_text(encoding="utf-8").split("\n## Upgrade from ", 1)[0]
+                self.assertEqual([], [match.group(0) for match in unusable.finditer(current)])
+        for command in COMMANDS:
+            with self.subTest(command.name):
+                self.assertIn(f"\n\nInvocation: `/devspec-{command.name}", contract_text(command.name))
+        for guide in DocumentationTests.GUIDES:
+            with self.subTest(guide=guide):
+                self.assertRegex((REPO / "docs" / guide).read_text(encoding="utf-8"), r"Codex.{0,60}`\$")
+
+    def test_the_guides_name_the_files_each_host_really_gets(self) -> None:
+        readme = {row[1].strip("`"): row for row in table_rows((REPO / "README.md").read_text(encoding="utf-8"), "Agent host")}
+        copied = {row[0].lower(): row for row in table_rows((REPO / "docs/manual-copy.md").read_text(encoding="utf-8"), "Profile")}
+        self.assertEqual(set(ADAPTERS), set(readme))
+        self.assertEqual(set(ADAPTERS), set(copied))
+        for host in ADAPTERS:
+            roots = {item.path.parts[0] for item in host_files(host)}
+            with self.subTest(host=host):
+                self.assertIn("`$devspec-story`" if host == "codex" else "`/devspec-story`", readme[host][3])
+                for root in roots:
+                    self.assertIn(root, readme[host][2])
+                    self.assertIn(root, copied[host][1])
+                    self.assertIn(root, copied[host][2])
 
     def test_files_and_names_are_checked_before_coding_and_shown_after(self) -> None:
         # Agents followed the standards but chose their own names and added files nobody expected;
@@ -1000,8 +1025,11 @@ class RouteGraphTests(unittest.TestCase):
     def test_registry_restates_the_contracts_exactly(self) -> None:
         text = (REPO / "devspec/command-registry.md").read_text(encoding="utf-8")
         rows = table_rows(text, "Command")
-        self.assertEqual([f"`devspec.{c.name}`" for c in lifecycle_commands()], [r[0] for r in rows])
-        for command, row in zip(lifecycle_commands(), rows):
+        # The registry itself sets the reading order, which follows the route rather than the alphabet.
+        listed = {row[0].strip("`"): row for row in rows}
+        self.assertEqual(sorted(f"devspec.{c.name}" for c in COMMANDS), sorted(row[0].strip("`") for row in rows))
+        for command in COMMANDS:
+            row = listed[f"devspec.{command.name}"]
             with self.subTest(command.name):
                 self.assertEqual(command.purpose, row[1])
                 expected = []
@@ -1036,7 +1064,7 @@ class DocumentationTests(unittest.TestCase):
             text = (REPO / "docs" / doc).read_text(encoding="utf-8")
             for command in COMMANDS:
                 with self.subTest(doc=doc, command=command.name):
-                    self.assertIn(f"devspec.{command.name}", text)
+                    self.assertIn(f"/devspec-{command.name}", text)
 
 
 class ArtifactShapeTests(unittest.TestCase):
@@ -1202,7 +1230,7 @@ class ArtifactShapeTests(unittest.TestCase):
         self.assertNotIn("blocked", workflow("implement").findtext("entry"))
         self.assertIn("in-progress", workflow("implement").findtext("entry"))
         # 3: clarify finds a blocked quickfix or foundation record itself.
-        self.assertIn("/devspec.clarify QF-7", contract_text("clarify"))
+        self.assertIn("/devspec-clarify QF-7", contract_text("clarify"))
         self.assertIn("list every blocked record", contract_text("clarify"))
         # 4: an unclassified change request does not block the story.
         self.assertIn("`pending classification`", contract_text("changerequest"))

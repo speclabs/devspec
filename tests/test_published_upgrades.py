@@ -34,7 +34,7 @@ COMMANDS_0_3_0 = (
 )
 RETIRED_WRAPPERS = tuple(f".github/prompts/devspec.{name}.prompt.md" for name in COMMANDS_0_3_0) + tuple(
     f".agents/skills/devspec-{name}.md" for name in COMMANDS_0_3_0
-)
+) + tuple(f".gemini/commands/devspec/{name}.toml" for name in COMMANDS_0_3_0)  # they ran as /devspec:<command>
 # 1.0.0 keeps the extraction progress in one record.
 RETIRED_TEMPLATES = tuple(f"devspec/foundation/_template/{name}.md" for name in ("discovery-exclusions", "exploration-state", "extraction-coverage"))
 RETIRED_TEMPLATES += ("devspec/work-items/_template/clarify.md",)  # it repeated decisions.md
@@ -89,6 +89,12 @@ class PublishedReleaseUpgradeTests(unittest.TestCase):
             self.assertEqual(sorted(RETIRED), sorted(obsolete))
             for path in RETIRED:
                 self.assertTrue((target / path).is_file(), f"sync must never delete {path}")
+            code, output = run_cli(["sync", "--target", str(target), "--profile", "all", "--prune"])
+            self.assertEqual(0, code, output)
+            self.assertEqual([], [path for path in RETIRED if (target / path).exists()], "--prune removes every untouched retired file")
+            # Gemini CLI renames a command that shares its name with a skill, so none may stay behind.
+            self.assertFalse((target / ".gemini").exists())
+            self.assertTrue((target / ".agents/skills/devspec-story/SKILL.md").is_file())
 
     def test_0_3_0_install_with_work_in_progress_migrates_every_record(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

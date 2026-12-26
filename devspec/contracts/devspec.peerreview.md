@@ -2,7 +2,7 @@
 
 Review any branch, commit range, or pull request through the review lenses and report findings without changing anything.
 
-Invocation: `/devspec.peerreview [branch, commit range, pull request, or uncommitted]`
+Invocation: `/devspec-peerreview [branch, commit range, pull request, or uncommitted]`
 
 <workflow command="devspec.peerreview">
   <purpose>Review any branch, commit range, or pull request through the review lenses and report findings without changing anything.</purpose>

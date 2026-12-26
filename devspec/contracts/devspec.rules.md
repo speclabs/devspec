@@ -2,7 +2,7 @@
 
 Capture non-negotiable engineering, security, compliance, delivery, and accessibility rules.
 
-Invocation: `/devspec.rules`
+Invocation: `/devspec-rules`
 
 <workflow command="devspec.rules">
   <purpose>Capture non-negotiable engineering, security, compliance, delivery, and accessibility rules.</purpose>

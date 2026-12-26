@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -15,9 +16,10 @@ from pathlib import Path
 from unittest import mock
 
 from devspec.cli import main
-from devspec.framework import BLOCK_END, BLOCK_START, MANIFEST_PATH, _digest, doctor, doctor_warnings, parse_profile, read_install_manifest
+from devspec.framework import BLOCK_END, BLOCK_START, MANIFEST_PATH, _digest, doctor, doctor_warnings, install_framework, parse_profile, read_install_manifest
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
+_INSTALLED = tempfile.TemporaryDirectory()
 HOUSE = "# House rules\n\n- Never touch production.\n"
 META = "---\nid: 7-export\nstage: {stage}\nrun: {run}\nscope_revision: {scope}\nplanned_revision: {planned}\nresume: none\nnext: {next}\n---\n"
 
@@ -35,17 +37,25 @@ class SafetyTestCase(unittest.TestCase):
         return code, output.getvalue()
 
     def init(self, profile: str = "codex", state: str = "existing", *extra: str) -> tuple[int, str]:
-        return self.cli("init", "--profile", profile, "--repo-state", state, *extra)
+        if extra or any(self.target.iterdir()):
+            return self.cli("init", "--profile", profile, "--repo-state", state, *extra)
+        # Most tests only need an installed repository, so each one is really installed once and then copied.
+        original = Path(_INSTALLED.name) / f"{profile}-{state}"
+        if not original.is_dir():
+            original.mkdir()
+            install_framework(original, profile, state)
+        shutil.copytree(original, self.target, dirs_exist_ok=True)
+        return 0, ""
 
     @property
     def agents(self) -> Path:
         return self.target / "AGENTS.md"
 
-    def record(self, name: str, digest: str) -> None:
+    def record(self, name: str, digest: str, key: str = "files") -> None:
         """Change the digest the manifest holds for a file, as another version would have."""
         path = self.target / MANIFEST_PATH
         manifest = json.loads(path.read_text(encoding="utf-8"))
-        next(entry for entry in manifest["files"] if entry["path"] == name)["sha256"] = digest
+        next(entry for entry in manifest[key] if entry["path"] == name)["sha256"] = digest
         path.write_text(json.dumps(manifest), encoding="utf-8")
 
     def write_meta(self, stage: str = "tasks", run: str = "active", scope: str = "1", planned: str = "none", next_action: str = "devspec.tasks", name: str = "7-export") -> None:
@@ -76,7 +86,7 @@ class SharedFileTests(SafetyTestCase):
         text = self.agents.read_text(encoding="utf-8")
         self.assertTrue(text.startswith(HOUSE) and text.endswith("\n\nAfter the block.\n"))
         self.assertNotIn("from an earlier version", text)
-        self.assertIn("`devspec.story`", text)
+        self.assertIn("read and execute `devspec/contracts/devspec.<command>.md`", text)
 
     def test_a_changed_block_is_a_conflict_and_force_replaces_only_the_block(self) -> None:
         self.init()
@@ -112,7 +122,8 @@ class SharedFileTests(SafetyTestCase):
         self.assertEqual(0, code, output)
         text = self.agents.read_text(encoding="utf-8")
         self.assertTrue(text.startswith("## House rules\n\n- Never touch production.\n"))
-        self.assertEqual(1, text.count("read `devspec/contracts/devspec.story.md`"), "the old list must not stay beside the new one")
+        self.assertNotIn("devspec/contracts/devspec.story.md", text, "the old command list must not stay beside the new sentence")
+        self.assertEqual(1, text.count("read and execute `devspec/contracts/devspec.<command>.md`"))
         self.assertNotIn("devspec.finalize", text)
         self.assertIn("stage: tasks", (self.target / "devspec/work-items/7-export/meta.md").read_text(encoding="utf-8"))
         self.assertEqual([], doctor(self.target, "all"))
@@ -260,29 +271,41 @@ class HostTests(SafetyTestCase):
         code, output = self.cli("diff")
         self.assertEqual(0, code, output)
         self.assertEqual(0, self.cli("sync")[0], "sync uses the installed hosts")
-        self.assertFalse((self.target / ".gemini").exists())
+        self.assertFalse((self.target / ".cursor").exists())
 
     def test_a_removed_host_comes_back_without_false_conflicts(self) -> None:
         for command in ("init", "sync"):
             with self.subTest(command):
-                self.init("cursor,gemini")
+                self.init("claude,cursor")
                 self.assertEqual(0, self.cli("sync", "--profile", "cursor")[0])
-                wrapper = self.target / ".gemini/commands/devspec/story.toml"
-                older = "description = \"from an earlier version\"\n"
+                wrapper = self.target / ".claude/skills/devspec-story/SKILL.md"
+                older = "from an earlier version\n"
                 wrapper.write_text(older, encoding="utf-8")
-                path = self.target / MANIFEST_PATH
-                manifest = json.loads(path.read_text(encoding="utf-8"))
-                next(entry for entry in manifest["retained_obsolete"] if entry["path"].endswith("story.toml"))["sha256"] = _digest(older)
-                path.write_text(json.dumps(manifest), encoding="utf-8")
-                code, output = self.init("gemini") if command == "init" else self.cli("sync", "--profile", "cursor,gemini")
+                self.record(".claude/skills/devspec-story/SKILL.md", _digest(older), "retained_obsolete")
+                code, output = self.init("claude") if command == "init" else self.cli("sync", "--profile", "claude,cursor")
                 self.assertEqual(0, code, output)
                 self.assertNotEqual(older, wrapper.read_text(encoding="utf-8"))
 
+    def test_hosts_that_share_a_folder_install_and_keep_its_files_once(self) -> None:
+        shared = self.target / ".agents/skills/devspec-story/SKILL.md"
+        self.init("codex,cursor,antigravity")
+        listed = [entry["path"] for entry in read_install_manifest(self.target)["files"]]
+        self.assertEqual(sorted(set(listed)), sorted(listed), "a file two hosts share is recorded once")
+        self.assertEqual([], doctor(self.target, "codex,cursor,antigravity"))
+        # Dropping one host must not retire what the others still read.
+        for remaining in ("codex,cursor", "cursor"):
+            with self.subTest(remaining):
+                self.assertEqual(0, self.cli("sync", "--profile", remaining, "--prune")[0])
+                self.assertTrue(shared.is_file())
+                self.assertEqual([], doctor(self.target, remaining))
+        self.assertEqual(0, self.cli("sync", "--profile", "claude", "--prune")[0])
+        self.assertFalse((self.target / ".agents").exists())
+
     def test_diff_reports_another_profile(self) -> None:
         self.init("cursor")
-        code, output = self.cli("diff", "--profile", "cursor,gemini")
+        code, output = self.cli("diff", "--profile", "claude,cursor")
         self.assertEqual(1, code)
-        self.assertIn("manifest profile is 'cursor', requested profile is 'cursor,gemini'", output)
+        self.assertIn("manifest profile is 'cursor', requested profile is 'claude,cursor'", output)
 
     def test_sync_without_a_manifest_asks_for_the_hosts(self) -> None:
         code, output = self.cli("sync")
@@ -337,29 +360,29 @@ class SyncTests(SafetyTestCase):
                     self.assertNotIn("--force", output)
 
     def test_prune_deletes_only_untouched_retired_files(self) -> None:
-        self.init("cursor,gemini")
-        kept = self.target / ".gemini/commands/devspec/story.toml"
+        self.init("claude,cursor")
+        kept = self.target / ".claude/skills/devspec-story/SKILL.md"
         kept.write_text("ours\n", encoding="utf-8")
-        own = self.target / ".gemini/settings.json"
+        own = self.target / ".claude/settings.json"
         own.write_text("{}\n", encoding="utf-8")
         code, output = self.cli("sync", "--profile", "cursor", "--prune", "--dry-run")
         self.assertEqual(0, code)
         self.assertIn("Retired files that would be deleted", output)
-        self.assertTrue((self.target / ".gemini/commands/devspec/tasks.toml").is_file())
+        self.assertTrue((self.target / ".claude/skills/devspec-tasks/SKILL.md").is_file())
         self.assertEqual(0, self.cli("sync", "--profile", "cursor", "--prune")[0])
-        self.assertEqual([kept, own], sorted(path for path in (self.target / ".gemini").rglob("*") if path.is_file()))
-        self.assertEqual([".gemini/commands/devspec/story.toml"], [entry["path"] for entry in read_install_manifest(self.target)["retained_obsolete"]])
+        self.assertEqual(sorted([kept, own]), sorted(path for path in (self.target / ".claude").rglob("*") if path.is_file()))
+        self.assertEqual([".claude/skills/devspec-story/SKILL.md"], [entry["path"] for entry in read_install_manifest(self.target)["retained_obsolete"]])
 
     def test_prune_removes_folders_it_emptied(self) -> None:
-        self.init("cursor,gemini")
+        self.init("claude,cursor")
         self.assertEqual(0, self.cli("sync", "--profile", "cursor", "--prune")[0])
-        self.assertFalse((self.target / ".gemini").exists())
+        self.assertFalse((self.target / ".claude").exists())
         self.assertEqual([], read_install_manifest(self.target)["retained_obsolete"])
 
     def test_the_manifest_forgets_a_retired_file_someone_deleted(self) -> None:
-        self.init("cursor,gemini")
+        self.init("claude,cursor")
         self.cli("sync", "--profile", "cursor")
-        for path in (self.target / ".gemini/commands/devspec").iterdir():
+        for path in (self.target / ".claude/skills").rglob("SKILL.md"):
             path.unlink()
         self.cli("sync")
         self.assertEqual([], read_install_manifest(self.target)["retained_obsolete"])
@@ -389,7 +412,7 @@ class SyncTests(SafetyTestCase):
         victims = [self.target / "src/app.py", self.target.parent / f"{self.target.name}-outside.txt"]
         self.addCleanup(victims[1].unlink)
         manifest = read_install_manifest(self.target)
-        victims += [self.target / name for name in (".github/workflows/ci.yml", ".claude/settings.json", "devspec/work-items/7-export/meta.md", "devspec/foundation/rules.md", "devspec/quickfixes/QF-1-x/quickfix.md")]
+        victims += [self.target / name for name in (".github/workflows/ci.yml", ".claude/settings.json", ".claude/skills/ours/SKILL.md", ".agents/skills/ours/SKILL.md", ".gemini/commands/ours.toml", "devspec/work-items/7-export/meta.md", "devspec/foundation/rules.md", "devspec/quickfixes/QF-1-x/quickfix.md")]
         names = ["src/app.py", f"devspec/../../{victims[1].name}", *(path.relative_to(self.target).as_posix() for path in victims[2:])]
         names += ["devspec/../src/app.py", "AGENTS.md/../src/app.py", "devspec/contracts/../../src/app.py", "devspec/./contracts/../../src/app.py", "devspec/Constitution.md"]
         for victim in victims:

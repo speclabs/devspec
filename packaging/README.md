@@ -42,6 +42,7 @@ uvx --from dist/devspec-X.Y.Z-py3-none-any.whl devspec --version
 ## Release checklist
 
 1. Try the commands with a real agent in a throwaway repository that has a planted bug: `investigate` then `quickfix`, one small work item from `story` to an accepted `review`, and a change request half way through one. The tests follow the written routes, but only this shows whether an agent can.
+   In each agent host you support, also check the three things no test can: `/devspec-walkthrough How does this work?` starts the command (`$devspec-walkthrough` in Codex), the question after the name reaches it, and asking "what does devspec-commit do?" explains the command without running it. Do it once with only that host installed and once with `--profile all`, where a host may read the skills of several others: the command must keep its plain name.
 2. Update `__version__` in `src/devspec/__init__.py`, replace `Unreleased` with the release date in `CHANGELOG.md`, merge to `main`, and confirm `Python Package CI` passes.
 3. Optional rehearsal: run `WinGet Package Publish` manually on `main` to prove the executable builds, and run `Python Package Publish` with `testpypi` to rehearse the upload.
 4. Tag the merged commit and push the tag:

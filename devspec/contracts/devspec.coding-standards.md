@@ -2,7 +2,7 @@
 
 Capture concise, reusable coding and UI conventions, followable examples, and anti-patterns from source evidence, developer-defined standards, or repeated review findings.
 
-Invocation: `/devspec.coding-standards`, or `/devspec.coding-standards from reviews`
+Invocation: `/devspec-coding-standards`, or `/devspec-coding-standards from reviews`
 
 <workflow command="devspec.coding-standards">
   <purpose>Capture concise, reusable coding and UI conventions, followable examples, and anti-patterns from source evidence, developer-defined standards, or repeated review findings.</purpose>

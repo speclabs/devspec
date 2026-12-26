@@ -2,7 +2,7 @@
 
 Create one concise work-item intake from a request or provider reference.
 
-Invocation: `/devspec.story Add customer export`
+Invocation: `/devspec-story Add customer export`
 
 <workflow command="devspec.story">
   <purpose>Create one concise work-item intake from a request or provider reference.</purpose>
@@ -18,7 +18,7 @@ Invocation: `/devspec.story Add customer export`
     <protocol ref="quickfix-record" load-when="the request or the record names a quickfix" />
   </protocols>
   <scope>Use to open one new work item from a manual request or a provider reference. Use devspec.refine for related scope on a work item that is not yet planned, devspec.changerequest for related scope on a planned work item that is not complete, and devspec.quickfix for a localized low-risk change that needs no work item.</scope>
-  <input>One manual feature, bug, security issue, or task, one provider work-item URL or identifier resolvable through an available authenticated MCP tool, or one quickfix routed here by devspec.quickfix or devspec.investigate, named by its QF ID such as `/devspec.story QF-7`.</input>
+  <input>One manual feature, bug, security issue, or task, one provider work-item URL or identifier resolvable through an available authenticated MCP tool, or one quickfix routed here by devspec.quickfix or devspec.investigate, named by its QF ID such as `/devspec-story QF-7`.</input>
   <rules>
     <rule>Bound this command's material-question queue to intake identity and ask it in this order: single-item selection, the related-work classification question when the request looks related to an open work item, provider retrieval consent, resolved-item confirmation, the provider type-mapping question when the retrieved type is not in the mapping, then the work-item number, which runs last because its choices depend on the resolved provider identifier. Outside that queue, ask only what another rule here or a loaded protocol requires: the run preflight's scope confirmation when no canonical evidence records scope, the provider clarification, and the attachments protocol's storage confirmation. Do not ask behavior, acceptance-criteria, scope-boundary, technical-constraint, edge-case, dependency, compatibility, or validation questions. Record what the source supplies, list every remaining requirement gap in story.md as an open item, with any claim about how the system works today that this command cannot check, and leave those questions to devspec.refine.</rule>
     <rule>Handle exactly one work item; when the input contains independent items, each useful without the others, ask which one this work item covers and list the others in story.md's Later Parts table, each with the request that opens it.</rule>

@@ -2,7 +2,7 @@
 
 Produce the readiness brief, validation plan, and ordered, independently verifiable implementation tasks.
 
-Invocation: `/devspec.tasks [work-item-id]`
+Invocation: `/devspec-tasks [work-item-id]`
 
 <workflow command="devspec.tasks">
   <purpose>Produce the readiness brief, validation plan, and ordered, independently verifiable implementation tasks.</purpose>

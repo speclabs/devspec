@@ -2,7 +2,7 @@
 
 devspec records how this repository is planned, built, and reviewed with a coding agent. Everything it knows is in the files here, so any teammate or a new session can continue the work.
 
-**Run a command** as `/devspec-<command>` in Claude Code and GitHub Copilot, or `/devspec:<command>` in Gemini CLI. In Codex, Cursor, and Antigravity, ask for `devspec.<command>`. Say `continue` to resume open work. The full guide is at https://github.com/speclabs/devspec#readme.
+**Run a command** as `/devspec-<command>`, or as `$devspec-<command>` in Codex. Records and contracts name it `devspec.<command>`. Say `continue` to resume open work. The full guide is at https://github.com/speclabs/devspec#readme.
 
 Keep your team's own rules in `foundation/rules.md`, not in `contracts/` or `protocols/`: an update replaces those.
 

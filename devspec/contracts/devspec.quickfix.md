@@ -2,7 +2,7 @@
 
 Implement and validate one localized, low-risk enhancement or bug fix.
 
-Invocation: `/devspec.quickfix Fix Orders empty-state text`
+Invocation: `/devspec-quickfix Fix Orders empty-state text`
 
 <workflow command="devspec.quickfix">
   <purpose>Implement and validate one localized, low-risk enhancement or bug fix.</purpose>

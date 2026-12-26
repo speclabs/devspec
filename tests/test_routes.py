@@ -79,11 +79,12 @@ class RouteTests(unittest.TestCase):
 
     def test_every_route_a_guide_shows_exists_and_ends_at_the_review(self) -> None:
         pages = [REPO / "README.md", REPO / "devspec/lifecycle.md", *sorted((REPO / "docs").glob("*.md"))]
-        arrow = r"`?\s*→\s*`?"
+        # Guides show the form a developer types, and records and contracts the name with a dot.
+        arrow, name = r"`?\s*→\s*`?", r"/?devspec[.-][\w-]+"
         found = 0
         for page in pages:
-            for route in re.findall(rf"devspec\.[\w-]+(?:{arrow}devspec\.[\w-]+)+", page.read_text(encoding="utf-8")):
-                names = re.findall(r"devspec\.[\w-]+", route)
+            for route in re.findall(rf"{name}(?:{arrow}{name})+", page.read_text(encoding="utf-8")):
+                names = [f"devspec.{command}" for command in re.findall(r"devspec[.-]([\w-]+)", route)]
                 found += 1
                 with self.subTest(page=page.name, route=" -> ".join(names)):
                     for first, second in zip(names, names[1:]):

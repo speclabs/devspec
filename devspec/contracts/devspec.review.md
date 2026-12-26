@@ -2,7 +2,7 @@
 
 Independently review and security-check changed work against readiness, tasks, and validation evidence, and close the work item on acceptance.
 
-Invocation: `/devspec.review [work-item-id]`
+Invocation: `/devspec-review [work-item-id]`
 
 <workflow command="devspec.review">
   <purpose>Independently review and security-check changed work against readiness, tasks, and validation evidence, and close the work item on acceptance.</purpose>

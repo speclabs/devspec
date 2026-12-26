@@ -2,7 +2,7 @@
 
 Capture product purpose, users, outcomes, and scope boundaries.
 
-Invocation: `/devspec.projectcontext`, or `/devspec.projectcontext Managers now approve refunds`
+Invocation: `/devspec-projectcontext`, or `/devspec-projectcontext Managers now approve refunds`
 
 <workflow command="devspec.projectcontext">
   <purpose>Capture product purpose, users, outcomes, and scope boundaries.</purpose>

@@ -20,7 +20,8 @@ devspec 1.0.0 is the first stable release. It includes every change made since 0
 - The `finalization` stage and the `finalized_revision` meta key are retired; `planned_revision` is the single planning stamp.
 - Each `finalize.md`, `tasks.md`, `implement.md`, and `review.md` holds one `## Revision <n>` section per scope revision, with a `### Pass <k>` for each run, newest first.
 - A quickfix record moved from `devspec/quickfixes/QF-<number>-<slug>.md` to `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`.
-- The `copilot` profile installs agent skills in `.github/skills/` instead of prompt files in `.github/prompts/`, so a command is `/devspec-story` instead of `/devspec.story`. Visual Studio Code's Copilot harness, Copilot CLI, and github.com do not load prompt files, and the Visual Studio Code harness that does is removed by February 2027.
+- A command is typed the same way in every agent tool: `/devspec-story`, instead of `/devspec.story` in Copilot and `/devspec:story` in Gemini CLI. Codex starts a skill with `$`, so type `$devspec-story` there. The `gemini` profile installs the skills in `.agents/skills/` instead of the commands in `.gemini/commands/devspec/`, and needs Gemini CLI 0.34.0 or later.
+- The `copilot` profile installs agent skills in `.github/skills/` instead of prompt files in `.github/prompts/`. Visual Studio Code's Copilot harness, Copilot CLI, and github.com do not load prompt files, and the Visual Studio Code harness that does is removed by February 2027.
 
 - `devspec doctor` fails when a contract, protocol, or host file was changed after it was installed, or when a work item or quickfix is saved in a state no command accepts.
 
@@ -42,25 +43,26 @@ devspec 1.0.0 is the first stable release. It includes every change made since 0
 - **A final check of the whole change.** Before `devspec.implement` hands over or `devspec.quickfix` completes, the agent runs the project's own build and full tests once and opens each changed screen, or records why it could not. Until now each task ran only its own checks, so a later task could break an earlier one unnoticed. `devspec.review` opens changed screens itself, and asks you about what no agent could check. The new Run and Check table in `technical-baseline.md` records how to build, start, and test the project; `devspec.extract` and `devspec.techstack` fill it.
 - **Undo plans.** A change to stored data or a public interface gets a list of steps in `finalize.md`, with who still uses the old form and how to undo each step. A step that cannot be undone needs the developer's approval, also with `through: implement`. `devspec.tasks` also asks before it makes a design decision that is costly to change later.
 - **A read-back before planning.** `devspec.refine` ends by showing the criteria, what is out of scope, and everything it assumed, and asks whether it is right. It asks the questions that decide others first, goes on when you cannot answer one, and offers to split a request that is too big for one review.
-- **Files and names before the code.** `devspec.tasks` ends with a change outline: each file the change touches and each class, function, endpoint, field, or column others will see, modelled on the closest existing one in the project. You approve or correct it before any code is written. `devspec.implement` then shows the outline as built with every difference, and `/devspec.implement Rename <old> to <new>` corrects a name without a change request until the review accepts the work.
+- **Files and names before the code.** `devspec.tasks` ends with a change outline: each file the change touches and each class, function, endpoint, field, or column others will see, modelled on the closest existing one in the project. You approve or correct it before any code is written. `devspec.implement` then shows the outline as built with every difference, and `/devspec-implement Rename <old> to <new>` corrects a name without a change request until the review accepts the work.
 - **A prototype for a new screen.** `devspec.refine` offers a working page to click through when a story adds or rebuilds a screen. It is kept in the work item's `docs/prototype/` folder, never in the project's source, and deleted when the work item closes.
 - **One word for one thing.** `project-context.md` has a Terms table for the words your project gives a meaning of its own. Refinement writes criteria in those words and asks when a request uses one differently.
 - **Documents kept current.** `finalize.md` gains a Documentation and Record Impact table. A task updates each project document its change makes wrong, and `devspec.review` lists outdated foundation records as follow-ups when it accepts the work.
 - **UI standards.** A project with a UI layer keeps `devspec/foundation/ui-standards.md`, with `UI-###` entries for design values, shared components, screen states, layout and input, and accessibility targets. `devspec.extract` and `devspec.coding-standards` write it, planning traces it, and review checks it.
-- **Standards from reviews.** `/devspec.coding-standards from reviews` finds weaknesses that recur in two or more work items and proposes each as a standard for you to accept, hand to `devspec.rules`, or skip.
-- **Withdraw a work item.** `/devspec.changerequest withdraw: <reason>` closes a work item the developer drops, at any stage, as `withdrawn`. A quickfix can be withdrawn too. Until now dropped work stayed open forever.
+- **Standards from reviews.** `/devspec-coding-standards from reviews` finds weaknesses that recur in two or more work items and proposes each as a standard for you to accept, hand to `devspec.rules`, or skip.
+- **Withdraw a work item.** `/devspec-changerequest withdraw: <reason>` closes a work item the developer drops, at any stage, as `withdrawn`. A quickfix can be withdrawn too. Until now dropped work stayed open forever.
 - **Several steps in one go.** Add `through: tasks` or `through: implement` to a request, and the agent runs each step up to that command. It asks the same questions, writes the same records, and always stops before `devspec.review`.
 - **Any set of agent hosts.** `--profile` takes several hosts, such as `claude,codex`, and `init` adds a host to the ones already installed. `sync` no longer needs `--profile`.
 - **`sync --prune`** deletes retired framework files that nobody changed.
 - `devspec doctor` warns when two branches both used the same work-item number, quickfix number, or rule ID.
-- `continue` also resumes an open quickfix or investigation, and Gemini CLI gains `/devspec:continue`.
+- `continue` also resumes an open quickfix or investigation.
+- **Commands to type in Codex and Cursor.** Both profiles now install the skills in `.agents/skills/`. Until now you had to ask for a command by name.
 - `devspec.projectcontext` updates roles and business workflows, `devspec.techstack` the technical baseline, and `devspec.rules` business and validation rules, so no foundation record is stuck once it is outdated.
 - `devspec.clarify` finds a blocked work item, quickfix, or foundation record from its ID or command name, or lists every blocked record.
 
 ### Changed
 
-- An agent starts a devspec command only when the developer asks for it. Every Copilot and Claude Code command skill, and every Copilot agent, sets `disable-model-invocation: true`. The skills in `.agents/skills/` turn off implicit invocation for Codex and, because Antigravity documents no such setting, say in their description that they run only on request.
-- A `devspec-continue` skill for Copilot, Claude Code, and Antigravity resumes the saved next action when a new conversation opens with `continue`.
+- An agent starts a devspec command only when the developer asks for it. Every command skill, and every Copilot agent, sets `disable-model-invocation: true`. The skills in `.agents/skills/` also turn off implicit invocation for Codex and, because Antigravity and Gemini CLI have no such setting, say in their description that they run only on request.
+- A `devspec-continue` skill for every host resumes the saved next action when a new conversation opens with `continue`.
 - The `copilot` profile installs `.github/instructions/devspec.instructions.md`, which tells Copilot where each command's contract is and that a question about a command does not run it.
 - devspec owns only a marked block in `AGENTS.md`. `init`, `sync`, and `--force` keep everything else in the file.
 - Each command loads less. Rules for visual samples, attachments, subagents, and quickfix records are read only when a step needs them, and the rules for changing source, now in `devspec/protocols/change.xml`, only by the commands that plan, make, or review a change.
@@ -82,7 +84,7 @@ devspec 1.0.0 is the first stable release. It includes every change made since 0
 
 ### Fixed
 
-- An agent writes the commands it suggests in the form your tool accepts, such as `/devspec-review` in Claude Code, instead of always `/devspec.review`.
+- An agent suggests commands in a form you can paste, such as `/devspec-review`, instead of one your tool may not accept.
 - Google Antigravity skills are installed as `.agents/skills/devspec-<command>/SKILL.md`, the documented layout, instead of flat files it does not load.
 - Handovers between commands: a blocked plan correction resumes `devspec.tasks`, a blocker never changes a task's status, a quickfix resumes from `last`, and `devspec.projectcontext` resumes after `devspec.clarify`.
 - The security gate requires the developer's confirmation for readiness and the reviewer's for acceptance. A security finding is never skipped, counts as remediated only with a regression test that fails without the fix, and an OWASP exception needs approval from a named human reviewer other than the confirming developer.

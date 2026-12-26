@@ -12,7 +12,7 @@ from pathlib import Path, PurePosixPath
 from xml.etree import ElementTree
 
 from . import __version__
-from .definitions import COMMANDS, canonical_root, install_files, lifecycle_commands, workflow_block
+from .definitions import COMMANDS, canonical_root, install_files, workflow_block
 from .records import (
     is_contained,
     migrate_flat_quickfixes,
@@ -24,7 +24,19 @@ from .records import (
     save,
 )
 
-ADAPTERS = ("copilot", "codex", "claude", "cursor", "gemini", "antigravity")
+# Every host and where it reads skills. Four of them read .agents/skills, so one set of files there
+# serves all four. Gemini CLI must not get command files of its own as well: when a command and a
+# skill share a name, it renames both.
+SHARED_SKILLS = ".agents/skills"
+SKILL_FOLDERS = {
+    "copilot": ".github/skills",
+    "codex": SHARED_SKILLS,
+    "claude": ".claude/skills",
+    "cursor": SHARED_SKILLS,
+    "gemini": SHARED_SKILLS,
+    "antigravity": SHARED_SKILLS,
+}
+ADAPTERS = tuple(SKILL_FOLDERS)
 PROFILES = ("all", *ADAPTERS)
 MANIFEST_PATH = Path("devspec/.install-manifest.json")
 STATE_PATH = Path("devspec/foundation/repository-state.md")
@@ -80,51 +92,45 @@ def profile_hosts(profile: str) -> tuple[str, ...]:
     return ADAPTERS if normalized == "all" else tuple(normalized.split(","))
 
 
-# Shared by every host file that carries standing guidance rather than one command.
-WORKFLOW_GUIDANCE = "Use Git-tracked `devspec/` artifacts as canonical state. When the developer says `continue`, follow `devspec/protocols/current-work-item.xml` and run only the saved next action; ask before switching among several open records."
-COPILOT_INSTRUCTIONS = Path(".github/instructions/devspec.instructions.md")
-SKILL_FOLDERS = {"copilot": ".github/skills", "claude": ".claude/skills", "antigravity": ".agents/skills"}
+# What a host is told once, for every session, rather than when a command starts.
+GUIDANCE = """Use Git-tracked `devspec/` artifacts as canonical state. When the developer says `continue`, follow `devspec/protocols/current-work-item.xml` and run only the saved next action; ask before switching among several open records.
+
+When the developer asks to run `devspec-<command>` or `devspec.<command>`, read and execute `devspec/contracts/devspec.<command>.md`. A question about a command does not run it. `devspec/command-registry.md` lists the commands, and `devspec-continue` means `continue`."""
+GUIDANCE_FILES = {
+    "copilot": ManagedFile(Path(".github/instructions/devspec.instructions.md"), f"---\ndescription: devspec workflow\napplyTo: \"**\"\n---\n{GUIDANCE}\n", FRAMEWORK_OWNED),
+    "codex": ManagedFile(Path("AGENTS.md"), f"{BLOCK_START}\n## devspec\n\n{GUIDANCE}\n{BLOCK_END}", SHARED),
+    "cursor": ManagedFile(Path(".cursor/rules/devspec-workflow.mdc"), f"---\ndescription: devspec workflow\nalwaysApply: false\n---\n{GUIDANCE}\n", FRAMEWORK_OWNED),
+}
 # Command skills are manual-only, which hides them from the model, so a bare "continue" needs a skill
 # of its own that the model can see. It runs only the action the record already saved.
-CONTINUE_PURPOSE = "Resume the current devspec work item or quickfix."
-CONTINUE_STEPS = "Follow `devspec/protocols/current-work-item.xml` to find the current work item or quickfix, then run only the next action its record saved by reading and executing that command's contract in `devspec/contracts/`. Ask before switching among several open records. When none is in progress, say so and start nothing."
-CONTINUE_SKILL = f"""---
+CONTINUE_SKILL = """---
 name: devspec-continue
-description: {CONTINUE_PURPOSE} Use when a new conversation opens with "continue", "resume", or "where were we", or when the developer asks to continue devspec work. Do not use it to carry on with other work already under way in this conversation.
+description: Resume the current devspec work item or quickfix. Use when a new conversation opens with "continue", "resume", or "where were we", or when the developer asks to continue devspec work. Do not use it to carry on with other work already under way in this conversation.
 ---
-{CONTINUE_STEPS}
+Follow `devspec/protocols/current-work-item.xml` to find the current work item or quickfix, then run only the next action its record saved by reading and executing that command's contract in `devspec/contracts/`. Ask before switching among several open records. When none is in progress, say so and start nothing.
 """
-# Codex also reads .agents/skills and starts a skill by itself unless this file says otherwise.
+# Codex starts a skill by itself unless this file beside it says otherwise.
 CODEX_SKILL_POLICY = "policy:\n  allow_implicit_invocation: false\n"
 
 
-def wrapper_files(adapter: str, command) -> tuple[tuple[Path, str], ...]:
-    """Every per-command wrapper an adapter installs, as (path, content) pairs."""
+def command_files(host: str, command) -> list[ManagedFile]:
+    """The files that let a developer start one command in one host."""
     contract = f"devspec/contracts/devspec.{command.name}.md"
-    # Agent Skills names allow only lowercase letters, digits, and hyphens and must match the folder;
-    # a dotted name silently fails to load.
-    skill = f"devspec-{command.name}"
-    skill_head = f"---\nname: {skill}\ndescription: {command.purpose}"
-    skill_body = f"---\nRead and execute `{contract}`.\n"
+    # Every host starts a command by this one name. Agent Skills names allow only lowercase letters,
+    # digits, and hyphens and must match the folder; a dotted name silently fails to load.
+    name = f"devspec-{command.name}"
+    folder = Path(SKILL_FOLDERS[host]) / name
+    shared = SKILL_FOLDERS[host] == SHARED_SKILLS
     # Only the developer starts a command: no host may pick commit or pullrequest by itself.
     manual = "disable-model-invocation: true\n"
-    if adapter == "copilot":
-        agent = f"---\nname: devspec.{command.name}\ndescription: {command.purpose}\nuser-invocable: true\n{manual}---\nExecute `{contract}`.\n"
-        return (
-            (Path(f".github/skills/{skill}/SKILL.md"), f"{skill_head}\n{manual}{skill_body}"),
-            (Path(f".github/agents/devspec.{command.name}.agent.md"), agent),
-        )
-    if adapter == "claude":
-        return ((Path(f".claude/skills/{skill}/SKILL.md"), f"{skill_head}\n{manual}{skill_body}"),)
-    if adapter == "gemini":
-        return ((Path(f".gemini/commands/devspec/{command.name}.toml"), f"description = \"{command.purpose}\"\nprompt = \"Read and execute {contract}\"\n"),)
-    if adapter == "antigravity":
-        # Antigravity documents no manual-only setting, so the description it selects skills by says it.
-        return (
-            (Path(f".agents/skills/{skill}/SKILL.md"), f"{skill_head} Run only when the developer asks for this command.\n{skill_body}"),
-            (Path(f".agents/skills/{skill}/agents/openai.yaml"), CODEX_SKILL_POLICY),
-        )
-    raise ValueError(adapter)
+    # Antigravity and Gemini CLI have no manual-only setting, so the description they select skills by says it.
+    purpose = f"{command.purpose} Run only when the developer asks for this command." if shared else command.purpose
+    files = [(folder / "SKILL.md", f"---\nname: {name}\ndescription: {purpose}\n{manual}---\nRead and execute `{contract}`.\n")]
+    if shared:
+        files.append((folder / "agents/openai.yaml", CODEX_SKILL_POLICY))
+    if host == "copilot":
+        files.append((Path(f".github/agents/devspec.{command.name}.agent.md"), f"---\nname: devspec.{command.name}\ndescription: {command.purpose}\nuser-invocable: true\n{manual}---\nExecute `{contract}`.\n"))
+    return [ManagedFile(path, content, FRAMEWORK_OWNED) for path, content in files]
 
 
 @lru_cache(maxsize=None)  # The packaged files do not change while a command runs.
@@ -141,30 +147,19 @@ def managed_payload(profile: str, repo_state: str) -> tuple[ManagedFile, ...]:
     # would hand every target repository this project's own diagram rows.
     for name in ("overview.md", "artifact-queue.md"):
         files.append(ManagedFile(Path("devspec/architecture") / name, (source_root / "architecture/_template" / name).read_text(encoding="utf-8"), PROJECT_OWNED))
-    for host in profile_hosts(profile):
-        files.extend(host_files(host))
+    # Hosts that share a folder list the same files, and each is installed once.
+    files.extend(dict.fromkeys(item for host in profile_hosts(profile) for item in host_files(host)))
     return tuple(sorted(files, key=lambda item: item.path.as_posix()))
 
 
 def host_files(host: str) -> list[ManagedFile]:
     """The files one agent host needs to find the contracts."""
-    files: list[tuple[Path, str]] = []
-    if host == "codex":
-        commands = "\n".join(f"- `devspec.{c.name}`: read `devspec/contracts/devspec.{c.name}.md`." for c in lifecycle_commands())
-        return [ManagedFile(Path("AGENTS.md"), f"{BLOCK_START}\n## devspec\n\n{WORKFLOW_GUIDANCE}\n\n{commands}\n{BLOCK_END}", SHARED)]
-    if host == "cursor":
-        commands = ", ".join(f"`devspec.{c.name}`" for c in lifecycle_commands())
-        files.append((Path(".cursor/rules/devspec-workflow.mdc"), f"---\ndescription: devspec workflow\nalwaysApply: false\n---\nFor {commands}, read the matching `devspec/contracts/` file and listed protocols. {WORKFLOW_GUIDANCE}\n"))
-    if host == "copilot":
-        files.append((COPILOT_INSTRUCTIONS, f"---\ndescription: devspec workflow\napplyTo: \"**\"\n---\n{WORKFLOW_GUIDANCE}\n\nWhen the developer asks to run a `devspec.<command>`, read and execute `devspec/contracts/devspec.<command>.md`. A question about a command does not run it.\n"))
-    if host == "gemini":
-        files.append((Path(".gemini/commands/devspec/continue.toml"), f"description = \"{CONTINUE_PURPOSE}\"\nprompt = \"{CONTINUE_STEPS}\"\n"))
-    if host in SKILL_FOLDERS:
-        files.append((Path(SKILL_FOLDERS[host]) / "devspec-continue/SKILL.md", CONTINUE_SKILL))
-    if host != "cursor":
-        for command in COMMANDS:
-            files.extend(wrapper_files(host, command))
-    return [ManagedFile(path, content, FRAMEWORK_OWNED) for path, content in files]
+    files = [ManagedFile(Path(SKILL_FOLDERS[host]) / "devspec-continue/SKILL.md", CONTINUE_SKILL, FRAMEWORK_OWNED)]
+    for command in COMMANDS:
+        files += command_files(host, command)
+    if host in GUIDANCE_FILES:
+        files.append(GUIDANCE_FILES[host])
+    return files
 
 
 # Install manifest ---------------------------------------------------------------------------------

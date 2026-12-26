@@ -2,7 +2,7 @@
 
 Capture or customize owned source roots, repository layouts, module boundaries, integrations, and repository access.
 
-Invocation: `/devspec.codebase-structure`
+Invocation: `/devspec-codebase-structure`
 
 <workflow command="devspec.codebase-structure">
   <purpose>Capture or customize owned source roots, repository layouts, module boundaries, integrations, and repository access.</purpose>
