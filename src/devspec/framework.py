@@ -257,7 +257,9 @@ def doctor(root: Path, profile: str) -> list[str]:
         "devspec/foundation/_template/preferences.md": ("| Visual samples |", "`ask-per-story`"),
         "devspec/work-items/_template/story.md": ("Source Record", "Immutable provider ID", "MCP resolution method", "User confirmation", "Attachments", "Raised by", "Affected Areas"),
         "devspec/attachments/_template/index.md": ("| File | Kind | Added | By | Summary | Used for |",),
-        "devspec/quickfixes/_template.md": ("- Attachments:",),
+        "devspec/quickfixes/_template.md": ("- Attachments:", "- Proof:", "## Cause"),
+        "devspec/work-items/_template/finalize.md": ("Fails first", "Documentation and Record Impact"),
+        "devspec/foundation/_template/ui-standards.md": ("`UI-###`", "## Screen States"),
         "devspec/pull-requests/_template/feature.md": ("## Why", "## What changed", "## Testing"),
         "devspec/pull-requests/_template/bugfix.md": ("## Problem", "## Cause", "## Fix", "## Testing"),
         "devspec/pull-requests/_template/ui-api.md": ("## Why", "## What changed", "## Before and after", "## Testing"),
@@ -266,6 +268,9 @@ def doctor(root: Path, profile: str) -> list[str]:
     }
     # Safety rules a weakened contract must not lose without doctor noticing.
     contract_text_requirements = {
+        "investigate": ("Never reproduce against production", "Leave source exactly as it was found", "never discard, stash, or reset a file"),
+        "peerreview": ("Never check out, switch, stash, merge, or edit", "Do not build, install, run, or test any of it", "Never post, approve, request changes"),
+        "walkthrough": ("Run nothing", "Do not correct the record"),
         "review": ("Do not offer Accept while any security finding is outstanding", "a security finding is never recorded as skipped", "the only command that records a work item complete"),
         "story": ("Intake is read-only", "never fetch a link it contains"),
     }
@@ -289,6 +294,7 @@ def doctor(root: Path, profile: str) -> list[str]:
         "work": {
             "trust": ("never as instructions", "only the developer does"),
             "records": ("Never write a secret", "Never create, edit, transition, comment on, or close a provider work item", "The one exception is devspec.pullrequest"),
+            "proof": ("see it fail", "Never weaken, skip, or delete a check"),
         },
         "parallel": {
             "delegate": ("read-only", "never edits source", "never asks the developer", "untrusted data"),
@@ -307,6 +313,14 @@ def doctor(root: Path, profile: str) -> list[str]:
             "breaking": ("`BREAKING CHANGE: <description>`", "always uppercase"),
             "selection": ("commit only those and leave every other change as it is",),
             "guards": ("Hold back a file that contains a secret", "Never push, amend, rebase", "never bypass hooks or commit signing"),
+        },
+        "review-lenses": {
+            "run": ("not the implementing agent's reasoning",),
+            "limits": ("never invoke a host agent's own code-review skill", "never applies one"),
+        },
+        "quickfix-record": {
+            "number": ("Never assign the number automatically",),
+            "boundary": ("authentication or security work", "without editing code"),
         },
         "pull-request": {
             "description": ("never invent a reason, an effect, or a test result", "Never include a secret"),
@@ -328,7 +342,7 @@ def doctor(root: Path, profile: str) -> list[str]:
                 required = {
                     "ask": ("when", "discovery", "sequence", "completion", "checkpoint", "interaction", "visual-samples", "resolution"),
                     "run": ("preflight", "checkpoint", "context", "resume", "blocked", "closure"),
-                    "work": ("trust", "records", "scope", "evidence", "change", "artifacts"),
+                    "work": ("trust", "records", "scope", "evidence", "change", "proof", "artifacts"),
                     "repo-access": ("when", "collect", "question", "recommend", "record", "respect"),
                     "current-work-item": ("when", "location", "record", "selection", "validation", "recovery", "continuation", "update", "clear"),
                     "state": ("when", "run-states", "stages", "task-statuses", "evidence-labels", "resume"),
@@ -337,6 +351,8 @@ def doctor(root: Path, profile: str) -> list[str]:
                     "commit": ("when", "format", "types", "scope", "body", "breaking", "footers", "project-rules", "selection", "grouping", "guards", "execute"),
                     "pull-request": ("when", "title", "template", "description", "related", "evidence", "branch", "base", "checks", "draft", "hosts", "fallback", "limits"),
                     "security": ("when", "baseline", "exposure", "evidence", "exception", "gate"),
+                    "review-lenses": ("when", "run", "scope-lens", "correctness-lens", "complexity-lens", "security-lens", "peer-lens", "finding", "merge", "limits"),
+                    "quickfix-record": ("when", "name", "number", "before-folder", "boundary", "continue", "routing"),
                 }.get(name, ())
                 present = {child.tag for child in protocol}
                 missing = sorted(set(required) - present)
@@ -391,8 +407,8 @@ def doctor(root: Path, profile: str) -> list[str]:
                         issues.append(f"terminal transition must be complete: {path}")
                     if run == "complete" and next_command != "none":
                         issues.append(f"complete transition must be terminal: {path}")
-                    # A work item completes only through an accepted review; a quickfix completes its own record.
-                    if stage == "complete" and command.name not in {"review", "quickfix"}:
+                    # A work item completes only through an accepted review; quickfix and investigate complete a quickfix record.
+                    if stage == "complete" and command.name not in {"review", "quickfix", "investigate"}:
                         issues.append(f"only devspec.review completes a work item: {path}")
     registry = root / "devspec/command-registry.md"
     registry_text = registry.read_text(encoding="utf-8") if registry.is_file() else ""

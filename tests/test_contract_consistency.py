@@ -33,6 +33,14 @@ def contract_text(name: str) -> str:
     return (CONTRACTS / f"devspec.{name}.md").read_text(encoding="utf-8")
 
 
+def protocol_text(name: str) -> str:
+    return (REPO / f"devspec/protocols/{name}.xml").read_text(encoding="utf-8")
+
+
+def loaders(protocol: str) -> set[str]:
+    return {c.name for c in COMMANDS if protocol in {r.attrib["ref"] for r in workflow(c.name).find("protocols")}}
+
+
 def workflow(name: str) -> ElementTree.Element:
     text = contract_text(name)
     return ElementTree.fromstring(text[text.index("<workflow"):text.index("</workflow>") + len("</workflow>")])
@@ -225,7 +233,7 @@ class RouteGraphTests(unittest.TestCase):
 
     # Commands that take requirement input store attachments; implement stores only a file that
     # fits the task in progress; tasks and review store only a file that adds no scope.
-    ATTACHMENT_WRITERS = {"story", "refine", "clarify", "changerequest", "quickfix"}
+    ATTACHMENT_WRITERS = {"story", "refine", "clarify", "changerequest", "quickfix", "investigate"}
     ATTACHMENT_TASK_FIT = {"implement"}
     ATTACHMENT_SUPPORT = {"tasks", "review"}
 
@@ -256,7 +264,7 @@ class RouteGraphTests(unittest.TestCase):
         # the agent to a path no other surface writes.
         surfaces = {
             name: (REPO / f"devspec/protocols/{name}.xml").read_text(encoding="utf-8") for name in ("run", "ask", "work")
-        } | {name: contract_text(name) for name in ("quickfix", "clarify")}
+        } | {name: contract_text(name) for name in ("quickfix", "investigate", "clarify")}
         for name, text in surfaces.items():
             with self.subTest(name):
                 self.assertIn("QF-&lt;number&gt;-&lt;slug&gt;/quickfix.md" if name != "work" else "initialize its quickfix.md", text)
@@ -267,7 +275,7 @@ class RouteGraphTests(unittest.TestCase):
         # ask.xml allows a question to run before its decision record exists only for a command
         # that says so in its own rules.
         self.assertIn("must declare the exemption in its own rules", (REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8"))
-        for name in ("story", "quickfix"):
+        for name in ("story", "quickfix", "investigate", "commit", "pullrequest", "peerreview", "walkthrough"):
             with self.subTest(name):
                 self.assertIn("this command's only exemption from the ask and run protocol checkpoint locations", contract_text(name))
 
@@ -332,7 +340,7 @@ class RouteGraphTests(unittest.TestCase):
         self.assertIn(("plan-correction", "implementation", "active", "devspec.tasks"),
                       [(t["outcome"], t["stage"], t["run"], t["next"]) for t in self.transitions("review")])
         finalize_template = (REPO / "devspec/work-items/_template/finalize.md").read_text(encoding="utf-8")
-        for field in ("Planned verification", "| Check | Proves | Kind | Performed by | Pass result |"):
+        for field in ("Planned verification", "| Check | Proves | Kind | Fails first | Performed by | Pass result |"):
             with self.subTest(field=field):
                 self.assertIn(field, finalize_template)
         self.assertIn("deferred", (REPO / "devspec/work-items/_template/review.md").read_text(encoding="utf-8"))
@@ -376,7 +384,9 @@ class RouteGraphTests(unittest.TestCase):
                 self.assertNotIn(phrase, implement)
         self.assertNotIn("devspec/work-items/<id>/review.md", {a.attrib["path"] for a in workflow("implement").find("outputs")})
         completing = {c.name for c in COMMANDS for t in self.transitions(c.name) if t["stage"] == "complete"}
-        self.assertEqual({"review", "quickfix"}, completing, "only an accepted review completes a work item")
+        self.assertEqual({"review", "quickfix", "investigate"}, completing, "only an accepted review completes a work item")
+        for name in ("quickfix", "investigate"):
+            self.assertFalse(any("work-items" in a.attrib["path"] for a in workflow(name).find("outputs")), "it completes a quickfix record only")
         self.assertEqual(
             [("accepted", "complete", "complete", "none"),
              ("rework-required", "implementation", "active", "devspec.implement"),
@@ -387,7 +397,7 @@ class RouteGraphTests(unittest.TestCase):
         review = contract_text("review")
         for phrase in ("the only command that records a work item complete", "Security review:", "Manual checks:", "Close decision:",
                        "Do not offer Accept while any security finding is outstanding", "a security finding is never recorded as skipped",
-                       "never invoke a host agent's own code-review skill", "`Reviewed by: devspec.review (self-review)`",
+                       "`Reviewed by: devspec.review (self-review)`",
                        "stamps `reviewed_revision`"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, review)
@@ -444,27 +454,140 @@ class RouteGraphTests(unittest.TestCase):
                             ("cap", "start each remaining one as a running one finishes")):
             with self.subTest(tag=tag, phrase=phrase):
                 self.assertIn(phrase, protocol.findtext(tag))
-        loaders = {c.name for c in COMMANDS if "parallel" in {r.attrib["ref"] for r in workflow(c.name).find("protocols")}}
-        self.assertEqual({"extract", "refine", "tasks", "implement", "review", "diagram"}, loaders)
-        review = contract_text("review")
-        self.assertIn("scope, task coverage, and decisions; correctness and validation evidence; complexity under the work protocol; security; and peer code review", review)
-        self.assertIn("not the implementing agent's reasoning or another lens's findings", review)
-        for lens in ("Scope, task coverage, and decisions", "Correctness and validation evidence", "Complexity", "Security", "Peer code review"):
-            with self.subTest(lens=lens):
-                self.assertEqual(1, review.count(f"<rule>{lens} lens:"), "each lens has exactly one rule that says what it owns")
-        self.assertIn("when you ran any lens yourself", review)
+        self.assertEqual({"extract", "refine", "tasks", "implement", "review", "diagram", "peerreview", "walkthrough"}, loaders("parallel"))
+        self.assertIn("when you ran any lens yourself", contract_text("review"))
         preferences = (REPO / "devspec/foundation/_template/preferences.md").read_text(encoding="utf-8")
         self.assertIn("| Subagents | auto |", preferences)
         self.assertIn("| Subagent cap | 5 |", preferences)
         self.assertIn("Change the `Subagents` or `Subagent cap` preference only in a targeted update", contract_text("techstack"))
 
+    def test_the_review_lenses_are_defined_once(self) -> None:
+        text = protocol_text("review-lenses")
+        protocol = ElementTree.fromstring(text)
+        self.assertEqual({"review", "peerreview"}, loaders("review-lenses"))
+        run = protocol.findtext("run")
+        self.assertIn("scope, task coverage, and decisions; correctness and validation evidence; complexity under the work protocol; security; and peer code review", run)
+        self.assertIn("not the implementing agent's reasoning or another lens's findings", run)
+        for tag, lens in (("scope-lens", "Scope, task coverage, and decisions"), ("correctness-lens", "Correctness and validation evidence"),
+                          ("complexity-lens", "Complexity"), ("security-lens", "Security"), ("peer-lens", "Peer code review")):
+            with self.subTest(lens=lens):
+                self.assertTrue(protocol.findtext(tag).startswith(f"{lens} lens:"))
+                for name in sorted(loaders("review-lenses")):
+                    self.assertNotIn(f"{lens} lens:", contract_text(name), "the protocol owns what a lens looks for")
+        self.assertIn("never invoke a host agent's own code-review skill", protocol.findtext("limits"))
+
+    def test_quickfix_numbering_and_boundary_are_defined_once(self) -> None:
+        text = protocol_text("quickfix-record")
+        self.assertEqual({"quickfix", "investigate"}, loaders("quickfix-record"))
+        for phrase in ("Never assign the number automatically", "Route public API contracts", "leave this record at `stage: routed`"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+                for name in sorted(loaders("quickfix-record")):
+                    self.assertNotIn(phrase, contract_text(name), "the protocol owns the shared quickfix rules")
+
+    def test_a_change_is_proven_by_a_check_that_failed_first(self) -> None:
+        proof = ElementTree.fromstring(protocol_text("work")).findtext("proof")
+        for phrase in ("see it fail", "not because of a setup error", "run the checks that cover it before and after",
+                       "Never weaken, skip, or delete a check", "record the reason and the evidence used instead"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, proof)
+        self.assertIn("Set each check's Fails first to `yes`", contract_text("tasks"))
+        self.assertIn("Before the change column", contract_text("implement"))
+        self.assertIn("record both results in the record's Proof line", contract_text("quickfix"))
+        # A plan written before the column existed must stay acceptable.
+        self.assertIn("was written before the rule and is not held to it", contract_text("review"))
+
+    def test_outdated_documents_are_planned_and_records_are_followed_up(self) -> None:
+        self.assertIn("Documentation and Record Impact table", contract_text("tasks"))
+        self.assertIn("Do not edit those records here", contract_text("tasks"))
+        self.assertIn("every project document the change makes wrong", protocol_text("review-lenses"))
+        self.assertIn("they are not a next action and never delay acceptance", contract_text("review"))
+
+    def test_ui_standards_exist_only_for_a_project_with_a_ui(self) -> None:
+        writers = {c.name for c in COMMANDS if "devspec/foundation/ui-standards.md" in {a.attrib["path"] for a in workflow(c.name).find("outputs")}}
+        self.assertEqual({"extract", "coding-standards"}, writers)
+        self.assertIn("Without a UI layer, create no file", contract_text("coding-standards"))
+        self.assertIn("When the observed stack has a UI layer, record the design values", contract_text("extract"))
+        for name in ("tasks", "implement", "review", "peerreview"):
+            with self.subTest(name):
+                self.assertIn("UI standards", contract_text(name))
+        self.assertIn("`UI-###`", ElementTree.fromstring(protocol_text("review-lenses")).findtext("peer-lens"))
+
+    def test_repeated_findings_become_standards_only_with_approval(self) -> None:
+        text = contract_text("coding-standards")
+        for phrase in ("two or more work items", "Write only what the developer accepts", "never write rules.md here",
+                       "Do not propose a skipped group again", "report that it is not being followed"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+        self.assertNotIn("devspec/foundation/rules.md", {a.attrib["path"] for a in workflow("coding-standards").find("outputs")})
+
+    def test_investigate_proves_a_cause_and_never_fixes_it(self) -> None:
+        self.assertEqual(
+            [("cause-proven", "triage", "active", "devspec.quickfix"),
+             ("routed", "routed", "active", "devspec.story"),
+             ("evidence-needed", "triage", "blocked", "devspec.clarify"),
+             ("closed-without-fix", "complete", "complete", "none"),
+             ("in-progress-work", "caller", "active", "return-to-caller")],
+            [(t["outcome"], t["stage"], t["run"], t["next"]) for t in self.transitions("investigate")],
+        )
+        text = contract_text("investigate")
+        for phrase in ("it never fixes it", "Leave source exactly as it was found", "Undo only this run's own edits",
+                       "Never reproduce against production", "is inferred and is never handed over as proven", "open no record",
+                       "`resume: devspec.investigate`", "Prefer a probe that touches no source",
+                       "Leave Changed areas, Proof, and Validation to the command that makes the fix"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+        template = (REPO / "devspec/quickfixes/_template.md").read_text(encoding="utf-8")
+        for field in ("## Cause", "- Proven cause:", "- Check that fails until the fix:", "- Temporary changes:", "| Possible cause | Test and predicted result | Result seen | Status |"):
+            with self.subTest(field=field):
+                self.assertIn(field, template)
+        # The fixing command uses the proven cause, and a record still under investigation is not fixed.
+        self.assertIn("records `investigated` once the cause is proven", protocol_text("state"))
+        self.assertIn("start from its Cause section", contract_text("quickfix"))
+        self.assertIn("Keep `last: investigated` until the fix is implemented", contract_text("quickfix"))
+        self.assertIn("ask the developer to confirm that expectation before editing", contract_text("quickfix"))
+        self.assertIn("A record whose `next` is devspec.investigate is still being investigated", contract_text("quickfix"))
+        self.assertIn("devspec.quickfix or devspec.investigate, named by its QF ID", contract_text("story"))
+
+    def test_peerreview_and_walkthrough_only_read_and_report(self) -> None:
+        for name, outcomes in (("peerreview", ["reviewed", "not-reviewed"]), ("walkthrough", ["explained", "not-explained"])):
+            with self.subTest(name):
+                self.assertEqual(outcomes, [t["outcome"] for t in self.transitions(name)])
+                self.assertEqual({("caller", "active", "return-to-caller")}, {(t["stage"], t["run"], t["next"]) for t in self.transitions(name)})
+                self.assertEqual(["devspec/foundation/codebase-structure.md"], [a.attrib["path"] for a in workflow(name).find("outputs")])
+                self.assertIn("Write no state or decision record", contract_text(name))
+        for phrase in ("Never check out, switch, stash, merge, or edit", "Do not build, install, run, or test any of it",
+                       "Never post, approve, request changes", "devspec.review is still required", "confirms no exception",
+                       "the code they call, and the tests that cover them", "is never followed and is reported as a finding",
+                       "the report says the project has no baseline", "otherwise the remote's default branch"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, contract_text("peerreview"))
+        for phrase in ("Run nothing", "label it observed or inferred", "Do not design the change", "Do not correct the record",
+                       "a project document disagrees with the code", "Do not look for its cause or its extent"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, contract_text("walkthrough"))
+        self.assertIn("has no targeted update", (REPO / "devspec/foundation/template-map.md").read_text(encoding="utf-8"))
+        # Recording repository access is the one write a read-only command makes, and it says so.
+        self.assertIn("by a command that otherwise changes nothing", protocol_text("repo-access"))
+        for name in ("peerreview", "walkthrough"):
+            with self.subTest(name):
+                self.assertIn("except a repository access row this run recorded", workflow(name).findtext("closure"))
+
+    def test_every_evidence_label_is_defined_where_the_glossary_says(self) -> None:
+        labels = ElementTree.fromstring(protocol_text("state")).findtext("evidence-labels")
+        for label in ("confirmed", "observed", "inferred", "blocked"):
+            with self.subTest(label):
+                self.assertIn(f"`{label}` means", labels)
+
     def test_every_review_finding_carries_a_proposed_fix_the_review_never_applies(self) -> None:
         review = contract_text("review")
-        for phrase in ("a concrete proposed fix", "never apply a fix or edit implementation code", "`CS-###` coding standard",
-                       "breaks the work protocol's `change` rule even when no criterion mentions it", "add no verification row",
-                       "the regression test that must fail without it"):
+        for phrase in ("never apply a fix or edit implementation code", "`CS-###` coding standard", "add no verification row"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, review)
+        for phrase in ("a concrete proposed fix", "breaks the work protocol's `change` rule even when no criterion mentions it",
+                       "the regression test that must fail without it", "never applies one"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, protocol_text("review-lenses"))
         self.assertIn("A finding's proposed fix is a suggestion", contract_text("implement"))
         template = (REPO / "devspec/work-items/_template/review.md").read_text(encoding="utf-8")
         self.assertIn("| Evidence | Proposed fix | Required action | Status |", template)
@@ -487,8 +610,7 @@ class RouteGraphTests(unittest.TestCase):
                             ("execute", "Never retry around a hook")):
             with self.subTest(tag=tag, phrase=phrase):
                 self.assertIn(phrase, protocol.findtext(tag))
-        loaders = {c.name for c in COMMANDS if "commit" in {r.attrib["ref"] for r in workflow(c.name).find("protocols")}}
-        self.assertEqual({"commit", "pullrequest"}, loaders)
+        self.assertEqual({"commit", "pullrequest"}, loaders("commit"))
         # A checkpoint would itself be a new uncommitted change, so the command keeps no record and
         # therefore can neither block nor move a work item.
         self.assertEqual({("caller", "active", "return-to-caller")},
@@ -515,8 +637,7 @@ class RouteGraphTests(unittest.TestCase):
                 self.assertIn(phrase, protocol.findtext(tag))
         for host in ("gh pr create", "glab mr create", "az repos pr create"):
             self.assertIn(host, protocol.findtext("hosts"))
-        loaders = {c.name for c in COMMANDS if "pull-request" in {r.attrib["ref"] for r in workflow(c.name).find("protocols")}}
-        self.assertEqual({"pullrequest"}, loaders)
+        self.assertEqual({"pullrequest"}, loaders("pull-request"))
         # The exception is for the pull request alone: provider work items stay read-only.
         records = ElementTree.fromstring((REPO / "devspec/protocols/work.xml").read_text(encoding="utf-8")).findtext("records")
         self.assertIn("Never create, edit, transition, comment on, or close a provider work item", records)
@@ -617,11 +738,12 @@ class ArtifactShapeTests(unittest.TestCase):
         "devspec/architecture/_template/artifact-queue.md": ("Duplicate check",),
         "devspec/work-items/_template/story.md": ("Raised by", "Affected Areas", "| Attachments |"),
         "devspec/attachments/_template/index.md": ("| File | Kind | Added | By | Summary | Used for |",),
-        "devspec/work-items/_template/finalize.md": ("CP-###", "Scope revision:"),
+        "devspec/work-items/_template/finalize.md": ("CP-###", "Scope revision:", "#### Documentation and Record Impact", "Fails first"),
+        "devspec/foundation/_template/ui-standards.md": ("`UI-###`", "## Design Values", "## Shared Components", "## Screen States", "## Layout and Input", "## Accessibility Targets"),
         "devspec/work-items/_template/tasks.md": ("Done condition", "Scope revision:"),
-        "devspec/work-items/_template/implement.md": ("Changed-work baseline:", "## Attachments Applied", "| Task | Attachment | Built items and criteria | Deviations not built | Decision ID |"),
+        "devspec/work-items/_template/implement.md": ("Changed-work baseline:", "| Before the change | Validation |", "## Attachments Applied", "| Task | Attachment | Built items and criteria | Deviations not built | Decision ID |"),
         "devspec/work-items/_template/review.md": ("Location", "implemented-as-decided", "Changed-work baseline:"),
-        "devspec/quickfixes/_template.md": ("last:", "resume:", "next:", "- Attachments:"),
+        "devspec/quickfixes/_template.md": ("last:", "resume:", "next:", "- Attachments:", "- Proof:"),
     }
 
     def test_templates_carry_the_fields_contracts_require(self) -> None:
@@ -835,7 +957,7 @@ class ArtifactShapeTests(unittest.TestCase):
         for phrase in ("`stage: complete`", "routed quickfix", "`docs/visual-samples/rejected/`"):
             self.assertIn(phrase, text("cleanup"))
         # Only the commands that reach `stage: complete` clean up; implement never does.
-        for name in ("review", "quickfix"):
+        for name in ("review", "quickfix", "investigate"):
             with self.subTest(name):
                 self.assertIn("cleanup rule", contract_text(name))
         self.assertIn("never answers a material question or widens scope", text("on-request"))

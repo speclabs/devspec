@@ -72,9 +72,12 @@ LIFECYCLE_ORDER = (
     "implement",
     "review",
     "diagram",
+    "investigate",
     "quickfix",
+    "peerreview",
     "commit",
     "pullrequest",
+    "walkthrough",
 )
 
 

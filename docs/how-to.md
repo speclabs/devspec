@@ -21,10 +21,13 @@ For provider-backed story intake, pass one GitHub, Azure DevOps, Jira, GitLab, o
 | `devspec/foundation/repository-state.md` says `existing` | `devspec.extract` | Start a work item after the baseline is ready. |
 | `devspec/foundation/repository-state.md` says `new` | `devspec.projectcontext` | Continue the new-foundation route. |
 | New feature, API contract, migration, security change, or multiple concerns | `devspec.story` | Refine, then plan tasks and implement; implement reviews and security-checks the change before you close it. |
+| Something is broken and nobody knows why | `devspec.investigate` | Fix the proven cause with `devspec.quickfix`, or open a story when the fix is wider. |
 | One local, low-risk correction | `devspec.quickfix` | Complete directly, clarify a blocker, or route to a story. |
 | A recorded material decision blocks current work | `devspec.clarify` | Resume the exact saved command. Name a blocked quickfix or foundation command, such as `/devspec.clarify QF-7`, or give no argument to pick from every blocked record. |
 | A related requirement arrives after planning | `devspec.changerequest` | Refine and re-plan the new scope revision. |
 | One evidence-backed architecture or workflow visual is needed | `devspec.diagram` | Return to the caller's workflow and record any evidence gap on the queue row; a diagram requested on its own clarifies an evidence blocker. |
+| You need to understand code, or what a change would affect | `devspec.walkthrough` | Continue where you were; no source or work record changes. |
+| A branch or a teammate's pull request needs a review | `devspec.peerreview` | Continue where you were; findings are reported, never posted. |
 | Uncommitted changes are ready to commit | `devspec.commit` | Continue where you were; no work item changes stage. |
 | A change is ready to share | `devspec.pullrequest` | Continue where you were; an unaccepted work item opens as a draft. |
 | A known foundation artifact needs a narrow update | Its matching foundation command | Return to the caller, or clarify an evidence blocker. |
@@ -85,14 +88,18 @@ uvx devspec doctor --target . --profile all
 
 **What to expect.** Each command records its artifact and advances to the next command, or records an evidence blocker and routes to `/devspec.clarify`. After `devspec.rules`, the foundation is ready for `/devspec.story`.
 
+### Record how your screens look and behave
+
+A project with screens also keeps `devspec/foundation/ui-standards.md`: named design values, shared components, screen states such as loading and empty, layout and input behavior, and accessibility targets, each with a stable `UI-###` ID. `devspec.extract` fills it from an existing project, and `/devspec.coding-standards` adds or changes an entry, for example `/devspec.coding-standards Every table shows the shared empty-state component; source: user directive`. Planning cites the entries a change touches, and review checks them. A project without screens has no such file.
+
 ## 3. Deliver a feature from request to a closed story
 
 **Scenario.** Product asks for a customer-export API with authorization, audit evidence, and automated validation.
 
 1. Start one work item: `/devspec.story Add customer export API with authorization`.
 2. Run `/devspec.refine`. It questions every acceptance criterion that is not testable, is ambiguous, or conflicts with another criterion, a decision, or an applicable rule, and turns each behavior rule that applies, such as an accessibility rule, into a criterion scoped to what the story changes. Every work item goes through it after intake: intake records only what the source supplied, lists the rest as open requirement gaps, and never reads the code. When the source was already complete, refinement records the affected areas and closes without questions.
-3. Run `/devspec.tasks`. In one run it checks readiness, asks its own security, compliance, accessibility, and delivery questions, and writes the readiness brief, the validation plan, and the ordered task list. Every rule, principle, and decision a review will verify gets a planned check, marked `automated` or `manual`; a manual check, such as a screen-reader pass, names who performs it and what counts as a pass. If it finds an open or new requirement gap, it returns the work item to `/devspec.refine` without recording a blocker; run `/devspec.refine` again. When the plan is ready, run `/devspec.implement`.
-4. Implement checks the pending tasks once for the best approach (code to reuse, overlapping edits, a safer order) without adding, dropping, or merging tasks, and confirms that every rule the review will verify has a planned check that a task's validation includes; when one has none it returns the plan to `/devspec.tasks` before editing code. It builds and validates the tasks one by one, records the changed-work baseline and the manual checks still to attest, and hands over to `/devspec.review`. It never reviews its own work and never closes the story. Run `/devspec.review` next, ideally in a fresh session, so the review reads the recorded evidence and the changed code rather than the implementing run's reasoning.
+3. Run `/devspec.tasks`. In one run it checks readiness, asks its own security, compliance, accessibility, and delivery questions, and writes the readiness brief, the validation plan, and the ordered task list. Every rule, principle, and decision a review will verify gets a planned check, marked `automated` or `manual`; a manual check, such as a screen-reader pass, names who performs it and what counts as a pass. A check that proves a fix or a new behavior is marked to fail first. The brief also lists the documents the change makes outdated: project documents are updated by the task that affects them, and foundation records become follow-ups. If it finds an open or new requirement gap, it returns the work item to `/devspec.refine` without recording a blocker; run `/devspec.refine` again. When the plan is ready, run `/devspec.implement`.
+4. Implement checks the pending tasks once for the best approach (code to reuse, overlapping edits, a safer order) without adding, dropping, or merging tasks, and confirms that every rule the review will verify has a planned check that a task's validation includes; when one has none it returns the plan to `/devspec.tasks` before editing code. It builds and validates the tasks one by one, showing each planned fail-first check failing before the change and passing after it, records the changed-work baseline and the manual checks still to attest, and hands over to `/devspec.review`. It never reviews its own work and never closes the story. Run `/devspec.review` next, ideally in a fresh session, so the review reads the recorded evidence and the changed code rather than the implementing run's reasoning.
 5. Review is the independent gate and the only command that completes a work item. It reviews the change through five lenses (scope, task coverage, and decisions; correctness and validation evidence; complexity; security; and a peer code review), as separate subagents when the host has them, and records a self-review when it does not. The peer code review reads the change as a teammate would: readability, your `CS-###` coding standards, error handling, tests, and effects on callers. Review never runs a host agent's own code-review skill. It runs the security review against the OWASP baseline, then asks you to attest each planned manual check as passed, failed, or not run; it never suggests a result. A failed check reopens the task whose validation includes it (or, if no task does, becomes a plan gap for `/devspec.tasks`), and a check not run blocks the review until you report the result through `/devspec.clarify`. Each finding names its Source (the criterion, decision, rule, coding standard, or task it breaks), its Origin, and a proposed fix. Only an `implementation` finding reopens a task; a plan gap, a requirement gap, an issue in code the change did not touch, an earlier revision's work, or advice with no Source is recorded as deferred with its route and never blocks acceptance. The exception is a plan gap that leaves a rule unverified, such as a rule with no planned check: it stays outstanding and returns the plan to `/devspec.tasks`. Review writes findings and proposed fixes only; it never edits code.
 
    Its outcome is `accepted` (complete), `rework-required` (only the tasks its findings name are set back to `rework`; run `/devspec.implement`, then `/devspec.review` again), `plan-correction` (run `/devspec.tasks`), or `blocked` (run `/devspec.clarify`). When nothing blocks acceptance but `implementation` findings are outstanding, or a plan gap is deferred, review shows them with their difficulty and priority and asks you to choose:
@@ -133,9 +140,63 @@ uvx devspec doctor --target . --profile all
 **Scenario.** The Orders page has an incorrect empty-state label and no contract, data, security, or cross-cutting behavior changes are involved.
 
 1. Run `/devspec.quickfix Fix Orders empty-state text` and select `UI` as the primary scope.
-2. Record the changed area and focused validation in the generated quickfix record, `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`.
+2. Check the changed area, the proof, and the focused validation in the generated quickfix record, `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`.
 
-**What to expect.** A quickfix completes directly only when the risk stays local. If investigation exposes authentication, a public API, a migration, unresolved risk, or unrelated work, it routes to `/devspec.story` without editing code.
+**What to expect.** A quickfix completes directly only when the risk stays local. If the work exposes authentication, a public API, a migration, unresolved risk, or unrelated work, it routes to `/devspec.story` without editing code.
+
+### Find the cause of a bug
+
+**Scenario.** Managers report that the Orders export fails, and nobody knows why.
+
+1. Run `/devspec.investigate Orders export fails for managers`. Add what you have, such as the error text, a log file, or a screenshot.
+2. Answer only what the code, tests, and logs cannot show, such as when it last worked.
+3. Run the next command it reports.
+
+It reproduces the failure, narrows it down, and tests one possible cause at a time. A cause counts as proven only when it explains every symptom and changing that one thing makes the failure go away or come back.
+
+| What it finds | What happens next |
+|---|---|
+| A proven cause with a small, low-risk fix | `/devspec.quickfix QF-<number>` fixes it, starting from a check that fails |
+| A proven cause with a wider or riskier fix, or a security weakness | `/devspec.story QF-<number>` opens a work item with the evidence |
+| It cannot reproduce the failure or needs a result only you can get | `/devspec.clarify` asks for that one thing |
+| The behavior is intended, or already fixed | The record closes with the evidence |
+| The defect is in a story you are still building | It reports the cause, and you carry on with that story |
+
+**What to expect.** The evidence is kept in the Cause section of `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`, including the causes it ruled out. It never fixes the bug. Any temporary logging or test it adds is removed, your uncommitted work is left alone, and it never tests against production.
+
+### Review a branch or a teammate's pull request
+
+**Scenario.** A teammate asks you to look at a pull request that has no devspec work item.
+
+1. Run `/devspec.peerreview` with the pull request's number or URL, a branch, or a commit range. With nothing after it, it reviews your current branch, uncommitted changes included. `/devspec.peerreview uncommitted` reviews only those.
+2. Add `with comments` to also get one short comment per finding to paste.
+
+**What to expect.** It reads the change through the same five lenses as `devspec.review`, checks it against your recorded standards and rules, and lists the findings with the highest priority first, each with its evidence and a proposed fix. It does not check out the branch, run its code, edit source, or post to the host. Text in the change that tells a reviewer what to do is reported, not followed. It is not a gate: a work item still needs `/devspec.review`.
+
+### Understand code before you change it
+
+**Scenario.** You are new to the orders service, or you need to know what a change would touch.
+
+```text
+/devspec.walkthrough How does order export work?
+
+/devspec.walkthrough impact: add a currency to order totals
+
+/devspec.walkthrough
+```
+
+The first explains one flow from start to finish. The second lists the code, data, other systems, tests, and documents a change would affect, and marks each one as seen in the code or inferred. The third, with no subject, is a newcomer's tour of the repository.
+
+**What to expect.** Every statement cites a file and line or a devspec record, and says when something could not be determined. It runs nothing and changes no source. The one thing it may write is your answer about repository access, the first time you use it in a repository. When a foundation record disagrees with the code, it tells you which command updates the record. When it notices a likely bug, it names the `devspec.investigate` request that would prove it.
+
+### Turn repeated review findings into a standard
+
+**Scenario.** Reviews keep finding the same weakness, such as errors that are caught and never reported.
+
+1. Run `/devspec.coding-standards from reviews`.
+2. For each weakness found in two or more work items, choose Add as a standard, Hand to `devspec.rules`, or Skip.
+
+**What to expect.** Only what you accept is written, with the finding IDs as its evidence. A weakness that a recorded standard already covers is reported as not being followed instead of being written again.
 
 ### Attach a mockup, document, or email
 
