@@ -7,7 +7,7 @@ To correct one record that has become outdated, run a targeted update of the com
 | Template | Canonical artifact | Command |
 |---|---|---|
 | `_template/decisions.md` | `decisions.md` | foundation and extraction commands |
-| `_template/project-context.md` | `project-context.md` | `devspec.projectcontext` or `devspec.extract` |
+| `_template/project-context.md` | `project-context.md` | `devspec.projectcontext` or `devspec.extract`; `devspec.refine` adds a term it settles |
 | `_template/tech-stack.md` | `tech-stack.md` | `devspec.techstack` or `devspec.extract` |
 | `_template/codebase-structure.md` | `codebase-structure.md` | `devspec.codebase-structure` or `devspec.extract` |
 | `_template/coding-standards.md` | `coding-standards.md` | `devspec.coding-standards` or `devspec.extract` |

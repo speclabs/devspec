@@ -13,6 +13,7 @@ Invocation: `/devspec.changerequest [work-item-id] Add JSON export`, or `/devspe
     <protocol ref="current-work-item" />
     <protocol ref="revision" />
     <protocol ref="work" />
+    <protocol ref="baseline" load-when="the work item has built work" />
     <protocol ref="attachments" load-when="the developer supplies a file or pasted block, or the record has a docs/index.md" />
     <protocol ref="quickfix-record" load-when="the request or the record names a quickfix" />
   </protocols>

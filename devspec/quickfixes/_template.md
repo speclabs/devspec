@@ -19,15 +19,15 @@ updated: <yyyy-mm-dd>
 - HTML samples: ask | on | off
 - Changed areas:
 - Proof: <check: result before the change, result after> | not practical: <reason and the evidence used instead>
-- Validation:
+- Validation: <focused checks; the project's own checks; a changed screen as seen running; what was not checked and why>
 - Outcome:
 
-- Route: complete | routed (`devspec.story`) | withdrawn; a blocker sets `run: blocked` and keeps the route open
+- Route: open | complete | routed (`devspec.story`) | withdrawn; a blocker sets `run: blocked` and keeps the route open
 - Routed to work item: <id or none>
 
 ## Cause
 
-Filled in by `devspec.investigate`. Leave it empty when the cause was evident without an investigation.
+Filled in by `devspec.investigate`. Leave it as it is when the cause was evident without an investigation.
 
 - Expected and actual:
 - Reproduction: <steps or command, and the result it gave>
