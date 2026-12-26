@@ -32,7 +32,7 @@ Before the change holds the failing result of each check the plan marks `Fails f
 
 #### Defects Found
 
-One row per defect found in this work before the review, by `devspec.investigate` or by `devspec.implement` itself. Status is open or fixed. `devspec.implement` fixes every open row before the handover, and `devspec.review` treats one that is still open as a finding.
+One row per defect found in this work before the review, by `devspec.investigate` or by `devspec.implement` itself, and per name or place the developer asks to correct, written as `rename <old> to <new>`. Status is open or fixed. `devspec.implement` fixes every open row before the handover, and `devspec.review` treats one that is still open as a finding.
 
 | ID | Defect and proven cause (`file:line`) | Check that fails until the fix | Temporary changes | Task | Status |
 |---|---|---|---|---|---|
@@ -52,6 +52,11 @@ The change protocol's final check, one row per project check and per changed scr
 
 | Project check or screen | How it was run or opened | Result |
 |---|---|---|
+
+The change outline as built, taken from version control and grouped by folder. Difference is `as approved`, or what differs from finalize.md's Change Outline and why.
+
+| File | Change | Names others can see, with signatures | Difference |
+|---|---|---|---|
 
 Manual checks for the developer to attest:
 

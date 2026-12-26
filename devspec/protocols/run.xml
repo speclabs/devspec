@@ -8,11 +8,11 @@
     <foundation>devspec/foundation/decisions.md</foundation>
     <quickfix>Front matter in devspec/quickfixes/QF-&lt;number&gt;-&lt;slug&gt;/quickfix.md</quickfix>
     <diagram>The devspec/architecture/artifact-queue.md row of a diagram that serves a calling command</diagram>
-    <exemption>A command whose record cannot exist yet, such as story before its folder is named, that serves a caller, or whose checkpoint would add to the very changes it commits, as in commit and pullrequest, or that only reads and reports, as in peerreview and walkthrough, declares in its own rules where it checkpoints instead; nothing else is exempt.</exemption>
+    <exemption>A command that cannot checkpoint there, because its record does not exist yet, it serves a caller, it commits the changes, or it only reads and reports, declares in its own rules where it checkpoints instead; nothing else is exempt.</exemption>
   </state-records>
   <context>For a work-item continuation, resolve current-work-item before validating stage. Dispatch only the saved next action; never skip a stage.</context>
   <through>A developer may name a later command with `through: &lt;command&gt;`, such as `/devspec.story Add CSV export through: tasks`. Then run each saved next action in turn, reading its contract, up to and including the named command. Every record, question, and check stays the same. Stop and report at a blocker, at an outcome that sends work back to an earlier command, though not the refinement every change request starts with, and always before devspec.review, which must not lean on the reasoning of the run that built the change.</through>
   <resume>Resume when prerequisites hold. The current-work-item protocol owns selecting, validating, recovering, and clearing that local context.</resume>
   <blocked>Record the material blocker and continuation condition; retry only when that condition changes or the developer directs it.</blocked>
-  <closure>Report artifact, outcome, blocker if any, and exactly one registered next action. A command that returns to its caller when no record is open reports `none`.</closure>
+  <closure>Report artifact, outcome, blocker if any, and exactly one registered next action. Write every command you show the developer the way this agent host invokes it, such as `/devspec-story` where commands are skills or `/devspec:story` in Gemini CLI; records keep the name `devspec.story`, because teammates may use another host. A command that returns to its caller when no record is open reports `none`.</closure>
 </protocol>

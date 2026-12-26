@@ -18,6 +18,7 @@ Invocation: `/devspec.extract`
   <scope>Use for the existing-system baseline of an approved source scope. This command completes the whole foundation chain in one run; do not also run the individual foundation commands for the same repository. It prepares diagram candidates and offers generation once; devspec.diagram owns every later diagram.</scope>
   <input>Explicitly confirmed source repository scope, or current canonical evidence that names each repository's role and allowed access.</input>
   <rules>
+    <rule>Read foundation repository-state.md first: `existing` starts the foundation here, and `new` starts it at devspec.projectcontext. Do not infer the state from the presence of source.</rule>
     <rule>Complete repo-access before inspecting source, then record the accepted source scope in `devspec/foundation/codebase-structure.md`. Later commands may use that record as scope evidence.</rule>
     <rule>Inspect owned source, tests, manifests, configuration, infrastructure, scripts, and docs; exclude dependencies, caches, generated output, and repositories outside approved scope.</rule>
     <rule>For every approved repository, record an observed repository layout in `devspec/foundation/codebase-structure.md`: a readable `text` tree rooted at the repository's own folder that includes solution or manifest files, owned source and test roots, meaningful modules, configuration, and integration or migration locations. Keep the tree representative rather than exhaustive; exclude dependencies, caches, generated output, and secrets.</rule>

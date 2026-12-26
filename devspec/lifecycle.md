@@ -8,9 +8,9 @@ This document owns the route graph: which command may follow which. The contract
 |---|---|---|
 | `intake` | `devspec.story`, to finish an intake that stopped part way | a withdrawal |
 | `refinement` | `devspec.refine` | a withdrawal |
-| `tasks` | `devspec.tasks` | `devspec.refine` to add related scope before planning; a withdrawal |
+| `tasks` | `devspec.tasks` | `devspec.refine` to add related scope or try a prototype before planning; a withdrawal |
 | `implementation` | `devspec.implement`, or `devspec.tasks` to correct the plan | `devspec.changerequest`; `devspec.tasks` while no task has started; a withdrawal |
-| `review` | `devspec.review` | `devspec.changerequest`; a withdrawal |
+| `review` | `devspec.review` | `devspec.implement` to rename or move something this work built; `devspec.changerequest`; a withdrawal |
 | `complete` | none, final | a change opens a new linked work item through `devspec.story` |
 | `withdrawn` | none, final | the same request opens a new work item |
 

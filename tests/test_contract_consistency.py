@@ -731,6 +731,83 @@ class RouteGraphTests(unittest.TestCase):
         template = (REPO / "devspec/work-items/_template/finalize.md").read_text(encoding="utf-8")
         self.assertIn("How to undo it", template[template.index("##### Rollout and Compatibility"):template.index("#### Documentation and Record Impact")])
 
+    def test_a_suggested_command_can_be_pasted_into_the_host(self) -> None:
+        # Agents told Claude Code users to run `/devspec.review`, which no installed command matches.
+        closure = ElementTree.fromstring(protocol_text("run")).findtext("closure")
+        self.assertIn("Write every command you show the developer the way this agent host invokes it", closure)
+        self.assertIn("records keep the name `devspec.story`", closure)
+        for path in (".claude/skills/devspec-story/SKILL.md", ".github/skills/devspec-story/SKILL.md", ".gemini/commands/devspec/story.toml"):
+            self.assertTrue((REPO / path).is_file(), f"the example in the rule must match an installed command: {path}")
+
+    def test_files_and_names_are_checked_before_coding_and_shown_after(self) -> None:
+        # Agents followed the standards but chose their own names and added files nobody expected;
+        # the developer met both for the first time in a large review.
+        outline = ElementTree.fromstring(protocol_text("change")).findtext("outline")
+        for phrase in ("each file the change adds, changes, moves, or deletes", "adds, renames, removes, or gives another signature that another file or a user can see",
+                       "Leave out private helpers, generated and lock files", "show new files and `new pattern` names first",
+                       "like the closest existing one in the project and cite that one as its model", "or write `new pattern` when there is none",
+                       "corrects everywhere it occurs: in the plan before any code is written, and in the source, tests, and project documents after", "devspec.coding-standards request"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, outline)
+        tasks = contract_text("tasks")
+        for phrase in ("ask whether its files and names are right, also in a `through:` run", "Apply a correction to the whole plan and show what changed, until the developer agrees",
+                       "apart from tests placed and named like the existing ones"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, tasks)
+        implement = contract_text("implement")
+        for phrase in ("Build the files and names of the brief's approved Change Outline", "keep the reason for the handover",
+                       "write the change outline as built, taken from version control, marking what an earlier revision built",
+                       "report the change outline as built, grouped by folder, with each difference from the approved one marked first",
+                       # A rename uses the list implement already works through, so a session that ends loses nothing.
+                       "do it here instead of through a change request, until the review accepts the work",
+                       "Add it to Defects Found as an open row with the old and the new name; after the handover, first set the stage to implementation and start a new pass",
+                       "proven as a change that keeps behavior the same", "leave the approved outline as it is, name the request as the reason in the outline as built, and hand over again",
+                       "A name a criterion states, or one that existed before this work, goes to devspec.changerequest",
+                       "Run a saved next action other than devspec.implement or devspec.review first",
+                       "A defect whose row names no proven cause"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, implement)
+        review = contract_text("review")
+        self.assertIn("without a recorded reason is a finding whose Source is the decision that approved it", review)
+        self.assertIn("A plan without an outline was written before the rule and is not held to it", review)
+        # Without this, a review that was waiting for an answer could accept code renamed since.
+        self.assertIn("unless devspec.implement handed over again since that pass began, which needs a new one", workflow("review").findtext("entry"))
+        self.assertIn("Report the files and names Changed areas lists", contract_text("quickfix"))
+        self.assertIn("each name others can see that it adds or renames, chosen by the change protocol's outline rule", contract_text("quickfix"))
+        columns = "| File | Change | Names others can see, with signatures | "
+        for name, last in (("finalize", "Modelled on |"), ("implement", "Difference |")):
+            self.assertIn(columns + last, (REPO / f"devspec/work-items/_template/{name}.md").read_text(encoding="utf-8"), name)
+        self.assertIn("- Approved in:", (REPO / "devspec/work-items/_template/finalize.md").read_text(encoding="utf-8"))
+        # A rename must reach implement from review, and the table a reader checks must say so.
+        self.assertEqual({"implementation", "review"}, set(next(c for c in COMMANDS if c.name == "implement").entry_stages))
+        self.assertIn("at review when the developer asks to rename or move something it built", workflow("implement").findtext("entry"))
+        lifecycle = (REPO / "devspec/lifecycle.md").read_text(encoding="utf-8")
+        row = next(line for line in lifecycle.splitlines() if line.startswith("| `review` |"))
+        self.assertIn("`devspec.implement` to rename or move", row)
+        self.assertIn("or a rename the developer asked for", protocol_text("state"))
+
+    def test_a_prototype_is_tried_before_planning_and_never_becomes_product_code(self) -> None:
+        rule = ElementTree.fromstring(protocol_text("visual-samples"))
+        for tag, phrase in (("prototype", "tried before it is planned"), ("prototype", "never into the project's source"), ("prototype", "placeholder data"),
+                            ("prototype", "Ask once whether to build it"), ("prototype", "its code is never copied into the project"),
+                            ("prototype", "that has steps or states to try and the effective setting is not `off`"),
+                            ("prototype", "from none when the developer rejects it"),
+                            ("prototype", "becomes acceptance criteria and decisions"), ("prototype", "never evidence that the work is done"),
+                            ("safety", "which loads nothing, sends nothing, and stores nothing"), ("cleanup", "`docs/prototype/`"),
+                            ("ownership", "samples and prototype folders")):
+            with self.subTest(tag=tag, phrase=phrase):
+                self.assertIn(phrase, rule.findtext(tag))
+        refine = contract_text("refine")
+        self.assertIn("offer a working prototype of it as the visual-samples protocol's prototype rule says", refine)
+        self.assertIn("the link to a prototype to try first when there is one", refine)
+        self.assertIn("`docs/prototype/` is an illustration and never evidence", protocol_text("pull-request"))
+        self.assertIn("clean up its samples and prototype as the visual-samples protocol's cleanup rule says", contract_text("changerequest"))
+        self.assertIn("cleans up samples and a prototype", workflow("review").findtext("closure"))
+        self.assertIn("or asks for a prototype", workflow("refine").findtext("entry"))
+        # The start of the foundation moved out of the file every command loads.
+        self.assertIn("Do not infer the state from the presence of source", contract_text("extract"))
+        self.assertIn("For a new foundation chain, read foundation repository-state.md first", contract_text("projectcontext"))
+
     def test_the_interview_asks_in_order_and_ends_with_a_read_back(self) -> None:
         ask = ElementTree.fromstring(protocol_text("ask"))
         self.assertIn("Find out yourself whatever the sources this command may read can show", ask.findtext("discovery"))
@@ -1199,7 +1276,8 @@ class ArtifactShapeTests(unittest.TestCase):
         for phrase in ("`Illustrative`", "no real personal data", "no external assets, scripts"):
             self.assertIn(phrase, text("safety"))
         folders = {child.tag: child.text for child in rule.find("sample-folders")}
-        self.assertEqual({"work-item", "quickfix", "foundation"}, set(folders))
+        self.assertEqual({"work-item", "quickfix", "foundation", "prototype"}, set(folders))
+        self.assertEqual("devspec/work-items/<id>/docs/prototype/", folders["prototype"])
         self.assertEqual("devspec/work-items/<id>/docs/visual-samples/", folders["work-item"])
         self.assertEqual("devspec/quickfixes/QF-<number>-<slug>/docs/visual-samples/", folders["quickfix"])
         self.assertEqual("devspec/foundation/samples/", folders["foundation"])
@@ -1219,6 +1297,7 @@ class ArtifactShapeTests(unittest.TestCase):
                 self.assertIn("cleanup rule", contract_text(name))
         self.assertIn("never answers a material question or widens scope", text("on-request"))
         attachments = (REPO / "devspec/protocols/attachments.xml").read_text(encoding="utf-8")
+        self.assertIn("`docs/visual-samples/` and `docs/prototype/` hold", attachments)
         self.assertIn("never index, count, or summarize them here", attachments)
         self.assertIn("Do not carry the quickfix's `docs/visual-samples/`", attachments)
         self.assertIn("not a devspec.diagram family template", text("fidelity"))

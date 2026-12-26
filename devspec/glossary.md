@@ -20,6 +20,8 @@ Run states, work-item and quickfix stages, task statuses, evidence labels, and r
 - Withdrawn: a final stage for a work item or quickfix the developer dropped. It is not accepted work, and the reason is recorded.
 - Verification task: the one task a plan at scope revision 2 or later adds for work an earlier revision built, so that work is reviewed too.
 - Visual sample: an illustrative wireframe or HTML page shown with each choice of a question whose choices differ on screen, or built on request. `devspec/protocols/visual-samples.xml` owns when samples are shown, how they are built, and where they are kept.
+- Prototype: a working page of a new or restructured screen that the developer tries before planning, kept in the work item's `docs/prototype/` folder and deleted when the work item closes. `devspec/protocols/visual-samples.xml` owns the rule.
+- Change outline: the files a change touches and the names others can see in them, checked by the developer before coding and shown as built afterwards. `devspec/protocols/change.xml` owns the rule.
 - Subagent: a read-only helper a command may hand evidence gathering or a review lens to under `devspec/protocols/parallel.xml`. It never edits code or records and never asks the developer anything; the invoking agent verifies what it returns before recording it.
 - Review lens: one of the five separate viewpoints a review reads a change from, defined in `devspec/protocols/review-lenses.xml` and used by `devspec.review` and `devspec.peerreview`.
 - Proof: the recorded result of the same check before and after a change, failing then passing for a fix or new behavior, and passing both times for a change that keeps behavior the same. `devspec/protocols/change.xml` owns the rule.

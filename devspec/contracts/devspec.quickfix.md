@@ -20,7 +20,7 @@ Invocation: `/devspec.quickfix Fix Orders empty-state text`
   <input>One localized bug fix or small enhancement, or the ID of an existing quickfix record to continue.</input>
   <rules>
     <rule>Select one primary scope: UI, internal API, function/job, library, configuration, tests, or a user-defined bounded scope. Record it in the record's Scope field and the front-matter `type` as `bug` or `enhancement`. A user-defined scope is allowed only when it is documented as localized and low risk; otherwise route it to story before editing code.</rule>
-    <rule>Create a QF record, implement, and run focused validation in the same command. List each file in Changed areas before editing it, and checkpoint each step in `last`.</rule>
+    <rule>Create a QF record, implement, and run focused validation in the same command. List each file in Changed areas before editing it, with each name others can see that it adds or renames, chosen by the change protocol's outline rule, and checkpoint each step in `last`.</rule>
     <rule>Continue an existing record as the quickfix-record protocol directs, from investigated, triaged, implemented, or validated. Never re-triage code already implemented.</rule>
     <rule>For a record at `last: investigated`, start from its Cause section: confirm that the recorded reproduction still fails, then fix the proven cause instead of searching for it again. Keep `last: investigated` until the fix is implemented. When the check it describes rests on an expectation the section labels inferred, ask the developer to confirm that expectation before editing. When the reproduction no longer fails, stop before editing and record that as the material blocker. When it still fails but the cause does not hold, mark that cause ruled out with the evidence and send the record back to devspec.investigate. A record whose `next` is devspec.investigate is still being investigated: report that instead.</rule>
     <rule>Before editing, read and follow the entries that apply to the changed area in coding-standards.md, rules.md, and workflow-rules.md, and in ui-standards.md when a screen changes, where those records exist. Update a project document the change makes wrong.</rule>
@@ -42,5 +42,5 @@ Invocation: `/devspec.quickfix Fix Orders empty-state text`
     <transition outcome="routed" stage="routed" run="active" next="devspec.story" />
     <transition outcome="withdrawn" stage="withdrawn" run="complete" next="none" />
   </transitions>
-  <closure>Record the selected route, validation evidence, and terminal next action. Complete and withdrawn delete the rejected visual samples under the visual-samples protocol's cleanup rule. Direct implementation is allowed only for the declared low-risk scope.</closure>
+  <closure>Record the selected route, validation evidence, and terminal next action. Report the files and names Changed areas lists, grouped by folder. Complete and withdrawn delete the rejected visual samples under the visual-samples protocol's cleanup rule. Direct implementation is allowed only for the declared low-risk scope.</closure>
 </workflow>

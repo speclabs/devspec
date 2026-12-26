@@ -82,8 +82,8 @@ A project with screens also keeps `devspec/foundation/ui-standards.md`: named de
 
 1. Start one work item: `/devspec.story Add customer export API with authorization`.
 2. Run `/devspec.refine`. It questions every acceptance criterion that is not testable, is ambiguous, or conflicts with another criterion, a decision, or an applicable rule, and turns each behavior rule that applies, such as an accessibility rule, into a criterion scoped to what the story changes. Every work item goes through it after intake: intake records only what the source supplied, lists the rest as open requirement gaps, and never reads the code. When the source was already complete, refinement records the affected areas and closes without questions. Otherwise it ends by reading the result back to you in plain words, with everything it assumed, and asks whether it is right.
-3. Run `/devspec.tasks`. In one run it checks readiness, asks its own security, compliance, accessibility, and delivery questions, asks you to choose when a design decision would be costly to change later, and writes the readiness brief, the validation plan, and the ordered task list. Every rule, principle, and decision a review will verify gets a planned check, marked `automated` or `manual`; a manual check, such as a screen-reader pass, names who performs it and what counts as a pass. A check that proves a fix or a new behavior is marked to fail first. The brief also lists the documents the change makes outdated: project documents are updated by the task that affects them, and foundation records become follow-ups. A change to stored data or a public interface gets a list of steps and how to undo each one, and a step that cannot be undone needs your approval. If it finds an open or new requirement gap, it returns the work item to `/devspec.refine` without recording a blocker; run `/devspec.refine` again. When the plan is ready, run `/devspec.implement`.
-4. Run `/devspec.implement`. It builds and validates the tasks one by one, showing each planned fail-first check failing before the change and passing after it. When the plan turns out to be missing something, before or after it started editing, it returns the plan to `/devspec.tasks` instead of improvising. At the end it checks the whole change: it runs the project's own build and full tests, and opens each changed screen when the project can run on your machine. Then it hands over to `/devspec.review` and names the manual checks you will be asked about. It never reviews its own work.
+3. Run `/devspec.tasks`. In one run it checks readiness, asks its own security, compliance, accessibility, and delivery questions, asks you to choose when a design decision would be costly to change later, and writes the readiness brief, the validation plan, and the ordered task list. Every rule, principle, and decision a review will verify gets a planned check, marked `automated` or `manual`; a manual check, such as a screen-reader pass, names who performs it and what counts as a pass. A check that proves a fix or a new behavior is marked to fail first. The brief also lists the documents the change makes outdated: project documents are updated by the task that affects them, and foundation records become follow-ups. A change to stored data or a public interface gets a list of steps and how to undo each one, and a step that cannot be undone needs your approval. Last, it shows the files and names it is going to use and asks whether they are right; see [Check files and names before the code is written](#check-files-and-names-before-the-code-is-written). If it finds an open or new requirement gap, it returns the work item to `/devspec.refine` without recording a blocker; run `/devspec.refine` again. When the plan is ready, run `/devspec.implement`.
+4. Run `/devspec.implement`. It builds and validates the tasks one by one, showing each planned fail-first check failing before the change and passing after it. When the plan turns out to be missing something, before or after it started editing, it returns the plan to `/devspec.tasks` instead of improvising. At the end it checks the whole change: it runs the project's own build and full tests, and opens each changed screen when the project can run on your machine. Then it lists the files and names it built, with every difference from what you approved first, hands over to `/devspec.review`, and names the manual checks you will be asked about. It never reviews its own work.
 5. Run `/devspec.review`, ideally in a fresh session, so it reads the recorded evidence and the code rather than the reasoning of the run that built it. It reviews the change through five lenses (scope, task coverage, and decisions; correctness and validation evidence; complexity; security; and a peer code review), opens each changed screen itself where it can, then asks you about each planned manual check: passed, failed, not run, or cannot be run. It never edits code.
 
 | Outcome | What happens next |
@@ -104,6 +104,31 @@ A finding about code the change does not touch, or about behavior no criterion c
 - **You do not know an answer.** Say so, and say who does. The agent goes on with the other questions, then lists what is still open so you can send it to that person. It marks one of them as the blocker. Run `/devspec.clarify` when you have that answer, and add any others you have; the agent then asks for the rest.
 - **You want to go faster.** Say `take your recommendations for the rest`. Each one is recorded as your answer, and you still get the read-back to correct.
 - **The request is too big for one review.** The agent offers to build the most useful part first and lists the other parts in `story.md`, each with the `/devspec.story` request that opens it.
+
+### Try a new screen before it is planned
+
+When a story adds a new screen or rebuilds one, `/devspec.refine` offers a working prototype once the questions about that screen are answered. It is one page you open in a browser and click through, with made-up data and the states your criteria name, such as empty and error.
+
+Say what is wrong with it, and the agent changes the prototype and the criteria. When you confirm the read-back, the criteria are what gets built. The prototype is kept in the work item's `docs/prototype/` folder, never in your source code, and is deleted when the work item closes. You can also ask for one yourself until the work is planned, such as `/devspec.refine Show me a prototype of the export dialog`. With visual samples set to `off`, none is offered.
+
+### Check files and names before the code is written
+
+At the end of `/devspec.tasks` you see the change outline: the files the change adds, changes, moves, or deletes, and the names other code or your users will see, such as classes, functions, endpoints, fields, and columns. Each new name cites the existing one it follows, or says `new pattern` when nothing similar exists, so look at those first.
+
+```text
+app/
+  db.py         changed  new add_customer(con, customer_id, name, contact_email, login)
+                         modelled on cancel_order(con, order_id)
+  orders.py     changed  list_orders returns contact_email instead of mail
+tests/
+  test_db.py    new      modelled on tests/test_orders.py
+```
+
+- **Correct it in your own words:** `call it register_customer`, or `put it in app/customers.py`. The plan is corrected and shown again. When your correction would help later work too, the agent gives you the `/devspec.coding-standards` request that records it.
+- **After the build**, `/devspec.implement` shows the same list as built, and marks every file or name that differs from what you approved, with the reason.
+- **To rename or move something then**, ask for it: `/devspec.implement Rename add_customer to register_customer`. It needs no change request, because the behavior stays the same. Do it before you run the review: until the review accepts the work it still works, but the review then starts again. A name that existed before this work, or that an acceptance criterion states, needs `/devspec.changerequest`.
+
+A change that adds nothing but tests, and moves, renames, or removes nothing, asks nothing. For a large change you see new files and new patterns first, and the rest summed up by folder. A quickfix does not ask either; it lists its files and names in the closing report.
 
 ## 4. Work across an API and a web application repository
 

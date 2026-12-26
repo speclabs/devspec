@@ -16,6 +16,7 @@ Invocation: `/devspec.projectcontext`, or `/devspec.projectcontext Managers now 
   <scope>Use for new-repository foundation authoring or an explicitly requested targeted update. Use devspec.extract, not this command, to establish an existing-system baseline.</scope>
   <input>Product context, a term, a role, a business workflow, a confirmed source, or an explicit durable-principle promotion or retirement.</input>
   <rules>
+    <rule>For a new foundation chain, read foundation repository-state.md first: `new` starts it here, and `existing` starts it at devspec.extract. Do not infer the state from the presence of source.</rule>
     <rule>Capture purpose, users, outcomes, boundaries, delivery context, and the project's own terms only. When the developer explicitly promotes or retires a rare cross-work-item principle, update `devspec/constitution.md` with its stable `CP-###` ID, evidence, state, and append-only history; do not infer a promotion.</rule>
     <rule>Record a role with its responsibilities and permission boundary in roles.md, and a business workflow with its trigger, outcome, and participating roles in workflows.md, when the developer describes one or a targeted update corrects one. In the new foundation chain, ask for the main roles and workflows once, and record none when the developer has none to give yet.</rule>
   </rules>

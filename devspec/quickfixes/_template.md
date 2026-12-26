@@ -17,7 +17,7 @@ updated: <yyyy-mm-dd>
 - Evidence:
 - Attachments: none | `docs/index.md` (N files)
 - HTML samples: ask | on | off
-- Changed areas:
+- Changed areas: <each file, with the names others can see that it adds or renames>
 - Proof: <check: result before the change, result after> | not practical: <reason and the evidence used instead>
 - Validation: <focused checks; the project's own checks; a changed screen as seen running; what was not checked and why>
 - Outcome:

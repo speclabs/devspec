@@ -56,6 +56,15 @@ One row per step that changes stored data or a public interface, or removes some
 | Order | Step | Who still uses the old form, and how that was checked | How to undo it |
 |---|---|---|---|
 
+#### Change Outline
+
+The files and names the developer checks before any code is written, as `devspec/protocols/change.xml` defines them. Change is new, changed, moved from `<path>`, or deleted.
+
+- Approved in: <decision ID, or not asked: no new, moved, or removed file or name>
+
+| File | Change | Names others can see, with signatures | Modelled on |
+|---|---|---|---|
+
 #### Documentation and Record Impact
 
 What the change makes outdated. A project document is updated by the task that changes the behavior it describes. A foundation or architecture record is a follow-up after acceptance, because only its own command updates it. Write one row with `none` and the basis when nothing becomes outdated.
