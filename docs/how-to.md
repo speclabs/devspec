@@ -81,10 +81,10 @@ A project with screens also keeps `devspec/foundation/ui-standards.md`: named de
 **Scenario.** Product asks for a customer-export API with authorization, audit evidence, and automated validation.
 
 1. Start one work item: `/devspec.story Add customer export API with authorization`.
-2. Run `/devspec.refine`. It questions every acceptance criterion that is not testable, is ambiguous, or conflicts with another criterion, a decision, or an applicable rule, and turns each behavior rule that applies, such as an accessibility rule, into a criterion scoped to what the story changes. Every work item goes through it after intake: intake records only what the source supplied, lists the rest as open requirement gaps, and never reads the code. When the source was already complete, refinement records the affected areas and closes without questions.
-3. Run `/devspec.tasks`. In one run it checks readiness, asks its own security, compliance, accessibility, and delivery questions, and writes the readiness brief, the validation plan, and the ordered task list. Every rule, principle, and decision a review will verify gets a planned check, marked `automated` or `manual`; a manual check, such as a screen-reader pass, names who performs it and what counts as a pass. A check that proves a fix or a new behavior is marked to fail first. The brief also lists the documents the change makes outdated: project documents are updated by the task that affects them, and foundation records become follow-ups. If it finds an open or new requirement gap, it returns the work item to `/devspec.refine` without recording a blocker; run `/devspec.refine` again. When the plan is ready, run `/devspec.implement`.
-4. Run `/devspec.implement`. It builds and validates the tasks one by one, showing each planned fail-first check failing before the change and passing after it. When the plan turns out to be missing something, before or after it started editing, it returns the plan to `/devspec.tasks` instead of improvising. At the end it hands over to `/devspec.review` and names the manual checks you will be asked about. It never reviews its own work.
-5. Run `/devspec.review`, ideally in a fresh session, so it reads the recorded evidence and the code rather than the reasoning of the run that built it. It reviews the change through five lenses (scope, task coverage, and decisions; correctness and validation evidence; complexity; security; and a peer code review), then asks you about each planned manual check: passed, failed, not run, or cannot be run. It never edits code.
+2. Run `/devspec.refine`. It questions every acceptance criterion that is not testable, is ambiguous, or conflicts with another criterion, a decision, or an applicable rule, and turns each behavior rule that applies, such as an accessibility rule, into a criterion scoped to what the story changes. Every work item goes through it after intake: intake records only what the source supplied, lists the rest as open requirement gaps, and never reads the code. When the source was already complete, refinement records the affected areas and closes without questions. Otherwise it ends by reading the result back to you in plain words, with everything it assumed, and asks whether it is right.
+3. Run `/devspec.tasks`. In one run it checks readiness, asks its own security, compliance, accessibility, and delivery questions, asks you to choose when a design decision would be costly to change later, and writes the readiness brief, the validation plan, and the ordered task list. Every rule, principle, and decision a review will verify gets a planned check, marked `automated` or `manual`; a manual check, such as a screen-reader pass, names who performs it and what counts as a pass. A check that proves a fix or a new behavior is marked to fail first. The brief also lists the documents the change makes outdated: project documents are updated by the task that affects them, and foundation records become follow-ups. A change to stored data or a public interface gets a list of steps and how to undo each one, and a step that cannot be undone needs your approval. If it finds an open or new requirement gap, it returns the work item to `/devspec.refine` without recording a blocker; run `/devspec.refine` again. When the plan is ready, run `/devspec.implement`.
+4. Run `/devspec.implement`. It builds and validates the tasks one by one, showing each planned fail-first check failing before the change and passing after it. When the plan turns out to be missing something, before or after it started editing, it returns the plan to `/devspec.tasks` instead of improvising. At the end it checks the whole change: it runs the project's own build and full tests, and opens each changed screen when the project can run on your machine. Then it hands over to `/devspec.review` and names the manual checks you will be asked about. It never reviews its own work.
+5. Run `/devspec.review`, ideally in a fresh session, so it reads the recorded evidence and the code rather than the reasoning of the run that built it. It reviews the change through five lenses (scope, task coverage, and decisions; correctness and validation evidence; complexity; security; and a peer code review), opens each changed screen itself where it can, then asks you about each planned manual check: passed, failed, not run, or cannot be run. It never edits code.
 
 | Outcome | What happens next |
 |---|---|
@@ -98,6 +98,12 @@ When findings remain that do not stop acceptance, such as a broken coding standa
 A finding about code the change does not touch, or about behavior no criterion covers, is recorded with its route and does not hold the work back.
 
 **What to expect.** Every record is stamped with the scope revision it belongs to, newest first, and earlier passes are kept. To correct the plan before any task has started, run `/devspec.tasks` again. For a small story, add `through: implement` to the first prompt to run the steps up to the review in one go.
+
+### Answer the refinement questions
+
+- **You do not know an answer.** Say so, and say who does. The agent goes on with the other questions, then lists what is still open so you can send it to that person. It marks one of them as the blocker. Run `/devspec.clarify` when you have that answer, and add any others you have; the agent then asks for the rest.
+- **You want to go faster.** Say `take your recommendations for the rest`. Each one is recorded as your answer, and you still get the read-back to correct.
+- **The request is too big for one review.** The agent offers to build the most useful part first and lists the other parts in `story.md`, each with the `/devspec.story` request that opens it.
 
 ## 4. Work across an API and a web application repository
 
@@ -125,9 +131,9 @@ A finding about code the change does not touch, or about behavior no criterion c
 **Scenario.** The Orders page has an incorrect empty-state label and no contract, data, security, or cross-cutting behavior changes are involved.
 
 1. Run `/devspec.quickfix Fix Orders empty-state text`. It asks for a record number; take the recommended date-based one. Select `UI` as the primary scope.
-2. Check the changed area, the proof, and the focused validation in the generated quickfix record, `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`.
+2. Check the changed area, the proof, and the validation in the generated quickfix record, `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`. Validation includes the project's own tests and how the changed screen looked when it was opened, or why that was not possible.
 
-**What to expect.** A quickfix completes directly only when the risk stays local. If the work exposes authentication, a public API, a migration, unresolved risk, or unrelated work, it routes to `/devspec.story`. When that shows only after it started editing, it undoes its own edits first. To drop one at any point, run `/devspec.quickfix QF-<number> drop it: <reason>`; it is closed as withdrawn.
+**What to expect.** A quickfix completes directly only when the risk stays local. If the work exposes authentication, a public API, a migration, unresolved risk, or unrelated work, it routes to `/devspec.story`. When that shows only after it started editing, it undoes its own edits first. When three different fixes have failed, it undoes them too, and sends a bug to `/devspec.investigate` to find the real cause, or an enhancement to `/devspec.story`. To drop one at any point, run `/devspec.quickfix QF-<number> drop it: <reason>`; it is closed as withdrawn.
 
 ### Find the cause of a bug
 
@@ -173,6 +179,20 @@ It reproduces the failure, narrows it down, and tests one possible cause at a ti
 The first explains one flow from start to finish. The second lists the code, data, other systems, tests, and documents a change would affect, and marks each one as seen in the code or inferred. The third, with no subject, is a newcomer's tour of the repository.
 
 **What to expect.** Every statement cites a file and line or a devspec record, and says when something could not be determined. It runs nothing and changes no source. The one thing it may write is your answer about repository access, the first time you use it in a repository. When a foundation record disagrees with the code, it tells you which command updates the record. When it notices a likely bug, it names the `devspec.investigate` request that would prove it.
+
+### Tell the agent how to run and check your project
+
+**Scenario.** The agent runs only part of your tests, or never opens the page it changed.
+
+Run `/devspec.techstack Record how to build, start, and test this project`. It reads your scripts and pipeline and fills the Run and Check table in `devspec/foundation/technical-baseline.md`. `devspec.extract` fills the same table for an existing project.
+
+**What to expect.** Before a change is handed over or closed, the agent runs those checks once and opens each changed screen, locally or in a test environment and never in production. It needs `edit-and-test` access, and a host with a browser to open a screen. What it could not check is recorded with the reason, and the review asks you to check it.
+
+### Keep one word for one thing
+
+**Scenario.** One story says "account" for the customer, and another for the login.
+
+Run `/devspec.projectcontext An account is a customer's billing record; do not use it for a login`. The word goes into the Terms table of `devspec/foundation/project-context.md`. Refinement writes its criteria in those words, and asks when a request uses one of them differently. A meaning you settle there is added to the table.
 
 ### Turn repeated review findings into a standard
 

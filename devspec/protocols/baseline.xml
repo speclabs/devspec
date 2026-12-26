@@ -1,0 +1,7 @@
+<protocol id="baseline">
+  <when>Load with a command that records or reviews what a work item changed. It governs the changed-work baseline, so nothing that was built can drop out of review.</when>
+  <holds>The changed-work baseline is kept for each repository the work item edits: the base revision, the comparison revision or an explicit working-tree marker, and the list of changed paths. Take the paths from version control, never from memory: the diff from the base revision plus untracked files, without the files devspec itself keeps or installs, unless a task changes them.</holds>
+  <record>devspec.implement records the base revision before the work item's first edit, with every path already changed and uncommitted then, and the rest at handover. Later passes and scope revisions keep that first base. When none was recorded, or a rebase removed it from the history, the command that needs it takes the parent of the first commit that changed one of the work item's task paths, records that, and says so.</record>
+  <outside>List a changed path this work item did not change as outside it, with what owns it: commits merged in from another branch, another work item, a quickfix this one did not take over, or an edit made before the first one. It is not judged and is not a finding. The unfinished areas of a quickfix it took over are its own changed paths.</outside>
+  <verify>devspec.review checks the recorded baseline against version control before judging the work, and records any other changed path missing from it as a finding.</verify>
+</protocol>

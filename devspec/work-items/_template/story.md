@@ -35,6 +35,13 @@ Record a concise, redacted summary of the provider title, description, acceptanc
 
 devspec.refine records what is in and out of scope.
 
+### Later Parts
+
+Parts of the request the developer chose to deliver as separate work items, listed by devspec.story or devspec.refine.
+
+| Part | Criteria moved here | Request that opens it |
+|---|---|---|
+
 ## Constraints, Dependencies, and Compatibility
 
 devspec.refine records only the technical constraints that change behavior or scope, the dependencies the work relies on, and who must not break. Edge cases are recorded as acceptance criteria.

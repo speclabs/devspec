@@ -51,6 +51,11 @@ One row per suspected false-positive or not-applicable finding, recorded under t
 
 ##### Rollout and Compatibility
 
+One row per step that changes stored data or a public interface, or removes something others may use. Write `none` when the change does neither. A step that cannot be undone names the decision that approved it.
+
+| Order | Step | Who still uses the old form, and how that was checked | How to undo it |
+|---|---|---|---|
+
 #### Documentation and Record Impact
 
 What the change makes outdated. A project document is updated by the task that changes the behavior it describes. A foundation or architecture record is a follow-up after acceptance, because only its own command updates it. Write one row with `none` and the basis when nothing becomes outdated.

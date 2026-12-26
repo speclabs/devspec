@@ -48,5 +48,12 @@ One row per attachment confirmed for a task under the attachments protocol's tas
 
 Recorded once every task is complete. devspec.implement never reviews its own work: devspec.review reviews it, records the security review in review.md's Security Verification table, asks the developer to attest each manual check below, and is the only command that completes the work item.
 
+The change protocol's final check, one row per project check and per changed screen. Result says passed, failed before this work too, or not checked and why.
+
+| Project check or screen | How it was run or opened | Result |
+|---|---|---|
+
+Manual checks for the developer to attest:
+
 | Manual check | Rule or criterion it proves | Changed paths | Pass result |
 |---|---|---|---|
