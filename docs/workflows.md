@@ -40,6 +40,7 @@ The commands in the last four rows run at any point and never move a work item.
 
 - **Nothing is built on a guess.** `devspec.refine` settles what the work must do and reads it back to you, and `devspec.tasks` plans how each part will be proven. A step that cannot be undone needs your approval first. A material question nobody can answer blocks the work until `devspec.clarify` records the answer.
 - **Every change is proven.** A fix or a new behavior has a check that fails before the change and passes after it, or a recorded reason why no check is practical.
+- **You see it before it is built.** A new screen can be tried as a prototype before planning, and you check the files and names of a change before any code is written. After the build you see what differs.
 - **The whole change is checked, not only its parts.** Before a handover, the project's own build and tests run once on everything, and each changed screen is opened. What could not be checked is recorded with the reason.
 - **The builder does not approve its own work.** `devspec.review` is the only command that completes a work item. It covers everything built since the work item's first edit, including work from before a change request.
 - **Security findings in the change are never waved through.** An exception needs a named human reviewer other than the developer who confirmed it.
