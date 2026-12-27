@@ -42,5 +42,5 @@ Invocation: `/devspec-quickfix Fix Orders empty-state text`
     <transition outcome="routed" stage="routed" run="active" next="devspec.story" />
     <transition outcome="withdrawn" stage="withdrawn" run="complete" next="none" />
   </transitions>
-  <closure>Record the selected route, validation evidence, and terminal next action. Report the files and names Changed areas lists, grouped by folder. Complete and withdrawn delete the rejected visual samples under the visual-samples protocol's cleanup rule. Direct implementation is allowed only for the declared low-risk scope.</closure>
+  <closure>Record the selected route, validation evidence, and terminal next action. Report the files and names Changed areas lists in the change protocol's outline layout. Complete and withdrawn delete the rejected visual samples under the visual-samples protocol's cleanup rule. Direct implementation is allowed only for the declared low-risk scope.</closure>
 </workflow>

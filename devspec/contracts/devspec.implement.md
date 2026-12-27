@@ -59,5 +59,5 @@ Invocation: `/devspec-implement [work-item-id]`, or `/devspec-implement Rename a
     <transition outcome="plan-correction" stage="implementation" run="active" next="devspec.tasks" />
     <transition outcome="material-blocker" stage="implementation" run="blocked" next="devspec.clarify" />
   </transitions>
-  <closure>Mark a task complete as the state protocol defines. The implemented outcome stamps `implemented_revision`; a plan correction and a blocker do not. On that outcome, report the change outline as built, grouped by folder, with each difference from the approved one marked first, and say that another name or place can still be asked for. This command never completes a work item and always preserves current-work-item context.</closure>
+  <closure>Mark a task complete as the state protocol defines. The implemented outcome stamps `implemented_revision`; a plan correction and a blocker do not. On that outcome, report the change outline as built in the change protocol's layout, with each difference from the approved one first, and say that another name or place can still be asked for. This command never completes a work item and always preserves current-work-item context.</closure>
 </workflow>

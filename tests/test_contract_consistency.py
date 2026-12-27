@@ -769,20 +769,20 @@ class RouteGraphTests(unittest.TestCase):
         # the developer met both for the first time in a large review.
         outline = ElementTree.fromstring(protocol_text("change")).findtext("outline")
         for phrase in ("each file the change adds, changes, moves, or deletes", "adds, renames, removes, or gives another signature that another file or a user can see",
-                       "Leave out private helpers, generated and lock files", "show new files and `new pattern` names first",
+                       "Leave out private helpers, generated and lock files",
                        "like the closest existing one in the project and cite that one as its model", "or write `new pattern` when there is none",
                        "corrects everywhere it occurs: in the plan before any code is written, and in the source, tests, and project documents after", "devspec.coding-standards request"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, outline)
         tasks = contract_text("tasks")
-        for phrase in ("ask whether its files and names are right, also in a `through:` run", "Apply a correction to the whole plan and show what changed, until the developer agrees",
+        for phrase in ("right?\", also in a `through:` run. Apply a correction to the whole plan and show the rows and lines that changed, until the developer agrees",
                        "apart from tests placed and named like the existing ones"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, tasks)
         implement = contract_text("implement")
         for phrase in ("Build the files and names of the brief's approved Change Outline", "keep the reason for the handover",
                        "write the change outline as built, taken from version control, marking what an earlier revision built",
-                       "report the change outline as built, grouped by folder, with each difference from the approved one marked first",
+                       "report the change outline as built in the change protocol's layout, with each difference from the approved one first",
                        # A rename uses the list implement already works through, so a session that ends loses nothing.
                        "do it here instead of through a change request, until the review accepts the work",
                        "Add it to Defects Found as an open row with the old and the new name; after the handover, first set the stage to implementation and start a new pass",
@@ -799,9 +799,6 @@ class RouteGraphTests(unittest.TestCase):
         self.assertIn("unless devspec.implement handed over again since that pass began, which needs a new one", workflow("review").findtext("entry"))
         self.assertIn("Report the files and names Changed areas lists", contract_text("quickfix"))
         self.assertIn("each name others can see that it adds or renames, chosen by the change protocol's outline rule", contract_text("quickfix"))
-        columns = "| File | Change | Names others can see, with signatures | "
-        for name, last in (("finalize", "Modelled on |"), ("implement", "Difference |")):
-            self.assertIn(columns + last, (REPO / f"devspec/work-items/_template/{name}.md").read_text(encoding="utf-8"), name)
         self.assertIn("- Approved in:", (REPO / "devspec/work-items/_template/finalize.md").read_text(encoding="utf-8"))
         # A rename must reach implement from review, and the table a reader checks must say so.
         self.assertEqual({"implementation", "review"}, set(next(c for c in COMMANDS if c.name == "implement").entry_stages))
@@ -810,6 +807,41 @@ class RouteGraphTests(unittest.TestCase):
         row = next(line for line in lifecycle.splitlines() if line.startswith("| `review` |"))
         self.assertIn("`devspec.implement` to rename or move", row)
         self.assertIn("or a rename the developer asked for", protocol_text("state"))
+
+    def test_files_and_names_are_shown_as_a_list_and_never_inside_the_question(self) -> None:
+        # The rule once said only "show it, and ask". An agent then wrote three files and a new
+        # signature as one paragraph inside the question box, which nobody can check for 15 files.
+        change = ElementTree.fromstring(protocol_text("change"))
+        for phrase in ("in the outline-layout below, never as sentences", "one row per name, one line per file", "Number the names, `new pattern` first",
+                       "shows the old form and what becomes of it, and who uses it", "The names a deleted file takes with it share one row",
+                       # A number must mean the same name before and after the build, or an answer by number renames the wrong one.
+                       "Names keep their approved numbers, and an unplanned one takes the next", "Start with how many names and files differ", "Put what differs first",
+                       "the changed files without a numbered name in a folder that has more than three", "It lists every other file, and the record lists them all"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, change.findtext("outline"))
+        self.assertIn("show it in that protocol's layout, and then ask in one line", contract_text("tasks"))
+        self.assertIn("lists in the change protocol's outline layout", contract_text("quickfix"))
+        wording = ElementTree.fromstring(protocol_text("ask")).find("interaction").findtext("wording", default="")
+        for phrase in ("one or two short sentences", "in the message before it, one numbered item per line", "never as running text in the question",
+                       "may hide that message, repeat it in the recommended choice's preview, or else link the record"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, wording)
+        # The plan holds the list as it is shown, so a link to the plan shows the same thing.
+        for name, title, last in (("finalize", "**Names to check (<n>)**", "Follows, or used by"), ("implement", "**Names built (<n>), <n> different from the plan**", "Difference")):
+            template = (REPO / f"devspec/work-items/_template/{name}.md").read_text(encoding="utf-8")
+            self.assertIn(f"{title}\n\n| # | Change | Name | {last} |\n", template, name)
+            self.assertIn("```text\n<folder>/\n  <new, changed, moved, or deleted>  <file>", template, name)
+        # An agent copies the example more closely than the words, so both examples must add up.
+        guide = "\n".join(line.removeprefix("> ").removeprefix(">") for line in (REPO / "docs/how-to.md").read_text(encoding="utf-8").splitlines())
+        for source, example in (("rule", change.findtext("outline-layout")), ("guide", guide[guide.index("**Names to check ("):])):
+            with self.subTest(source=source):
+                numbers = [row[0] for row in table_rows(example, "#")]
+                self.assertEqual([str(n + 1) for n in range(len(numbers))], numbers)
+                self.assertIn(f"**Names to check ({len(numbers)})**", example)
+                files = [line.split() for line in example.split("```text\n")[1].split("```")[0].splitlines() if line.startswith("  ")]
+                kinds = [f"{sum(f[0] == kind for f in files)} {kind}" for kind in ("new", "changed", "moved", "deleted") if any(f[0] == kind for f in files)]
+                self.assertIn(f"**Files ({len(files)}): {', '.join(kinds)}**", example)
+                self.assertEqual(set(numbers), {f[3] for f in files if f[2:3] == ["name"]}, "every numbered name has its file")
 
     def test_a_prototype_is_tried_before_planning_and_never_becomes_product_code(self) -> None:
         rule = ElementTree.fromstring(protocol_text("visual-samples"))
