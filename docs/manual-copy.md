@@ -1,70 +1,74 @@
-# Manual copy from `main`
+# Manual copy
 
-Use this route when a developer does not want to install Python, UV, WinGet, Homebrew, or the devspec CLI. It copies the latest canonical files from the `main` branch.
+Use this route when you cannot or do not want to install anything. You copy the framework files from the `main` branch. If you can run [uv](setup-python.md), [get started](quickstart.md) is shorter.
 
 ![Manual copy flow](assets/manual-copy-flow.svg)
 
-## 1. Check out `main`
-
-Clone the repository at its latest `main` branch:
+## 1. Get the files
 
 ```powershell
 git clone --depth 1 --branch main https://github.com/speclabs/devspec.git
 ```
 
-The `main` checkout supplies the canonical `devspec/` directory and prebuilt agent-profile wrappers. No workflow content is generated during manual setup; repository state is target-specific setup metadata.
+## 2. Copy them into your project
 
-## 2. Copy one profile
+Copy only the paths listed for your agent host. In particular do not copy `.github/workflows/`: those are devspec's own release pipelines, and one of them requests publishing credentials.
 
-Copy `devspec/` and the folder or file for the agent host into the target repository. Copy only the listed paths. In particular do not copy `.github/workflows/` — those are devspec's own release pipelines, and one of them requests publishing credentials.
-
-| Profile | Copy from the `main` checkout | Copy into the target repository |
+| Profile | Copy from the checkout | To the same path in your project |
 |---|---|---|
-| Copilot | `devspec/`, `.github/skills/devspec-*/`, `.github/agents/devspec.*`, `.github/instructions/devspec.instructions.md` | `devspec/`, `.github/skills/devspec-*/`, `.github/agents/devspec.*`, `.github/instructions/devspec.instructions.md` |
-| Codex | `devspec/`, `.agents/`, `AGENTS.md` | `devspec/`, `.agents/`, `AGENTS.md`; when the target already has one, copy only the block between the devspec markers into it |
-| Claude | `devspec/`, `.claude/` | `devspec/`, `.claude/` |
+| Copilot | `devspec/`, `.github/skills/devspec-*/`, `.github/agents/devspec.*`, `.github/instructions/devspec.instructions.md` | `devspec/`, `.github/skills/`, `.github/agents/`, `.github/instructions/` |
+| Codex | `devspec/`, `.agents/`, `AGENTS.md` | `devspec/`, `.agents/`, `AGENTS.md`; when you already have one, copy only the block between the devspec markers into it |
+| Claude | `devspec/`, `.claude/skills/devspec-*/` | `devspec/`, `.claude/skills/` |
 | Cursor | `devspec/`, `.agents/`, `.cursor/` | `devspec/`, `.agents/`, `.cursor/` |
 | Gemini | `devspec/`, `.agents/` | `devspec/`, `.agents/` |
 | Antigravity | `devspec/`, `.agents/` | `devspec/`, `.agents/` |
 
-Do not pre-copy individual foundation or work-item templates. When an agent needs a missing target artifact, the shared `work` protocol creates it from the matching `_template`; creating a work item initializes `story.md`, `meta.md`, and `decisions.md` from `devspec/work-items/_template`, and each later file, such as `tasks.md`, is created when the command that owns it first writes it. A `docs/` folder is added to a work item or quickfix only for an attachment or a visual sample.
+## 3. Reset devspec's own records
 
-The `main` checkout also carries devspec's own project records, which the CLI never installs. After copying, reset these in the target so it starts empty:
+The checkout also holds records of the devspec project itself. On this first copy only, change these in your project:
 
-| Path | Action in the target repository |
+| Path | Action |
 |---|---|
 | `devspec/architecture/artifact-queue.md` | Replace with `devspec/architecture/_template/artifact-queue.md` |
 | `devspec/architecture/overview.md` | Replace with `devspec/architecture/_template/overview.md` |
 | `devspec/quickfixes/QF-*/` | Delete; keep `README.md` and `_template.md` |
-| `devspec/foundation/repository-state.md` | Replace as described in step 3 |
+| `devspec/foundation/repository-state.md` | Replace with the text below |
 
-## 3. Set the target repository state
-
-After copying `devspec/`, replace `devspec/foundation/repository-state.md` with the state that matches the target repository. Do not retain the state from the `main` checkout.
-
-| Target repository | File contents |
-|---|---|
-| Existing source code | `State: existing` and `Start with: devspec.extract` |
-| New or empty repository | `State: new` and `Start with: devspec.projectcontext` |
-
-Use this exact Markdown structure:
+For a project that already has code:
 
 ```text
 # Repository State
 
-- State: <existing|new>
-- Start with: `devspec.<extract|projectcontext>`
+- State: existing
+- Start with: `devspec.extract`
 ```
 
-## 4. Verify and commit
+For a new project without code:
 
-Verify that every glob pattern in `devspec/install-manifest.txt` resolves to at least one copied file, that the selected agent wrapper is present, that `devspec/foundation/repository-state.md` has the target's intended state and start command, and that every row in step 2's reset table has been applied. Compare any same-named target wrapper before replacing it, then commit the copied files with the target repository.
+```text
+# Repository State
 
-## 5. Update manually
+- State: new
+- Start with: `devspec.projectcontext`
+```
 
-Pull the latest `main` branch, or make a fresh `main` checkout. Commit your own work first, then copy only the files `devspec/install-manifest.txt` lists, except `constitution.md`, and the files for your agent host. Compare before you replace a file you changed.
+## 4. Commit and start
 
-**Never copy over or reset these on an update. They hold your team's own work:**
+Commit the copied files, then go on with step 2 of [Existing project](quickstart.md#existing-project) or [New project](quickstart.md#new-project). Do not create work-item or foundation files yourself: each command creates its own from a template.
+
+## 5. Update a manual copy
+
+Commit your own work first.
+
+**With uv, once.** This updates every framework file, converts older records, keeps your own, and lets you [upgrade in three steps](upgrade.md) from then on:
+
+```powershell
+uvx devspec@latest sync --profile <hosts> --force
+```
+
+Then delete the [retired files](#retired-files), and commit.
+
+**By hand.** Get the latest `main`, then copy the files that `devspec/install-manifest.txt` lists, except `constitution.md`, and the files of your agent host. Compare before you replace a file you changed. Never copy over your team's own work:
 
 - `devspec/constitution.md`
 - `devspec/foundation/`, apart from `_template/` and `template-map.md`
@@ -72,17 +76,26 @@ Pull the latest `main` branch, or make a fresh `main` checkout. Commit your own 
 - `devspec/quickfixes/QF-*/`
 - `devspec/work-items/`, apart from `_template/`
 
-The reset table in step 2 is for the first copy only.
+When you update from 0.3.x by hand, also delete the retired files and convert the older records.
 
-To switch to the CLI later, commit everything, then run `devspec sync --target . --profile <hosts> --force`. It replaces the framework files with the packaged ones, keeps everything in the list above, and writes the manifest that later updates need.
+### Retired files
 
-When updating from 0.3.x:
+- `devspec/contracts/devspec.finalize.md` and every `devspec.finalize` or `devspec-finalize` file of your agent host. Keep `devspec/work-items/_template/finalize.md`.
+- `.github/prompts/devspec.*.prompt.md`, `.agents/skills/devspec-*.md`, and `.gemini/commands/devspec/`.
+- `discovery-exclusions.md`, `exploration-state.md`, and `extraction-coverage.md` in `devspec/foundation/_template/`, and `clarify.md` in `devspec/work-items/_template/`.
 
-- Move each `devspec/quickfixes/QF-<number>-<slug>.md` to `devspec/quickfixes/QF-<number>-<slug>/quickfix.md` without changing its content.
-- Delete `devspec/contracts/devspec.finalize.md` and the copied `devspec.finalize` wrappers; `devspec.tasks` replaces it. Keep `devspec/work-items/_template/finalize.md`.
-- Delete the copied `.github/prompts/devspec.*.prompt.md` files; `.github/skills/` replaces them. Delete the copied `.agents/skills/devspec-*.md` files; each skill now has its own folder. Delete the copied `.gemini/commands/devspec/` folder; Gemini CLI reads `.agents/skills/` now. Delete `discovery-exclusions.md`, `exploration-state.md`, and `extraction-coverage.md` from `devspec/foundation/_template/`; `extraction-state.md` there replaces them.
+A 0.2.x copy has more of them. Delete these too, because agents still read some of them:
+
+- `GEMINI.md`, `.agents/rules/devspec-workflow.md`, `devspec/adapters/`, and `.github/skills/exploration-recovery/`. Keep any text of your own in `GEMINI.md`.
+- `README.md` and `PATTERNS.md` in `.github/prompts/`, and `.github/agents/devspec.implement-task.agent.md`.
+- `README.md` in `devspec/architecture/diagrams/`, `html/`, and `images/`, `decision.md` in `devspec/architecture/_template/`, and `diagrams.md` and `notes.md` in `devspec/work-items/_template/`.
+- In `AGENTS.md`, the old instructions that start with `# Devspec Agent Instructions`, up to `<!-- devspec:start -->`. Keep any text of your own.
+
+### Older records
+
+- Move each `devspec/quickfixes/QF-<number>-<slug>.md` to `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`.
 - In each work item's `meta.md`, change `stage: finalization` to `stage: tasks` and `devspec.finalize` to `devspec.tasks` in `next` and `resume`, and delete the `finalized_revision` line.
-- In `AGENTS.md`, delete the old devspec heading, sentence, and command list before adding the marked block, so the commands are not listed twice.
 - In each `finalize.md`, `tasks.md`, `implement.md`, and `review.md` without a `## Revision` heading, add `## Revision <n>` and `### Pass 1` under the title and move the existing headings down two levels.
+- In `AGENTS.md`, delete the old devspec heading, sentence, and command list before you add the marked block.
 
-An installation from 0.2.x has a different layout. Upgrade it with the CLI instead, as [Upgrade from devspec 0.2.x](setup-lifecycle.md#upgrade-from-devspec-02x) describes.
+A 0.2.x copy has a different layout. Update it with uv, then delete everything both lists of retired files name.

@@ -25,7 +25,7 @@ Within 1.x, a minor or patch release does not break any of the following. Changi
 
 ## Upgrades
 
-- Any 1.x release upgrades any earlier 1.x installation with `devspec sync` and no manual steps.
+- Any 1.x release upgrades any earlier 1.x installation with `devspec sync` and no manual steps. See [Upgrade devspec in a project](upgrade.md).
 - Installations from 0.2.x and 0.3.x stay upgradable throughout 1.x. `sync` keeps their migrations, and tests upgrade real installations made by those published releases.
 - When a release retires a framework file, `sync` keeps it and `diff` lists it as a retained obsolete file until you run `sync --prune` or delete it.
 

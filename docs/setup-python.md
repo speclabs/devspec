@@ -1,55 +1,47 @@
-# Python and uvx setup
+# Install with Python
 
-Use this route on Windows, macOS, or Linux when Python 3.11 or newer is available. Choose `uvx` for one-off use, or `uv tool` or `pipx` for a persistent CLI installation.
+This works on Windows, macOS, and Linux. Choose one of the two:
 
-These guides describe devspec 1.0.0 and later. If `devspec --version` reports an earlier version, upgrade the CLI and follow [Upgrade from 0.3.x](setup-lifecycle.md#upgrade-from-devspec-03x) or [0.2.x](setup-lifecycle.md#upgrade-from-devspec-02x). If PyPI is unreachable, use [manual copy from `main`](manual-copy.md), which never requires Python or a package manager.
+| Choice | Needs | You type |
+|---|---|---|
+| [Run without installing](#run-without-installing), recommended | [uv](https://docs.astral.sh/uv/getting-started/installation/) | `uvx devspec@latest` |
+| [Install permanently](#install-permanently) | uv or pipx, and Python 3.11 or later | `devspec` |
 
-## One-off use with uvx
-
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) using your platform's supported method, then run devspec without a permanent installation:
+## Run without installing
 
 ```text
-uvx devspec --version
+uvx devspec@latest --version
 ```
 
-`uvx` reuses a cached version when one exists. Use `uvx devspec@latest <command>` when you need the newest release.
+Keep `@latest` in every command. Without it, `uvx` goes on using the version it downloaded first.
 
-## Persistent installation with uv
+## Install permanently
+
+With uv:
 
 ```text
 uv tool install devspec
 devspec --version
 ```
 
-Upgrade with `uv tool upgrade devspec`, and uninstall with `uv tool uninstall devspec`.
-
-## Persistent installation with pipx
-
-On Windows:
-
-```powershell
-python -m pip install --user pipx
-python -m pipx ensurepath
-```
-
-On macOS or Linux:
-
-```bash
-python3 -m pip install --user pipx
-python3 -m pipx ensurepath
-```
-
-Then, in a new terminal on any platform:
+Or with [pipx](https://pipx.pypa.io/stable/installation/):
 
 ```text
 pipx install devspec
 devspec --version
 ```
 
-Restart the terminal if `devspec` is not found after `ensurepath`. Upgrade with `pipx upgrade devspec`, and uninstall with `pipx uninstall devspec`.
+If `devspec` is not found, open a new terminal.
 
-Uninstalling the CLI never removes the files it copied into a repository.
+| | uv | pipx |
+|---|---|---|
+| Upgrade | `uv tool upgrade devspec` | `pipx upgrade devspec` |
+| Uninstall | `uv tool uninstall devspec` | `pipx uninstall devspec` |
 
-## Next steps
+Uninstalling the CLI never removes files from a project.
 
-Initialize and validate the repository with the [CLI quick start](quickstart.md). For upgrades, synchronization, and profile changes, see the [CLI lifecycle guide](setup-lifecycle.md).
+## Next
+
+- [Get started](quickstart.md) in an existing or a new project
+- [Upgrade](upgrade.md) a project that already uses devspec
+- [Manual copy](manual-copy.md), when PyPI is unreachable

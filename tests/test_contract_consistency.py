@@ -1131,6 +1131,42 @@ class DocumentationTests(unittest.TestCase):
                               "skip it only when", "skip it and run", "default step after intake"):
                     self.assertNotIn(claim, text, "refinement is the only route out of intake")
 
+    def test_every_link_in_the_guides_resolves(self) -> None:
+        def prose(page: Path) -> str:
+            return re.sub(r"```.*?```", "", page.read_text(encoding="utf-8"), flags=re.DOTALL)
+
+        def headings(page: Path) -> set[str]:
+            plain = (re.sub(r"[^\w\- ]", "", line.lower()) for line in re.findall(r"^#+ (.+?)\s*$", prose(page), re.MULTILINE))
+            return {line.replace(" ", "-") for line in plain}
+
+        # PyPI and the GitHub release show these pages without the repository around them.
+        standalone = [REPO / "README.md", *sorted((REPO / "docs/releases").glob("*.md"))]
+        own = re.compile(r"https://(?:github\.com/speclabs/devspec/blob|raw\.githubusercontent\.com/speclabs/devspec)/main/")
+        pages = standalone + [REPO / "CHANGELOG.md", REPO / "packaging/README.md", *sorted((REPO / "docs").glob("*.md"))]
+        for page in pages:
+            for link in re.findall(r"\]\(([^)\s]+)\)", prose(page)):
+                with self.subTest(page=page.relative_to(REPO).as_posix(), link=link):
+                    path, _, heading = own.sub("", link).partition("#")
+                    if path.startswith("https://"):
+                        continue
+                    if page in standalone and path:
+                        self.assertRegex(link, own, "a relative link is broken outside the repository")
+                    target = page if not path else (REPO if own.match(link) else page.parent) / path
+                    self.assertTrue(target.exists(), "the page or file does not exist")
+                    if heading:
+                        self.assertIn(heading, headings(target))
+
+    def test_every_connector_in_a_guide_diagram_has_its_arrowhead(self) -> None:
+        # One path that draws several connectors gets a single arrowhead, on the last of them.
+        for diagram in sorted((REPO / "docs/assets").glob("*.svg")):
+            text = diagram.read_text(encoding="utf-8")
+            arrows = set(re.findall(r"\.([\w-]+)\{[^}]*marker-end", text))
+            paths = [path for path in ElementTree.fromstring(text).iter("{http://www.w3.org/2000/svg}path") if path.get("class") in arrows]
+            self.assertTrue(paths, diagram.name)
+            for path in paths:
+                with self.subTest(diagram=diagram.name, path=path.get("d")):
+                    self.assertEqual(1, path.get("d").upper().count("M"))
+
     def test_every_command_appears_in_the_command_guides(self) -> None:
         for doc in self.COVERING_DOCS:
             text = (REPO / "docs" / doc).read_text(encoding="utf-8")

@@ -1,18 +1,23 @@
-# WinGet setup
+# Install with WinGet
 
-Use this route on Windows when the `SpecLabs.Devspec` package is available from your WinGet source. These guides describe devspec 1.0.0 and later. If `devspec --version` reports an earlier version, upgrade the CLI and follow [Upgrade from 0.3.x](setup-lifecycle.md#upgrade-from-devspec-03x) or [0.2.x](setup-lifecycle.md#upgrade-from-devspec-02x). If the package is unavailable or blocked by policy, use the [Python route](setup-python.md) or [manual copy from `main`](manual-copy.md).
-
-## Install
+This works on Windows and needs no Python.
 
 ```powershell
 winget install --id SpecLabs.Devspec --exact
 devspec --version
 ```
 
-WinGet installs a portable `devspec.exe` and adds it to `PATH` for new terminals. Close and reopen the terminal if `devspec` is not found.
+If `devspec` is not found, open a new terminal.
 
-Upgrade with `winget upgrade --id SpecLabs.Devspec --exact`, and uninstall with `winget uninstall --id SpecLabs.Devspec --exact`. Uninstalling the CLI never removes the files it copied into a repository.
+| | WinGet |
+|---|---|
+| Upgrade | `winget upgrade --id SpecLabs.Devspec --exact` |
+| Uninstall | `winget uninstall --id SpecLabs.Devspec --exact` |
 
-## Next steps
+A new release reaches WinGet later than PyPI. These guides describe 1.0.0 and later: when `devspec --version` shows an earlier version, use [uvx](setup-python.md) until then. Uninstalling the CLI never removes files from a project.
 
-Initialize and validate the repository with the [CLI quick start](quickstart.md). For upgrades, synchronization, and profile changes, see the [CLI lifecycle guide](setup-lifecycle.md).
+## Next
+
+- [Get started](quickstart.md) in an existing or a new project
+- [Upgrade](upgrade.md) a project that already uses devspec
+- [Manual copy](manual-copy.md), when your organization blocks the package

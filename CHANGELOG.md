@@ -2,15 +2,16 @@
 
 devspec follows [semantic versioning](https://semver.org/) from 1.0.0. [Versioning and compatibility](docs/versioning.md) defines what a version number promises.
 
-## 1.0.0 - Unreleased
+## 1.0.0 - 2026-12-29
 
 devspec 1.0.0 is the first stable release. It includes every change made since 0.3.0; no 0.4.0 was published.
 
 ### Upgrading
 
-- **From 0.3.x:** upgrade the CLI, then run `devspec sync --target . --prune` once. See [Upgrade from devspec 0.3.x](docs/setup-lifecycle.md#upgrade-from-devspec-03x).
-- **From 0.2.x:** one `sync` applies every change since 0.2.x. See [Upgrade from devspec 0.2.x](docs/setup-lifecycle.md#upgrade-from-devspec-02x).
-- **Manual copy:** apply the record moves listed in [Update manually](docs/manual-copy.md#5-update-manually).
+- **From 0.2.x or 0.3.x:** commit your work, run `uvx devspec@latest sync --prune` in the project, and commit the result. The [upgrade guide](docs/upgrade.md) shows how to preview it, and what changes from each version.
+- **Manual copy:** see [Update a manual copy](docs/manual-copy.md#5-update-a-manual-copy).
+
+The [release notes](docs/releases/1.0.0.md) are the short version of this list.
 
 ### Breaking changes
 
@@ -20,9 +21,8 @@ devspec 1.0.0 is the first stable release. It includes every change made since 0
 - The `finalization` stage and the `finalized_revision` meta key are retired; `planned_revision` is the single planning stamp.
 - Each `finalize.md`, `tasks.md`, `implement.md`, and `review.md` holds one `## Revision <n>` section per scope revision, with a `### Pass <k>` for each run, newest first.
 - A quickfix record moved from `devspec/quickfixes/QF-<number>-<slug>.md` to `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`.
-- A command is typed the same way in every agent tool: `/devspec-story`, instead of `/devspec.story` in Copilot and `/devspec:story` in Gemini CLI. Codex starts a skill with `$`, so type `$devspec-story` there. The `gemini` profile installs the skills in `.agents/skills/` instead of the commands in `.gemini/commands/devspec/`, and needs Gemini CLI 0.34.0 or later.
+- A command is typed the same way in every agent host: `/devspec-story`, instead of `/devspec.story` in Copilot and `/devspec:story` in Gemini CLI. Codex starts a skill with `$`, so type `$devspec-story` there. The `gemini` profile installs the skills in `.agents/skills/` instead of the commands in `.gemini/commands/devspec/`, and needs Gemini CLI 0.34.0 or later.
 - The `copilot` profile installs agent skills in `.github/skills/` instead of prompt files in `.github/prompts/`. Visual Studio Code's Copilot harness, Copilot CLI, and github.com do not load prompt files, and the Visual Studio Code harness that does is removed by February 2027.
-
 - `devspec doctor` fails when a contract, protocol, or host file was changed after it was installed, or when a work item or quickfix is saved in a state no command accepts.
 
 `devspec sync` migrates the records and installs the new wrappers in existing repositories, and `devspec doctor` reports any record that still needs it. `devspec sync --prune` deletes the retired files you did not change.

@@ -1,17 +1,36 @@
 # devspec
 
-devspec records how this repository is planned, built, and reviewed with a coding agent. Everything it knows is in the files here, so any teammate or a new session can continue the work.
+devspec records how this project is planned, built, and reviewed with a coding agent. Everything it knows is in this folder, so a teammate or a new session can continue the work.
 
-**Run a command** as `/devspec-<command>`, or as `$devspec-<command>` in Codex. Records and contracts name it `devspec.<command>`. Say `continue` to resume open work. The full guide is at https://github.com/speclabs/devspec#readme.
+**Run a command** as `/devspec-<command>`, or as `$devspec-<command>` in Codex. Records and contracts name it `devspec.<command>`. **Say `continue`** to resume open work. The full guide is at https://github.com/speclabs/devspec#readme.
+
+## Which command
+
+| You want to | Command |
+|---|---|
+| Record an existing project, once | `extract` |
+| Describe a new project | `projectcontext`, `techstack`, `codebase-structure`, `coding-standards`, `rules` |
+| Make a small, low-risk change | `quickfix` |
+| Find out why something is broken | `investigate`, then `quickfix` or `story` |
+| Make any bigger change | `story`, `refine`, `tasks`, `implement`, `review` |
+| Answer the question that blocks a step | `clarify` |
+| Add a requirement after planning, or drop the work | `changerequest` |
+| Understand code, or review a branch | `walkthrough`, `peerreview` |
+| Draw a diagram | `diagram` |
+| Commit, open a pull request, or clean up after a merge | `commit`, `pullrequest`, `postmerge` |
+
+Add `through: implement` to a `story` request to run every step before the review in one go. Only `review` completes a work item. `lifecycle.md` holds every transition.
+
+## What is in this folder
+
+| Path | Holds | Who changes it |
+|---|---|---|
+| `foundation/` | What is true for the whole project: technology, structure, standards, and rules | The foundation commands |
+| `work-items/`, `quickfixes/` | One folder for each change | The delivery commands |
+| `architecture/` | The diagram list, the overview, and the diagrams | `extract` and `diagram` |
+| `constitution.md` | Rare principles that hold across all work, with `CP-###` IDs | `projectcontext`, only when you ask |
+| `contracts/` | What each command does | A devspec update |
+| `protocols/` | Rules that several commands share. Each file says when it applies | A devspec update |
+| `_template/` folders, `glossary.md`, `command-registry.md`, `lifecycle.md` | Templates and reference | A devspec update |
 
 Keep your team's own rules in `foundation/rules.md`, not in `contracts/` or `protocols/`: an update replaces those.
-
-New repository foundation: `projectcontext → techstack → codebase-structure → coding-standards → rules`. Existing repository baseline: `extract` completes the foundation, prepares the applicable diagram list, and asks whether to generate all or selected diagrams. Rare durable cross-work-item principles live in `constitution.md` with stable `CP-###` IDs. `extract` records candidates from evidence; `projectcontext` promotes or retires them only on explicit input.
-
-Work item: `story → refine → tasks → implement → review`. `implement` builds the tasks and hands over; `review` is the independent gate and the only command that completes a work item. Add `through: tasks` or `through: implement` to a request to run several steps in one go. Say `continue` to run the next action the open record saved, and use an ID only to switch between work items. `changerequest` adds a requirement after planning, and `changerequest withdraw: <reason>` drops a work item.
-
-Use `clarify` only for an active blocker and `quickfix` only for localized, low-risk changes. Use `investigate` when something is broken and the cause is unknown: it proves the cause, leaves source unchanged, and hands the defect to `quickfix` or `story`. Use `peerreview` to review any branch or pull request outside the work-item route, and `walkthrough` to understand code or what a change would affect; both only read and report. Use `commit` at any time to commit the uncommitted changes with Conventional Commits messages; it never pushes and never moves a work item. Use `pullrequest` to commit, push the branch, and open one pull request with a title, a description from a template, and before-and-after evidence. Use `postmerge` after pull requests were merged to switch to the default branch, pull, and delete the merged branches. See `lifecycle.md` for all command transitions.
-
-Each contract in `contracts/` states its own intent, scope, rules, and transitions, and loads the shared behavior it needs from `protocols/`, some of it only when a condition holds (`load-when`): `state` for the run-state and evidence vocabulary, `run` for preflight and checkpoints, `work` for scope and how records are written, `change` for how a source change is made, proven, and checked, `baseline` for what a work item changed, `ask` for material questions, `current-work-item` for ID-free continuation, `revision` for scope revisions, `repo-access` for repository boundaries, `attachments` for developer-supplied files, `security` for the OWASP baseline, `parallel` for read-only subagents, `review-lenses` for how a change is reviewed, `quickfix-record` for how a quickfix is numbered, routed, taken over, and withdrawn, `visual-samples` for showing choices that differ on screen, `commit` for commit messages and commits, and `pull-request` for pull request text, evidence, checks, and hosts. The templates it fills in are in `pull-requests/_template/`. A rule belongs in a protocol when more than one command needs it.
-
-`diagram` creates static SVG by default. Use `motion=explain` only for an evidence-backed sequence, flow, or state transition; animated output must retain complete static and reduced-motion meaning.

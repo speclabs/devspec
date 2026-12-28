@@ -1,39 +1,62 @@
 # devspec
 
-devspec is a compact, resumable spec-driven workflow for AI coding agents. Git-tracked `devspec/` artifacts are the canonical project state, so planning, implementation, review, and recovery never depend on chat history.
+devspec gives AI coding agents a repeatable way to plan, build, and review changes. Everything it records is a Git-tracked file in `devspec/`, so a teammate or a new session can pick up the work without the chat history.
 
-## Choose a setup route
+## Get started
 
-| Your situation | Use this guide |
-|---|---|
-| No installer, Python, package manager, or CLI | [Manual copy from `main`](docs/manual-copy.md) |
-| Python is available; one-off or persistent CLI use | [Python and uvx](docs/setup-python.md) |
-| Windows package-manager installation | [WinGet](docs/setup-winget.md) |
-| macOS/Linux package-manager installation | [Homebrew](docs/setup-homebrew.md) |
-| Already installed the CLI; need init, upgrade, or profile changes | [CLI lifecycle](docs/setup-lifecycle.md) |
-| A repository already uses devspec 0.3.x | [Upgrade from devspec 0.3.x](docs/setup-lifecycle.md#upgrade-from-devspec-03x) |
-| A repository already uses devspec 0.2.x | [Upgrade from devspec 0.2.x](docs/setup-lifecycle.md#upgrade-from-devspec-02x) |
+You need a Git repository, an [agent host](#supported-agent-hosts) such as Claude Code or GitHub Copilot, and [uv](https://docs.astral.sh/uv/getting-started/installation/). Without uv, use [another way to install](#other-ways-to-install).
 
-Manual copying and CLI installation produce the same canonical `devspec/` content and agent wrappers, once the manual route resets the project records listed in its guide. In either route, set the target repository's `repository-state.md` to `new` or `existing`. Choose one setup route; the CLI is optional.
+### Existing project: it already has code
 
-## CLI quick start
+1. In the project's root folder, install devspec, then commit the new files. Replace `claude` with [your agent host's profile](#supported-agent-hosts):
+
+   ```powershell
+   uvx devspec@latest init --repo-state existing --profile claude
+   ```
+
+2. In your agent host, run `/devspec-extract` once. It reads the code and records how the project works.
+3. [Make a change](#make-a-change).
+
+### New project: no code yet
+
+1. In the project's root folder, install devspec, then commit the new files. Replace `claude` with [your agent host's profile](#supported-agent-hosts):
+
+   ```powershell
+   uvx devspec@latest init --repo-state new --profile claude
+   ```
+
+2. In your agent host, run `/devspec-projectcontext through: rules`. It asks about the product, the technology, the structure, the coding standards, and the rules.
+3. [Make a change](#make-a-change).
+
+The [get-started guide](https://github.com/speclabs/devspec/blob/main/docs/quickstart.md) explains each step and the questions you will be asked.
+
+![Set up an existing or a new project](https://raw.githubusercontent.com/speclabs/devspec/main/docs/assets/foundation-routes.svg)
+
+### Upgrade: the project already uses devspec
+
+Commit your work, then run this in the project's root folder and commit the result. The [upgrade guide](https://github.com/speclabs/devspec/blob/main/docs/upgrade.md) shows how to preview it first.
 
 ```powershell
-uvx devspec init --target . --profile claude,codex --repo-state existing
-uvx devspec doctor --target .
+uvx devspec@latest sync --prune
 ```
 
-`--profile` names the agent hosts your team uses, or `all`. Use `--repo-state new` for a repository with no source yet. The [CLI quick start](docs/quickstart.md) covers both routes and the first command to run.
+## Make a change
 
-`init` copies the canonical contracts, protocols, and templates plus the wrappers for the selected agent profile, generates `devspec/foundation/repository-state.md` from `--repo-state`, and seeds empty `devspec/architecture/overview.md` and `artifact-queue.md`. Those three files and `devspec/constitution.md` are project-owned: `init` and `sync` never overwrite them, even with `--force`. In an existing `AGENTS.md`, devspec adds and updates only its own marked block.
+| Your change | Type |
+|---|---|
+| Small and low risk | `/devspec-quickfix Fix the misspelled Orders label` |
+| Something is broken and nobody knows why | `/devspec-investigate Orders export fails for managers` |
+| Anything bigger | `/devspec-story Add customer export`, then the command each step names, until `/devspec-review` accepts the work |
 
-With `uvx`, type `uvx devspec` wherever these pages say `devspec`. Before a framework upgrade, inspect drift with `devspec diff --target .` and preview it with `devspec sync --target . --dry-run`.
+Say `continue` at any time to run the next saved step. When a step is blocked, run `/devspec-clarify` and answer its question.
+
+![Choose a route for a change](https://raw.githubusercontent.com/speclabs/devspec/main/docs/assets/delivery-routes.svg)
 
 ## Supported agent hosts
 
-Type `/devspec-<command>` in every host, or `$devspec-<command>` in Codex.
+An agent host is the tool you run your agent in. Type `/devspec-<command>` in every host, or `$devspec-<command>` in Codex.
 
-| Agent host | Profile | Installed wrapper | Type |
+| Agent host | Profile | Installed files, besides `devspec/` | Type |
 |---|---|---|---|
 | GitHub Copilot | `copilot` | `.github/skills/`, `.github/agents/`, and `.github/instructions/devspec.instructions.md` | `/devspec-story`, or pick the `devspec.story` agent |
 | OpenAI Codex | `codex` | `.agents/skills/` and `AGENTS.md` | `$devspec-story`; its app also lists `/devspec-story` |
@@ -42,28 +65,36 @@ Type `/devspec-<command>` in every host, or `$devspec-<command>` in Codex.
 | Gemini CLI, 0.34.0 or later | `gemini` | `.agents/skills/` | `/devspec-story` |
 | Google Antigravity | `antigravity` | `.agents/skills/` | `/devspec-story` |
 
-Each wrapper only points at its contract in `devspec/contracts/`, so every host runs the same workflow. Codex, Cursor, Gemini CLI, and Antigravity share the skills in `.agents/skills/`. The `all` profile installs every wrapper. Saved records name a command as `devspec.story`, whatever host wrote them.
+For several hosts, separate the profiles with commas, such as `--profile claude,codex`, or use `all`. Every host runs the same workflow.
 
-## Choose a workflow route
+## Other ways to install
 
-![Foundation route for new and existing repositories](docs/assets/foundation-routes.svg)
+| You have | Guide |
+|---|---|
+| Python, and want a permanent installation | [Python](https://github.com/speclabs/devspec/blob/main/docs/setup-python.md) |
+| Windows with WinGet | [WinGet](https://github.com/speclabs/devspec/blob/main/docs/setup-winget.md) |
+| macOS or Linux with Homebrew | [Homebrew](https://github.com/speclabs/devspec/blob/main/docs/setup-homebrew.md), not available yet |
+| None of these, or no permission to install tools | [Manual copy](https://github.com/speclabs/devspec/blob/main/docs/manual-copy.md) |
 
-![Delivery route for quickfix and work items](docs/assets/delivery-routes.svg)
+Once the CLI is installed, type `devspec` instead of `uvx devspec@latest`.
 
-The [developer workflow guide](docs/workflows.md) lists which command fits which situation.
+## Guides
 
-## How to
+| You want to | Read |
+|---|---|
+| Set up a project, step by step | [Get started](https://github.com/speclabs/devspec/blob/main/docs/quickstart.md) |
+| Find the right command | [Choose a command](https://github.com/speclabs/devspec/blob/main/docs/workflows.md) |
+| Follow a task from start to finish | [How-to guides](https://github.com/speclabs/devspec/blob/main/docs/how-to.md) |
+| Copy a first prompt for any command | [Command examples](https://github.com/speclabs/devspec/blob/main/docs/command-examples.md) |
+| Upgrade a project to the newest version | [Upgrade in three steps](https://github.com/speclabs/devspec/blob/main/docs/upgrade.md) |
+| Check an installation, or add or remove an agent host | [Manage an installation](https://github.com/speclabs/devspec/blob/main/docs/setup-lifecycle.md) |
+| See what changed | [Release notes for 1.0.0](https://github.com/speclabs/devspec/blob/main/docs/releases/1.0.0.md) and the [changelog](https://github.com/speclabs/devspec/blob/main/CHANGELOG.md) |
+| Know what a version number promises | [Versioning and compatibility](https://github.com/speclabs/devspec/blob/main/docs/versioning.md) |
 
-Follow the scenario-based [how-to guide](docs/how-to.md) to choose the right command, establish a baseline, deliver a story, work across repositories, or route a small fix safely. The [beginner command examples](docs/command-examples.md) give a first prompt for every command.
+## Contribute
 
-Two things to know at the start. The first command asks what the agent may do in this repository, and records your answer. After that, say `continue` at any time to run the next action the open work saved.
-
-## Versions, contributing, and releases
-
-[Versioning and compatibility](docs/versioning.md) defines what a version number promises, and the [changelog](CHANGELOG.md) records every release.
-
-Run the test suite with `uv run python -m unittest discover -s tests`. Release pipelines, one-time publishing setup, and the release checklist are in [packaging/README.md](packaging/README.md).
+Run the tests with `uv run python -m unittest discover -s tests`. Maintainers release with the [release guide](https://github.com/speclabs/devspec/blob/main/packaging/README.md).
 
 ## License
 
-devspec is released under the [Apache License 2.0](LICENSE).
+devspec is released under the [Apache License 2.0](https://github.com/speclabs/devspec/blob/main/LICENSE).

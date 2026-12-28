@@ -1,1 +1,78 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 590" role="img" aria-labelledby="title desc"><title id="title">Delivery routes for quick fixes and work items</title><desc id="desc">A defect whose cause is unknown starts with Investigate, which proves the cause without changing source. A localized low-risk request uses Quickfix, focused validation, and a recorded outcome. Broader or higher-risk work follows Story, Refine, Tasks, and Implement; Tasks writes the readiness brief, validation plan, and ordered tasks in one run. Implement builds the tasks and hands over to Review, the mandatory independent gate. Review security-checks the change, gathers the developer's manual-check results, and either accepts the work item as complete sends the tasks its findings name back to Implement for rework, or returns a gap in the plan to Tasks, as Implement also can. Tasks returns a story with an open or new requirement gap to Refine, and a change request re-enters at Refine. Clarify resumes the blocked stage.</desc><style>.bg{fill:#070b18}.surface{fill:#101827;stroke:#24324b}.lane{fill:#0c1323;stroke:#263653;stroke-dasharray:6 7}.eyebrow{font:700 12px system-ui,sans-serif;letter-spacing:2px;fill:#69d8ff}.title{font:700 30px system-ui,sans-serif;fill:#f8fafc}.sub{font:15px system-ui,sans-serif;fill:#aab8cf}.laneLabel{font:700 11px system-ui,sans-serif;letter-spacing:1.5px;fill:#7f91b1}.card{fill:#16223a;stroke:#35517c;stroke-width:1.5}.quick{fill:#3a2b10;stroke:#ffc857}.start{fill:#123745;stroke:#39c9d9}.decision{fill:#1d3450;stroke:#69d8ff;stroke-width:2}.nodeTitle{font:700 14px system-ui,sans-serif;fill:#f8fafc}.nodeMeta{font:12px system-ui,sans-serif;fill:#aab8cf}.flow{fill:none;stroke:#69d8ff;stroke-width:2.5;marker-end:url(#arrow)}.flowQuick{fill:none;stroke:#ffc857;stroke-width:2.5;marker-end:url(#arrowGold)}.back{fill:none;stroke:#9c8cff;stroke-width:2;stroke-dasharray:6 6;marker-end:url(#arrowV)}.backLabel{font:700 12px system-ui,sans-serif;fill:#9c8cff}.rework{fill:none;stroke:#ff8fa3;stroke-width:2;stroke-dasharray:6 6;marker-end:url(#arrowR)}.reworkLabel{font:700 12px system-ui,sans-serif;fill:#ff8fa3}.label{font:700 12px system-ui,sans-serif;fill:#ffd978}.note{font:13px system-ui,sans-serif;fill:#aab8cf}.foot{font:600 11px system-ui,sans-serif;letter-spacing:1px;fill:#6f86a8}</style><defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#14213a" stroke-width="1"/></pattern><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#69d8ff"/></marker><marker id="arrowGold" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#ffc857"/></marker><marker id="arrowV" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#9c8cff"/></marker><marker id="arrowR" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#ff8fa3"/></marker></defs><rect class="bg" width="1440" height="590"/><rect fill="url(#grid)" width="1440" height="590" opacity=".9"/><rect class="surface" x="28" y="28" width="1384" height="534" rx="20"/><text x="64" y="67" class="eyebrow">DEVSPEC / DELIVERY</text><text x="64" y="103" class="title">Take the smallest safe route</text><text x="64" y="131" class="sub">Quickfix handles one localized, low-risk concern. Scope, risk, or durable design needs a traceable work item.</text><rect class="lane" x="64" y="156" width="1312" height="142" rx="14"/><text x="88" y="183" class="laneLabel">LOCAL / LOW-RISK CHANGE</text><rect class="lane" x="64" y="366" width="1312" height="134" rx="14"/><text x="88" y="393" class="laneLabel">PLANNED WORK ITEM</text><rect class="card start" x="90" y="264" width="155" height="58" rx="10"/><text x="110" y="288" class="nodeTitle">Request</text><text x="110" y="308" class="nodeMeta">one stated need</text><rect class="card quick" x="257" y="191" width="150" height="42" rx="10"/><text x="273" y="208" class="nodeTitle">investigate</text><text x="273" y="225" class="nodeMeta">prove the cause</text><polygon class="decision" points="332,248 398,292 332,336 266,292"/><text x="332" y="287" text-anchor="middle" class="nodeTitle">Local +</text><text x="332" y="306" text-anchor="middle" class="nodeTitle">low risk?</text><rect class="card quick" x="500" y="205" width="150" height="58" rx="10"/><text x="520" y="229" class="nodeTitle">quickfix</text><text x="520" y="249" class="nodeMeta">targeted discovery</text><rect class="card quick" x="700" y="205" width="160" height="58" rx="10"/><text x="720" y="229" class="nodeTitle">focused validation</text><text x="720" y="249" class="nodeMeta">direct evidence</text><rect class="card quick" x="910" y="205" width="190" height="58" rx="10"/><text x="930" y="229" class="nodeTitle">QF record + outcome</text><text x="930" y="249" class="nodeMeta">resume state included</text><rect class="card" x="470" y="420" width="105" height="58" rx="10"/><text x="488" y="455" class="nodeTitle">story</text><rect class="card" x="605" y="420" width="110" height="58" rx="10"/><text x="623" y="455" class="nodeTitle">refine</text><rect class="card" x="745" y="420" width="110" height="58" rx="10"/><text x="763" y="455" class="nodeTitle">tasks</text><rect class="card" x="885" y="420" width="120" height="58" rx="10"/><text x="901" y="444" class="nodeTitle">implement</text><text x="901" y="464" class="nodeMeta">build + validate</text><rect class="card" x="1030" y="420" width="130" height="58" rx="10"/><text x="1046" y="444" class="nodeTitle">review</text><text x="1046" y="464" class="nodeMeta">independent gate</text><polygon class="decision" points="1210,415 1250,449 1210,483 1170,449"/><text x="1210" y="454" text-anchor="middle" class="nodeTitle">accept?</text><rect class="card start" x="1272" y="420" width="94" height="58" rx="10"/><text x="1286" y="455" class="nodeTitle">complete</text><path class="flow" d="M245 293H266"/><path class="flowQuick" d="M200 264V212H257M332 233V248"/><text x="88" y="232" class="label">cause unknown</text><path class="flowQuick" d="M398 270H450V234H500M650 234H700M860 234H910"/><path class="flow" d="M398 315H430V449H470M575 449H605M715 449H745M855 449H885M1005 449H1030M1160 449H1170M1250 449H1272"/><text x="425" y="257" class="label">YES</text><text x="440" y="340" class="label">NO / RISK</text><path class="back" d="M800 420V396H660V420"/><text x="650" y="400" text-anchor="end" class="backLabel">open gaps</text><path class="rework" d="M1210 415V396H945V420"/><text x="940" y="400" text-anchor="end" class="reworkLabel">rework</text><text x="720" y="358" class="note">any blocker: clarify, then resume the stage that recorded it</text><text x="64" y="530" class="foot">TASKS RETURNS A REQUIREMENT GAP TO REFINE • IMPLEMENT AND REVIEW RETURN A PLAN GAP TO TASKS</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 668" role="img" aria-labelledby="title desc">
+  <title id="title">Choose a route for a change</title>
+  <desc id="desc">A small, low-risk change uses Quickfix. When the cause of a defect is unknown, Investigate proves it first and hands over to Quickfix, or to Story when the fix is wider. A quickfix that turns out bigger also becomes a story. Anything bigger is a work item: Story, Refine, Tasks, Implement, and Review, in that order. Review is the independent gate and the only step that completes a work item. It returns a problem in the change to Implement for rework. Implement and Review return a gap in the plan to Tasks, and Tasks returns a missing requirement to Refine. Walkthrough, Peerreview, Diagram, Commit, Pullrequest, and Postmerge run at any time and never move the work. Clarify answers the question that blocks a step, and Changerequest adds a requirement after planning and returns to Refine.</desc>
+  <style>.bg{fill:#070b18}.surface{fill:#101827;stroke:#24324b}.lane{fill:#0c1323;stroke:#263653;stroke-dasharray:6 7}.eyebrow{font:700 12px system-ui,sans-serif;letter-spacing:2px;fill:#69d8ff}.title{font:700 28px system-ui,sans-serif;fill:#f8fafc}.sub{font:16px system-ui,sans-serif;fill:#aab8cf}.lane-label{font:700 12px system-ui,sans-serif;letter-spacing:1.4px;fill:#93a4c3}.card{fill:#16223a;stroke:#35517c;stroke-width:1.5}.start{fill:#123745;stroke:#39c9d9}.done{fill:#17372d;stroke:#64d49a}.quick{fill:#3a2b10;stroke:#ffc857}.warn{fill:#3a1622;stroke:#ff8fa8}.free{fill:#252044;stroke:#9c8cff}.name{font:700 16px system-ui,sans-serif;fill:#f8fafc}.meta{font:13px system-ui,sans-serif;fill:#b9c5da}.flow{fill:none;stroke:#69d8ff;stroke-width:2.5;marker-end:url(#arrow)}.back{fill:none;stroke:#9c8cff;stroke-width:2;stroke-dasharray:6 6;marker-end:url(#arrow-back)}.join{fill:none;stroke:#9c8cff;stroke-width:2;stroke-dasharray:6 6}.alert{fill:none;stroke:#ff8fa8;stroke-width:2;stroke-dasharray:6 6;marker-end:url(#arrow-alert)}.back-label{font:700 13px system-ui,sans-serif;fill:#b3a7ff}.alert-label{font:700 13px system-ui,sans-serif;fill:#ffb3c4}.foot{font:13px system-ui,sans-serif;fill:#93a4c3}</style>
+  <defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#14213a"/></pattern><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto"><path d="M0 0L12 6L0 12z" fill="#69d8ff"/></marker><marker id="arrow-back" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto"><path d="M0 0L12 6L0 12z" fill="#9c8cff"/></marker><marker id="arrow-alert" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto"><path d="M0 0L12 6L0 12z" fill="#ff8fa8"/></marker></defs>
+  <rect class="bg" width="1000" height="668"/><rect fill="url(#grid)" width="1000" height="668"/><rect class="surface" x="16" y="16" width="968" height="636" rx="18"/>
+  <text x="40" y="52" class="eyebrow">DEVSPEC / DELIVERY</text>
+  <text x="40" y="86" class="title">Choose a route for a change</text>
+  <text x="40" y="113" class="sub">Take the smallest route that fits. Each command names the next one to run.</text>
+  <text x="40" y="628" class="foot">Blocked? Run clarify  •  New requirement after planning? Run changerequest  •  Back later? Say continue</text>
+  <rect class="lane" x="40" y="134" width="920" height="112" rx="14"/>
+  <text x="60" y="160" class="lane-label">SMALL AND LOW RISK</text>
+  <rect class="lane" x="40" y="260" width="920" height="204" rx="14"/>
+  <text x="60" y="286" class="lane-label">ANYTHING BIGGER</text>
+  <rect class="lane" x="40" y="478" width="920" height="126" rx="14"/>
+  <text x="60" y="504" class="lane-label">AT ANY TIME, WITHOUT MOVING THE WORK</text>
+  <path class="flow" d="M260 203H312"/>
+  <path class="flow" d="M512 203H564"/>
+  <path class="flow" d="M180 377H212"/>
+  <path class="flow" d="M332 377H364"/>
+  <path class="flow" d="M484 377H516"/>
+  <path class="flow" d="M636 377H668"/>
+  <path class="flow" d="M788 377H820"/>
+  <path class="alert" d="M208 234V322H120V346"/>
+  <path class="back" d="M424 346V322H272V346"/>
+  <path class="alert" d="M728 346V322H576V346"/>
+  <path class="back" d="M728 408V434H424V408"/>
+  <path class="join" d="M576 408V434"/>
+  <rect class="card quick" x="60" y="172" width="200" height="62" rx="10"/>
+  <text x="160" y="199" class="name" text-anchor="middle">investigate</text>
+  <text x="160" y="219" class="meta" text-anchor="middle">when the cause is unknown</text>
+  <rect class="card quick" x="312" y="172" width="200" height="62" rx="10"/>
+  <text x="412" y="199" class="name" text-anchor="middle">quickfix</text>
+  <text x="412" y="219" class="meta" text-anchor="middle">fix it and prove it</text>
+  <rect class="card done" x="564" y="172" width="140" height="62" rx="10"/>
+  <text x="634" y="199" class="name" text-anchor="middle">complete</text>
+  <text x="634" y="219" class="meta" text-anchor="middle">record kept</text>
+  <rect class="card" x="60" y="346" width="120" height="62" rx="10"/>
+  <text x="120" y="373" class="name" text-anchor="middle">story</text>
+  <text x="120" y="393" class="meta" text-anchor="middle">what you want</text>
+  <rect class="card" x="212" y="346" width="120" height="62" rx="10"/>
+  <text x="272" y="373" class="name" text-anchor="middle">refine</text>
+  <text x="272" y="393" class="meta" text-anchor="middle">settle questions</text>
+  <rect class="card" x="364" y="346" width="120" height="62" rx="10"/>
+  <text x="424" y="373" class="name" text-anchor="middle">tasks</text>
+  <text x="424" y="393" class="meta" text-anchor="middle">plan and names</text>
+  <rect class="card" x="516" y="346" width="120" height="62" rx="10"/>
+  <text x="576" y="373" class="name" text-anchor="middle">implement</text>
+  <text x="576" y="393" class="meta" text-anchor="middle">build and check</text>
+  <rect class="card" x="668" y="346" width="120" height="62" rx="10"/>
+  <text x="728" y="373" class="name" text-anchor="middle">review</text>
+  <text x="728" y="393" class="meta" text-anchor="middle">independent</text>
+  <rect class="card done" x="820" y="346" width="120" height="62" rx="10"/>
+  <text x="880" y="373" class="name" text-anchor="middle">complete</text>
+  <text x="880" y="393" class="meta" text-anchor="middle">accepted</text>
+  <text x="218" y="302" class="alert-label">wider fix</text>
+  <text x="348" y="314" class="back-label" text-anchor="middle">missing requirement</text>
+  <text x="652" y="314" class="alert-label" text-anchor="middle">rework</text>
+  <text x="500" y="452" class="back-label" text-anchor="middle">gap in the plan</text>
+  <rect class="card free" x="60" y="522" width="136" height="58" rx="10"/>
+  <text x="128" y="549" class="name" text-anchor="middle">walkthrough</text>
+  <text x="128" y="569" class="meta" text-anchor="middle">understand code</text>
+  <rect class="card free" x="208.8" y="522" width="136" height="58" rx="10"/>
+  <text x="276.8" y="549" class="name" text-anchor="middle">peerreview</text>
+  <text x="276.8" y="569" class="meta" text-anchor="middle">review a branch</text>
+  <rect class="card free" x="357.6" y="522" width="136" height="58" rx="10"/>
+  <text x="425.6" y="549" class="name" text-anchor="middle">diagram</text>
+  <text x="425.6" y="569" class="meta" text-anchor="middle">draw a subject</text>
+  <rect class="card free" x="506.40000000000003" y="522" width="136" height="58" rx="10"/>
+  <text x="574.4000000000001" y="549" class="name" text-anchor="middle">commit</text>
+  <text x="574.4000000000001" y="569" class="meta" text-anchor="middle">save changes</text>
+  <rect class="card free" x="655.2" y="522" width="136" height="58" rx="10"/>
+  <text x="723.2" y="549" class="name" text-anchor="middle">pullrequest</text>
+  <text x="723.2" y="569" class="meta" text-anchor="middle">share changes</text>
+  <rect class="card free" x="804.0" y="522" width="136" height="58" rx="10"/>
+  <text x="872.0" y="549" class="name" text-anchor="middle">postmerge</text>
+  <text x="872.0" y="569" class="meta" text-anchor="middle">clean up</text>
+</svg>
