@@ -1,18 +1,21 @@
-# Homebrew setup
+# Install with Homebrew
 
-Use this route on macOS or Linux when the `devspec` formula is published to the SpecLabs tap, `speclabs/homebrew-tap`. These guides describe devspec 1.0.0 and later. If `devspec --version` reports an earlier version, upgrade the CLI and follow [Upgrade from 0.3.x](setup-lifecycle.md#upgrade-from-devspec-03x) or [0.2.x](setup-lifecycle.md#upgrade-from-devspec-02x). If the tap or formula is unavailable, use the [Python route](setup-python.md) or [manual copy from `main`](manual-copy.md).
-
-## Install
+> **Not available yet.** The SpecLabs tap is not published. Until it is, use [uvx](setup-python.md) on macOS and Linux.
 
 ```bash
 brew install speclabs/tap/devspec
 devspec --version
 ```
 
-The formula builds from the source package on PyPI, so the install needs network access to PyPI.
+| | Homebrew |
+|---|---|
+| Upgrade | `brew update`, then `brew upgrade devspec` |
+| Uninstall | `brew uninstall devspec` |
 
-Upgrade with `brew update && brew upgrade devspec`, and uninstall with `brew uninstall devspec`. Uninstalling the CLI never removes the files it copied into a repository.
+The formula builds from the source package on PyPI, so the installation needs access to PyPI. Uninstalling the CLI never removes files from a project.
 
-## Next steps
+## Next
 
-Initialize and validate the repository with the [CLI quick start](quickstart.md). For upgrades, synchronization, and profile changes, see the [CLI lifecycle guide](setup-lifecycle.md).
+- [Get started](quickstart.md) in an existing or a new project
+- [Upgrade](upgrade.md) a project that already uses devspec
+- [Manual copy](manual-copy.md), when the installation is not possible

@@ -33,6 +33,12 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.assertEqual(2, unprefixed.returncode)
         self.assertIn("must start with 'v'", unprefixed.stderr)
 
+    def test_the_version_has_a_changelog_section_and_release_notes(self) -> None:
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertRegex(changelog, rf"(?m)^## {re.escape(__version__)} - (Unreleased|\d{{4}}-\d{{2}}-\d{{2}})$")
+        self.assertTrue((ROOT / f"docs/releases/{__version__}.md").is_file())
+        self.assertIn(f"docs/releases/{__version__}.md", (ROOT / "README.md").read_text(encoding="utf-8"))
+
     def test_release_templates_are_parameterized(self) -> None:
         winget = ROOT / "packaging" / "winget"
         for name in ("SpecLabs.Devspec.yaml", "SpecLabs.Devspec.installer.yaml", "SpecLabs.Devspec.locale.en-US.yaml"):
