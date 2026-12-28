@@ -347,7 +347,9 @@ The command fetches, switches to the default branch, pulls, and deletes each loc
 | The merged branches on the remote deleted too | `remote` |
 | Another branch than the default one, because your pull requests merge there | `base: develop` |
 
-**What to expect.** Each branch is checked, not assumed merged. After a squash or rebase merge, Git cannot see that a branch was merged, so the command deletes it only when its merged pull request ended at the same commit. It keeps, and reports, a branch with work that was not merged, one that another worktree uses, and a long-lived one such as `develop` or `release/2.0`. The report gives the last commit of each deleted branch, and `git branch <branch> <commit>` brings it back. The command never resets, rebases, or forces anything. When your local default branch has commits the remote lacks and the two have diverged, it stops and tells you.
+**What to expect.** Each branch is checked, not assumed merged. After a squash or rebase merge, Git cannot see that a branch was merged, so the command deletes it only when its merged pull request ended at the same commit. It keeps, and reports, a branch with work that was not merged, one that another worktree uses, and a shared one such as `develop`. The report gives the last commit of each deleted branch, and `git branch <branch> <commit>` brings it back. The command never resets, rebases, or forces anything. When your local default branch has commits the remote lacks and the two have diverged, it stops and tells you.
+
+**Old release branches.** A branch such as `3.x.x`, `3.5.x`, `release/2.0`, or `legacy` may be there on purpose, for an older version or as a reference. The command never deletes one on its own, even when Git lists it as merged. It shows these branches in a numbered list and asks whether to keep them all, which it recommends, delete them all, or delete only the numbers you give. To keep a branch without being asked each time, record it once: `/devspec-rules Never delete the branches 3.x.x and 3.5.x`.
 
 ### Turn subagents on or off
 

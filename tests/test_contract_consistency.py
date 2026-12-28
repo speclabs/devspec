@@ -47,6 +47,8 @@ SAFETY_LIMITS = {
         'being told that everything was merged is not proof',
         "only when that pull request ended at exactly the branch's own last commit",
         'a branch that is not proven merged',
+        "Never delete a branch that may be kept on purpose without the developer's answer",
+        'Without a clear answer, keep them',
         'only when the developer added `remote`',
     ),
     "contracts/devspec.walkthrough.md": (
@@ -1055,10 +1057,18 @@ class RouteGraphTests(unittest.TestCase):
         self.assertNotRegex(contract, r"origin/(main|master)|git (switch|pull [^`]*) (main|master)\b", "a command line must use the base it resolved")
         for phrase in ("`git pull --ff-only &lt;remote&gt; &lt;base&gt;`", "stop, delete nothing", "A squash or rebase merge is not listed there",
                        "with `git branch -D` only when the pull request proved it", "`git branch -d` is never the test itself",
-                       "a branch another worktree uses", "or a long-lived branch",
+                       "a branch another worktree uses", "a branch a project rule says to keep",
                        "one that an open pull request comes from or merges into"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, contract)
+        # A release branch cut from the base without a commit of its own is listed as merged, so only
+        # the developer can say that nobody needs it any more.
+        for phrase in ("even when it is proven merged: a release or version branch, such as `3.x.x`, `3.5.x`, `v2`, or `release/2.0`, or one kept for reference",
+                       "When a name leaves doubt, treat it as one of these", "keep them all, which is recommended", "delete only the numbers given",
+                       "the same exceptions, and the same question to the branches on the remote", "except those that need an answer"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, contract)
+        self.assertIn("devspec.postmerge's branch confirmation", ElementTree.fromstring(protocol_text("ask")).findtext("scope"))
         self.assertIn("brings it back", workflow("postmerge").findtext("closure"))
         self.assertEqual(["synced", "not-synced"], [t["outcome"] for t in self.transitions("postmerge")])
         self.assertEqual({("caller", "active", "return-to-caller")},
