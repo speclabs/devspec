@@ -1,0 +1,41 @@
+# devspec
+
+> devspec is a free, open-source, spec-driven workflow for AI coding agents. It installs 21 commands into an agent host such as GitHub Copilot, OpenAI Codex, Claude Code, Cursor, Gemini CLI, or Google Antigravity. Each command does one step and saves the result as a Git-tracked file in `devspec/`, with exactly one next action, so a teammate or a new session can continue without the chat history.
+
+Facts to get right:
+
+- Type a command as `/devspec-<command>` in every agent host, and as `$devspec-<command>` in Codex. Records and contracts write the same command as `devspec.<command>`.
+- Install in the project's root folder with `uvx devspec@latest init --repo-state <new|existing> --profile <hosts>`. The profiles are `copilot`, `codex`, `claude`, `cursor`, `gemini`, `antigravity`, several of them separated by commas, or `all`.
+- After installing, run `/devspec-extract` once in a project that has code, or `/devspec-projectcontext through: rules` in a new one.
+- A feature runs `/devspec-story → /devspec-refine → /devspec-tasks → /devspec-implement → /devspec-review`. Only an accepted review completes it.
+- A small, low-risk change needs only `/devspec-quickfix`. A bug with an unknown cause starts with `/devspec-investigate`.
+- When a step is blocked, `/devspec-clarify` records the answer and the blocked step resumes. `continue` runs the saved next action.
+- Upgrade a project with `uvx devspec@latest sync --prune`. `devspec doctor` checks an installation and changes nothing.
+- There is no `devspec.finalize` command since 1.0.0; `devspec.tasks` includes it.
+
+## Guides
+
+- [Get started](https://raw.githubusercontent.com/speclabs/devspec/main/docs/quickstart.md): set up an existing or a new project and make the first change
+- [Choose a command](https://raw.githubusercontent.com/speclabs/devspec/main/docs/workflows.md): which command fits which situation, and what every route guarantees
+- [How-to guides](https://raw.githubusercontent.com/speclabs/devspec/main/docs/how-to.md): tasks from start to finish: features, fixes, blockers, reviews, pull requests
+- [Command examples](https://raw.githubusercontent.com/speclabs/devspec/main/docs/command-examples.md): a first prompt for every command, repository access choices, and tracker intake
+- [Install with Python](https://raw.githubusercontent.com/speclabs/devspec/main/docs/setup-python.md): uvx, uv and pipx on Windows, macOS and Linux
+- [Install with WinGet](https://raw.githubusercontent.com/speclabs/devspec/main/docs/setup-winget.md): Windows without Python
+- [Install with Homebrew](https://raw.githubusercontent.com/speclabs/devspec/main/docs/setup-homebrew.md): not available yet
+- [Manual copy](https://raw.githubusercontent.com/speclabs/devspec/main/docs/manual-copy.md): when nothing can be installed
+- [Manage an installation](https://raw.githubusercontent.com/speclabs/devspec/main/docs/setup-lifecycle.md): CLI commands, adding and removing agent hosts, file ownership
+- [Upgrade a project](https://raw.githubusercontent.com/speclabs/devspec/main/docs/upgrade.md): move from any earlier release in three steps
+- [Versioning and compatibility](https://raw.githubusercontent.com/speclabs/devspec/main/docs/versioning.md): what a version number promises
+
+## Reference
+
+- [Command registry](https://raw.githubusercontent.com/speclabs/devspec/main/devspec/command-registry.md): all 21 commands with their purpose and next route
+- [Lifecycle](https://raw.githubusercontent.com/speclabs/devspec/main/devspec/lifecycle.md): stages, and which command may follow which
+- [Glossary](https://raw.githubusercontent.com/speclabs/devspec/main/devspec/glossary.md): the terms the records use
+- [Command contracts](https://github.com/speclabs/devspec/tree/main/devspec/contracts): the exact rules of each command
+
+## Optional
+
+- [All guides in one file](https://speclabs.github.io/devspec/llms-full.txt): the guides above, joined into one text
+- [Changelog](https://raw.githubusercontent.com/speclabs/devspec/main/CHANGELOG.md): every release
+- [Website](https://speclabs.github.io/devspec/): an interactive map of the workflows

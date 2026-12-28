@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://speclabs.github.io/devspec/sitemap.xml
