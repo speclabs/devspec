@@ -1,10 +1,8 @@
 The icons in this folder belong to the makers of the agent hosts. Their files are not redrawn or recoloured. They
 appear only to say which tools devspec works with, and move as a whole while the example agent works. devspec is not affiliated with, sponsored by or endorsed by any of them.
 
-claude.svg    The Claude icon. Claude is a trademark of Anthropic.
 gemini.svg    The Gemini icon. Gemini is a trademark of Google.
 copilot.svg   The GitHub Copilot icon, from Codicons by Microsoft, CC BY 4.0. GitHub Copilot is a trademark of GitHub.
-codex.svg     The OpenAI icon, from Codicons by Microsoft, CC BY 4.0. OpenAI and Codex are trademarks of OpenAI.
 
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 

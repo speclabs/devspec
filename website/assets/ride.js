@@ -331,12 +331,12 @@
      icon gets a badge drawn for this site. */
   const AGENTS = {
     all: { letters: "AI", fill: "#ffffff", outline: "M0 -20A20 20 0 1 1 0 20A20 20 0 1 1 0 -20Z", words: ["Thinking", "Checking", "Sorting", "Weighing"], spinner: "◐◓◑◒" },
-    claude: { letters: "C", icon: "claude.svg", fill: "#ffc9a3", outline: "M-11 -19H11Q19 -19 19 -11V11Q19 19 11 19H-11Q-19 19 -19 11V-11Q-19 -19 -11 -19Z", words: ["Thinking", "Pondering", "Musing", "Puzzling"], spinner: "·✢✳✶✻✽✻✶✳✢" },
+    claude: { letters: "C", fill: "#ffc9a3", outline: "M-11 -19H11Q19 -19 19 -11V11Q19 19 11 19H-11Q-19 19 -19 11V-11Q-19 -19 -11 -19Z", words: ["Thinking", "Pondering", "Musing", "Puzzling"], spinner: "·✢✳✶✻✽✻✶✳✢" },
     cursor: { letters: "Cu", fill: "#dfe5ea", outline: "M0 -23L23 0L0 23L-23 0Z", words: ["Thinking", "Tracing", "Shaping", "Pointing"], spinner: "▌▌▌ ▌▌▌ " },
     gemini: { letters: "G", icon: "gemini.svg", fill: "#b9d8ff", outline: "M0 -22L14 -14L22 0L14 14L0 22L-14 14L-22 0L-14 -14Z", words: ["Thinking", "Exploring", "Pairing", "Mapping"], spinner: "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏" },
     copilot: { letters: "Co", icon: "copilot.svg", fill: "#d9c8ff", outline: "M-11 -20H11L22 0L11 20H-11L-22 0Z", words: ["Thinking", "Navigating", "Charting", "Steering"], spinner: "○◔◑◕●◕◑◔" },
     antigravity: { letters: "A", fill: "#f3e3a1", outline: "M0 -22L21 -12V6Q18 16 0 22Q-18 16 -21 6V-12Z", words: ["Thinking", "Floating", "Orbiting", "Lifting"], spinner: "▁▂▃▄▅▆▅▄▃▂" },
-    codex: { letters: "Cx", icon: "codex.svg", fill: "#b8efd0", outline: "M-9 -20H9L20 -9V9L9 20H-9L-20 9V-9Z", words: ["Thinking", "Reasoning", "Drafting", "Untangling"], spinner: "◜◠◝◞◡◟" },
+    codex: { letters: "Cx", fill: "#b8efd0", outline: "M-9 -20H9L20 -9V9L9 20H-9L-20 9V-9Z", words: ["Thinking", "Reasoning", "Drafting", "Untangling"], spinner: "◜◠◝◞◡◟" },
   };
 
   function drawBadge(parent) {
