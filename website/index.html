@@ -170,17 +170,17 @@
       <div class="quick">
         <p class="quick-label" id="quick-label">Add it to a project that already has code</p>
         <div class="command">
-          <code id="quick-command" data-init="existing">uvx devspec@latest init --repo-state existing --profile claude</code>
+          <code id="quick-command" data-init="existing">uvx devspec@latest init --repo-state existing --profile copilot</code>
           <button type="button" class="copy" data-copy="quick-command">Copy<span class="vh"> the install command</span></button>
         </div>
         <div class="setup js-only">
           <label>Agent host
             <select data-setting="host">
               <option value="all">All agent hosts</option>
-              <option value="claude" selected>Claude Code</option>
+              <option value="claude">Claude Code</option>
               <option value="cursor">Cursor, now Grok Build</option>
               <option value="gemini">Gemini CLI</option>
-              <option value="copilot">GitHub Copilot</option>
+              <option value="copilot" selected>GitHub Copilot</option>
               <option value="antigravity">Google Antigravity</option>
               <option value="codex">OpenAI Codex</option>
             </select>
@@ -229,10 +229,10 @@
             <label><span class="vh">Agent host</span>
             <select data-setting="host">
               <option value="all">All agent hosts</option>
-              <option value="claude" selected>Claude Code</option>
+              <option value="claude">Claude Code</option>
               <option value="cursor">Cursor, now Grok Build</option>
               <option value="gemini">Gemini CLI</option>
-              <option value="copilot">GitHub Copilot</option>
+              <option value="copilot" selected>GitHub Copilot</option>
               <option value="antigravity">Google Antigravity</option>
               <option value="codex">OpenAI Codex</option>
             </select>
@@ -293,10 +293,10 @@
           <fieldset>
             <legend>Your agent host</legend>
             <label><input type="radio" name="host" value="all"> All agent hosts</label>
-            <label><input type="radio" name="host" value="claude" checked> Claude Code</label>
+            <label><input type="radio" name="host" value="claude"> Claude Code</label>
             <label><input type="radio" name="host" value="cursor"> Cursor, now Grok Build</label>
             <label><input type="radio" name="host" value="gemini"> Gemini CLI, 0.34.0 or later</label>
-            <label><input type="radio" name="host" value="copilot"> GitHub Copilot</label>
+            <label><input type="radio" name="host" value="copilot" checked> GitHub Copilot</label>
             <label><input type="radio" name="host" value="antigravity"> Google Antigravity</label>
             <label><input type="radio" name="host" value="codex"> OpenAI Codex</label>
           </fieldset>
@@ -310,12 +310,12 @@
           </fieldset>
         </form>
         <div class="steps">
-          <h3 id="steps-title">Existing project on Windows with Claude Code</h3>
+          <h3 id="steps-title">Existing project on Windows with GitHub Copilot</h3>
           <p class="vh js-only" id="steps-status" role="status"></p>
           <ol id="steps-list">
             <li><h4>Get uv, if you do not have it</h4><p>uv runs devspec without installing it.</p><div class="command"><code id="step-uv">winget install --id astral-sh.uv --exact</code><button type="button" class="copy" data-copy="step-uv">Copy<span class="vh"> step 1</span></button></div></li>
-            <li><h4>Add devspec to the project</h4><p>Run this in the project's root folder.</p><div class="command"><code id="step-init">uvx devspec@latest init --repo-state existing --profile claude</code><button type="button" class="copy" data-copy="step-init">Copy<span class="vh"> step 2</span></button></div></li>
-            <li><h4>Commit the new files</h4><div class="command"><code id="step-commit">git add devspec .claude/skills
+            <li><h4>Add devspec to the project</h4><p>Run this in the project's root folder.</p><div class="command"><code id="step-init">uvx devspec@latest init --repo-state existing --profile copilot</code><button type="button" class="copy" data-copy="step-init">Copy<span class="vh"> step 2</span></button></div></li>
+            <li><h4>Commit the new files</h4><div class="command"><code id="step-commit">git add devspec .github/skills .github/agents .github/instructions
 git commit -m "Add devspec"</code><button type="button" class="copy" data-copy="step-commit">Copy<span class="vh"> step 3</span></button></div></li>
             <li><h4>Record how the project works</h4><p>Type this in your agent host, not in the terminal.</p><div class="command"><code id="step-setup">/devspec-extract</code><button type="button" class="copy" data-copy="step-setup">Copy<span class="vh"> step 4</span></button></div></li>
             <li><h4>Ask for your first change</h4><div class="command"><code id="step-first">/devspec-story Add customer export</code><button type="button" class="copy" data-copy="step-first">Copy<span class="vh"> step 5</span></button></div></li>
@@ -335,10 +335,10 @@ git commit -m "Add devspec"</code><button type="button" class="copy" data-copy="
       <label class="host-pick js-only">Show commands for
         <select data-setting="host">
           <option value="all">All agent hosts</option>
-          <option value="claude" selected>Claude Code</option>
+          <option value="claude">Claude Code</option>
           <option value="cursor">Cursor, now Grok Build</option>
           <option value="gemini">Gemini CLI</option>
-          <option value="copilot">GitHub Copilot</option>
+          <option value="copilot" selected>GitHub Copilot</option>
           <option value="antigravity">Google Antigravity</option>
           <option value="codex">OpenAI Codex</option>
         </select>

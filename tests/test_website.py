@@ -126,7 +126,7 @@ class PageTests(unittest.TestCase):
                 names = re.findall(r">\s*([A-Z][^<]+)</(?:option|label)>", block)
                 with self.subTest(list=tag):
                     self.assertEqual(sorted(names, key=str.lower), names, "the agent hosts are in alphabetical order")
-                    self.assertRegex(block, r'value="claude" (?:selected|checked)')
+                    self.assertEqual(["copilot"], re.findall(r'value="(\w+)" (?:selected|checked)', block))
         script = text_of("assets/site.js")
         for host in ADAPTERS:
             with self.subTest(host=host):

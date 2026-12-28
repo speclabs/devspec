@@ -328,20 +328,29 @@
 
   /* What each agent host looks like while it works. An icon is its owner's artwork, and its file is never
      redrawn or recoloured; it only moves as a whole while the agent works. See agents/credits.txt. A host without an
-     icon gets a badge drawn for this site. */
+     icon gets a picture or a badge drawn for this site: a quill, an open book, or its letters. */
   const AGENTS = {
     all: { letters: "AI", fill: "#ffffff", outline: "M0 -20A20 20 0 1 1 0 20A20 20 0 1 1 0 -20Z", words: ["Thinking", "Checking", "Sorting", "Weighing"], spinner: "◐◓◑◒" },
-    claude: { letters: "C", fill: "#ffc9a3", outline: "M-11 -19H11Q19 -19 19 -11V11Q19 19 11 19H-11Q-19 19 -19 11V-11Q-19 -19 -11 -19Z", words: ["Thinking", "Pondering", "Musing", "Puzzling"], spinner: "·✢✳✶✻✽✻✶✳✢" },
+    claude: { letters: "C", fill: "#ffb98a", picture: ["M12 -14C-1 -13 -9 -5 -9 6V8H-7C4 8 11 0 12 -14Z", "M6 -7L-13 13M-3 13H11"], words: ["Thinking", "Pondering", "Musing", "Puzzling"], spinner: "·✢✳✶✻✽✻✶✳✢" },
     cursor: { letters: "Cu", fill: "#dfe5ea", outline: "M0 -23L23 0L0 23L-23 0Z", words: ["Thinking", "Tracing", "Shaping", "Pointing"], spinner: "▌▌▌ ▌▌▌ " },
     gemini: { letters: "G", icon: "gemini.svg", fill: "#b9d8ff", outline: "M0 -22L14 -14L22 0L14 14L0 22L-14 14L-22 0L-14 -14Z", words: ["Thinking", "Exploring", "Pairing", "Mapping"], spinner: "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏" },
     copilot: { letters: "Co", icon: "copilot.svg", fill: "#d9c8ff", outline: "M-11 -20H11L22 0L11 20H-11L-22 0Z", words: ["Thinking", "Navigating", "Charting", "Steering"], spinner: "○◔◑◕●◕◑◔" },
     antigravity: { letters: "A", fill: "#f3e3a1", outline: "M0 -22L21 -12V6Q18 16 0 22Q-18 16 -21 6V-12Z", words: ["Thinking", "Floating", "Orbiting", "Lifting"], spinner: "▁▂▃▄▅▆▅▄▃▂" },
-    codex: { letters: "Cx", fill: "#b8efd0", outline: "M-9 -20H9L20 -9V9L9 20H-9L-20 9V-9Z", words: ["Thinking", "Reasoning", "Drafting", "Untangling"], spinner: "◜◠◝◞◡◟" },
+    codex: { letters: "Cx", fill: "#a9e8c5", picture: ["M0 -8C-4 -12 -9 -12 -14 -11V9C-9 8 -4 8 0 12C4 8 9 8 14 9V-11C9 -12 4 -12 0 -8Z", "M0 -8V12M-10 -4L-6 -1L-10 2M4 2H10"], words: ["Thinking", "Reasoning", "Drafting", "Untangling"], spinner: "◜◠◝◞◡◟" },
   };
 
   function drawBadge(parent) {
-    const { letters, icon: file, fill, outline } = AGENTS[host().id];
+    const { letters, icon: file, picture, fill, outline } = AGENTS[host().id];
     const mark = shape("g", {}, parent);
+    const tile = () => shape("rect", { x: -20, y: -20, width: 40, height: 40, rx: 9, class: "badge-shape", fill: "#fff" }, mark);
+    if (picture) {
+      tile();
+      const live = shape("g", { class: `live live-${host().id}` }, mark);
+      const [body, lines] = picture;
+      shape("path", { d: body, class: "badge-shape", fill }, live);
+      shape("path", { d: lines, class: "badge-lines" }, live);
+      return;
+    }
     const drawn = () => {
       mark.replaceChildren();
       const live = shape("g", { class: `live live-${host().id}` }, mark);
@@ -349,7 +358,7 @@
       shape("text", { y: 6.5, class: "badge-letters", "text-anchor": "middle" }, live, letters);
     };
     if (!file) { drawn(); return; }
-    shape("rect", { x: -20, y: -20, width: 40, height: 40, rx: 9, class: "badge-shape", fill: "#fff" }, mark);
+    tile();
     const live = shape("g", { class: `live live-${host().id}` }, mark);
     shape("image", { href: `assets/agents/${file}`, x: -13, y: -13, width: 26, height: 26 }, live).addEventListener("error", drawn);
   }

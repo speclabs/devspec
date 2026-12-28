@@ -36,7 +36,7 @@
 
   /* ---------- Settings ---------- */
 
-  const settings = { host: "claude", os: detectSystem(), project: "existing", method: "uvx" };
+  const settings = { host: "copilot", os: detectSystem(), project: "existing", method: "uvx" };
   const allowed = { host: HOSTS, os: SYSTEMS, project: PROJECTS, method: METHODS };
   const listeners = [];
 
