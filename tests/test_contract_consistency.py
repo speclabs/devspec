@@ -41,6 +41,14 @@ SAFETY_LIMITS = {
         'Do not build, install, run, or test any of it',
         'Never post, approve, request changes',
     ),
+    "contracts/devspec.postmerge.md": (
+        'Never stash, commit, or discard a change',
+        'Never reset, rebase, or force',
+        'being told that everything was merged is not proof',
+        "only when that pull request ended at exactly the branch's own last commit",
+        'a branch that is not proven merged',
+        'only when the developer added `remote`',
+    ),
     "contracts/devspec.walkthrough.md": (
         'Run nothing',
         'Do not correct the record',
@@ -96,7 +104,8 @@ SAFETY_LIMITS = {
         'only the developer does',
         'Never write a secret',
         'Never create, edit, transition, comment on, or close a provider work item',
-        'The one exception is devspec.pullrequest',
+        'The only exceptions are devspec.pullrequest',
+        'may delete merged branches on the remote when the developer adds `remote`',
     ),
     "protocols/change.xml": (
         'see it fail',
@@ -427,7 +436,7 @@ class RouteGraphTests(unittest.TestCase):
         # ask.xml allows a question to run before its decision record exists only for a command
         # that says so in its own rules.
         self.assertIn("must declare the exemption in its own rules", (REPO / "devspec/protocols/ask.xml").read_text(encoding="utf-8"))
-        for name in ("story", "quickfix", "investigate", "commit", "pullrequest", "peerreview", "walkthrough"):
+        for name in ("story", "quickfix", "investigate", "commit", "pullrequest", "postmerge", "peerreview", "walkthrough"):
             with self.subTest(name):
                 self.assertIn("this command's only exemption from the ask and run protocol checkpoint locations", contract_text(name))
 
@@ -1034,6 +1043,27 @@ class RouteGraphTests(unittest.TestCase):
         self.assertEqual({("caller", "active", "return-to-caller")},
                          {(t["stage"], t["run"], t["next"]) for t in self.transitions("pullrequest")})
         self.assertEqual(["devspec/foundation/codebase-structure.md"], [a.attrib["path"] for a in workflow("pullrequest").find("outputs")])
+
+    def test_postmerge_deletes_only_what_is_proven_merged(self) -> None:
+        contract = contract_text("postmerge")
+        # Older repositories still use master, so the name comes from the remote and is never assumed.
+        for phrase in ("the default branch the remote itself reports, with `git ls-remote --symref &lt;remote&gt; HEAD`", "Never assume its name",
+                       "use `main` or `master` when it has exactly one of them, and otherwise stop",
+                       "`base: &lt;branch&gt;` when pull requests merge into another branch"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, contract)
+        self.assertNotRegex(contract, r"origin/(main|master)|git (switch|pull [^`]*) (main|master)\b", "a command line must use the base it resolved")
+        for phrase in ("`git pull --ff-only &lt;remote&gt; &lt;base&gt;`", "stop, delete nothing", "A squash or rebase merge is not listed there",
+                       "with `git branch -D` only when the pull request proved it", "`git branch -d` is never the test itself",
+                       "a branch another worktree uses", "or a long-lived branch",
+                       "one that an open pull request comes from or merges into"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, contract)
+        self.assertIn("brings it back", workflow("postmerge").findtext("closure"))
+        self.assertEqual(["synced", "not-synced"], [t["outcome"] for t in self.transitions("postmerge")])
+        self.assertEqual({("caller", "active", "return-to-caller")},
+                         {(t["stage"], t["run"], t["next"]) for t in self.transitions("postmerge")})
+        self.assertEqual(["devspec/foundation/codebase-structure.md"], [a.attrib["path"] for a in workflow("postmerge").find("outputs")])
 
     PULL_REQUEST_SECTIONS = {
         "feature": ["Why", "What changed", "How to review", "Breaking changes", "Testing", "Related"],

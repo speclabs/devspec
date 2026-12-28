@@ -23,6 +23,7 @@ Purpose and next route are the contract's own `<purpose>` and `<transition next>
 | `devspec.peerreview` | Review any branch, commit range, or pull request through the review lenses and report findings without changing anything. | `return-to-caller` |
 | `devspec.commit` | Summarize the current uncommitted changes as Conventional Commits messages and commit them. | `return-to-caller` |
 | `devspec.pullrequest` | Push the current branch and open one pull request with a clear title, description, and evidence. | `return-to-caller` |
+| `devspec.postmerge` | Switch to the default branch, pull the latest changes, and delete the branches already merged into it. | `return-to-caller` |
 | `devspec.walkthrough` | Explain how a feature or code area works, or what a planned change would affect, with evidence and without changing anything. | `return-to-caller` |
 
 Work-item IDs are optional for `refine`, `tasks`, `implement`, `review`, `clarify`, and `changerequest`; `protocols/current-work-item.xml` says which item a command acts on without one. `clarify` also accepts a QF ID or a foundation command name.

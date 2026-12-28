@@ -82,6 +82,7 @@ Add a file path or pasted text to the command, such as `/devspec-story Add bulk 
 | `/devspec-peerreview` | A branch, commit range, or pull request outside the work-item route needs a review; it posts nothing. | `/devspec-peerreview`, `/devspec-peerreview feature/export`, or `/devspec-peerreview 128 with comments` |
 | `/devspec-commit` | Uncommitted changes are ready; it writes Conventional Commits messages and commits right away, without pushing. | `/devspec-commit` or `/devspec-commit only the docs changes` |
 | `/devspec-pullrequest` | A change is ready to share; it commits, pushes the branch, and opens one pull request, or gives you the text to paste. | `/devspec-pullrequest`, `/devspec-pullrequest template: bugfix`, or `/devspec-pullrequest text only` |
+| `/devspec-postmerge` | Your pull requests were merged; it switches to the default branch, such as `main` or `master`, pulls, and deletes the merged branches. | `/devspec-postmerge`, `/devspec-postmerge remote`, or `/devspec-postmerge base: develop` |
 | `/devspec-walkthrough` | You want to understand code, or what a change would affect, before working on it. | `/devspec-walkthrough How does order export work?` or `/devspec-walkthrough impact: add a currency to order totals` |
 
 For `refine`, `tasks`, `implement`, `review`, `clarify`, and `changerequest`, omit an ID only when the current per-worktree context selects the right active work item. Give an explicit ID to switch stories; when several eligible stories exist, select one instead of guessing.
