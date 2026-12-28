@@ -23,8 +23,9 @@ Everything is recorded in Git-tracked files under `devspec/`. Chat history is ne
 | Learn how a flow works before changing it | `/devspec-walkthrough` |
 | Review a teammate's pull request | `/devspec-peerreview` |
 | Commit finished changes, or share them | `/devspec-commit`, or `/devspec-pullrequest` |
+| Update your checkout after a merge and delete the merged branches | `/devspec-postmerge` |
 
-The commands in the last four rows run at any point and never move a work item.
+The commands in the last five rows run at any point and never move a work item.
 
 ![Foundation routes](assets/foundation-routes.svg)
 

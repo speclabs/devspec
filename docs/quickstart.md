@@ -33,7 +33,7 @@ The first command asks what the agent may do in this repository. For normal deli
 - **Existing code:** run `/devspec-extract` once. It records how the system works, its conventions, and its rules, with evidence.
 - **No code yet:** run `/devspec-projectcontext through: rules`. It asks about the product, the technology, the structure, and the rules.
 
-For a small fix or a question you can skip this step. `/devspec-quickfix`, `/devspec-investigate`, `/devspec-walkthrough`, `/devspec-peerreview`, `/devspec-commit`, and `/devspec-pullrequest` work without it.
+For a small fix or a question you can skip this step. `/devspec-quickfix`, `/devspec-investigate`, `/devspec-walkthrough`, `/devspec-peerreview`, `/devspec-commit`, `/devspec-pullrequest`, and `/devspec-postmerge` work without it.
 
 ## 3. Make a change
 

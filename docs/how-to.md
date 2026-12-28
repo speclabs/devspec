@@ -333,6 +333,24 @@ The command commits what is uncommitted, creates a branch when you are on the ba
 
 **What to expect.** It works with GitHub through `gh`, GitLab through `glab`, and Azure DevOps through `az repos`, using the sign-in you already have. When the tool is missing or not signed in, the host is another one, or creating the pull request fails, you get the title and description to copy, with a list of images to add. On Azure DevOps you always add the images yourself. Your project's own pull request template is used when it has one; otherwise a template from `devspec/pull-requests/_template/` is. Issues are linked, not closed. A pull request with a work item that `/devspec-review` has not accepted opens as a draft. The command never merges, force-pushes, or adds reviewers on its own.
 
+### Clean up after a merge
+
+**Scenario.** Your pull requests were merged, and your checkout is still on an old branch.
+
+1. Commit or set aside your changes to tracked files. The command stops when there are any; new files that Git does not track can stay.
+2. Run `/devspec-postmerge`.
+
+The command fetches, switches to the default branch, pulls, and deletes each local branch that was merged. It asks the remote which branch is the default, so it works with `main`, `master`, or any other name.
+
+| You want | Add to the command |
+|---|---|
+| The merged branches on the remote deleted too | `remote` |
+| Another branch than the default one, because your pull requests merge there | `base: develop` |
+
+**What to expect.** Each branch is checked, not assumed merged. After a squash or rebase merge, Git cannot see that a branch was merged, so the command deletes it only when its merged pull request ended at the same commit. It keeps, and reports, a branch with work that was not merged, one that another worktree uses, and a shared one such as `develop`. The report gives the last commit of each deleted branch, and `git branch <branch> <commit>` brings it back. The command never resets, rebases, or forces anything. When your local default branch has commits the remote lacks and the two have diverged, it stops and tells you.
+
+**Old release branches.** A branch such as `3.x.x`, `3.5.x`, `release/2.0`, or `legacy` may be there on purpose, for an older version or as a reference. The command never deletes one on its own, even when Git lists it as merged. It shows these branches in a numbered list and asks whether to keep them all, which it recommends, delete them all, or delete only the numbers you give. To keep a branch without being asked each time, record it once: `/devspec-rules Never delete the branches 3.x.x and 3.5.x`.
+
 ### Turn subagents on or off
 
 **Scenario.** Extraction and reviews should finish faster, or token use should drop.
