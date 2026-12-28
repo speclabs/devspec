@@ -24,6 +24,7 @@
 <link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="sitemap" href="sitemap.xml" type="application/xml">
 <link rel="alternate" href="llms.txt" type="text/plain" title="devspec for language models">
+<script>document.documentElement.classList.add("js");</script>
 <link rel="stylesheet" href="assets/site.css">
 <script type="application/ld+json">
 {
@@ -193,12 +194,12 @@
   <section id="play" class="play" aria-labelledby="play-title">
     <div class="wrap play-head">
       <h2 id="play-title">Try it without installing</h2>
-      <p>You are the developer. Answer the agent and watch the work move. The train carries the files that Git keeps.</p>
+      <p class="js-only">You are the developer. Answer the agent and watch the work move. The train carries the files that Git keeps.</p>
       <form class="wants js-only" id="wants"><fieldset><legend>I want to</legend></fieldset></form>
     </div>
 
     <noscript>
-      <div class="wrap">
+      <div class="wrap no-script">
         <p>The playground needs JavaScript. These are the routes it plays:</p>
         <ul>
           <li>Feature: <code>/devspec-story</code>, <code>/devspec-refine</code>, <code>/devspec-tasks</code>, <code>/devspec-implement</code>, <code>/devspec-review</code></li>
@@ -274,7 +275,7 @@
   <section class="install" id="install" aria-labelledby="install-title">
     <div class="wrap">
       <h2 id="install-title">Install devspec on your platform</h2>
-      <p class="lead">Choose what you have. The steps change to match, and each one copies on its own.</p>
+      <p class="lead js-only">Choose what you have. The steps change to match, and each one copies on its own.</p>
       <div class="install-grid">
         <form class="choices js-only" id="choices" aria-label="Your platform">
           <fieldset>

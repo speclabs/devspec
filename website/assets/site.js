@@ -2,8 +2,6 @@
 (() => {
   "use strict";
 
-  document.documentElement.classList.add("js");
-
   const HOSTS = {
     all: { name: "all agent hosts", files: ".agents/skills .claude/skills .cursor/rules .github/agents .github/instructions .github/skills AGENTS.md" },
     claude: { name: "Claude Code", files: ".claude/skills" },

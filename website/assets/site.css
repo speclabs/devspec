@@ -34,7 +34,11 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-html:not(.js) .js-only { display: none; }
+/* Without JavaScript the page is a plain guide: nothing is shown that would not work. */
+html:not(.js) :is(.js-only, .copy) { display: none; }
+html:not(.js) .install-grid { display: block; }
+.no-script p { margin-top: 0.6rem; }
+.no-script li { padding-block: 0.25rem; }
 /* Large and ultrawide monitors are read from further away, so everything grows with them. */
 @media (min-width: 120rem) { html { font-size: 112.5%; } }
 @media (min-width: 160rem) { html { font-size: 131.25%; } }
