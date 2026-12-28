@@ -32,7 +32,7 @@ Do this once per project. [Get started](quickstart.md) explains each step.
 | You come back later | Say `continue` |
 | A step is blocked by an open question | `/devspec-clarify` |
 | A related requirement arrives after planning | `/devspec-changerequest → /devspec-refine → /devspec-tasks → /devspec-implement → /devspec-review` |
-| The work is no longer wanted | `/devspec-changerequest withdraw: <reason>` |
+| The work is no longer wanted | `/devspec-changerequest <work-item-id> withdraw: <reason>` |
 
 ## At any time
 

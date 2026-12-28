@@ -16,7 +16,7 @@ A first prompt for every command. Copy one, change the words after the command, 
 | `/devspec-implement` | A plan is ready to build, a review asked for rework, or a new name needs changing. | `/devspec-implement` or `/devspec-implement Rename add_customer to register_customer` |
 | `/devspec-review` | The work is built. Run it in a new session. | `/devspec-review` |
 | `/devspec-clarify` | A step is blocked by an open question. | `/devspec-clarify The retention period is seven years.` |
-| `/devspec-changerequest` | A requirement arrives after planning, or the work is no longer wanted. | `/devspec-changerequest Also support JSON export.` or `/devspec-changerequest withdraw: product cancelled the export` |
+| `/devspec-changerequest` | A requirement arrives after planning, or the work is no longer wanted. | `/devspec-changerequest Also support JSON export.` or `/devspec-changerequest 26122601-customer-export withdraw: product cancelled the export` |
 | `/devspec-quickfix` | One small, low-risk change is needed. | `/devspec-quickfix Fix the misspelled Orders label` |
 | `/devspec-investigate` | Something is broken and nobody knows why. | `/devspec-investigate Orders export fails for managers. Log: C:\logs\export.txt` |
 | `/devspec-walkthrough` | You want to understand code, or what a change would affect. | `/devspec-walkthrough How does order export work?` |

@@ -10,7 +10,7 @@ You need three things:
 
 - **A Git repository.** For a new project, run `git init` in an empty folder.
 - **An agent host**, the tool you run your agent in. Note its profile name: `copilot`, `codex`, `claude`, `cursor`, `gemini`, or `antigravity`.
-- **[uv](https://docs.astral.sh/uv/getting-started/installation/)**, which runs devspec without installing it. You can also install it with [Python](setup-python.md) or [WinGet](setup-winget.md), and then type `devspec` instead of `uvx devspec`. To install nothing at all, use [manual copy](manual-copy.md).
+- **[uv](https://docs.astral.sh/uv/getting-started/installation/)**, which runs devspec without installing it. You can also install it with [Python](setup-python.md) or [WinGet](setup-winget.md), and then type `devspec` instead of `uvx devspec@latest`. To install nothing at all, use [manual copy](manual-copy.md).
 
 ## Existing project
 
@@ -19,7 +19,7 @@ Use this when the project already has code.
 1. **Install devspec.** In the project's root folder, run this with your own profile name, then commit the new files, including `devspec/.install-manifest.json`:
 
    ```powershell
-   uvx devspec init --repo-state existing --profile claude
+   uvx devspec@latest init --repo-state existing --profile claude
    ```
 
 2. **Record how the project works.** In your agent host, run:
@@ -39,7 +39,7 @@ Use this when there is no code yet.
 1. **Install devspec.** In the project's root folder, run this with your own profile name, then commit the new files, including `devspec/.install-manifest.json`:
 
    ```powershell
-   uvx devspec init --repo-state new --profile claude
+   uvx devspec@latest init --repo-state new --profile claude
    ```
 
 2. **Describe the project.** In your agent host, run:
@@ -72,7 +72,7 @@ Use this when there is no code yet.
 - **You can skip step 2 at first.** `/devspec-quickfix`, `/devspec-investigate`, `/devspec-walkthrough`, `/devspec-peerreview`, `/devspec-commit`, `/devspec-pullrequest`, and `/devspec-postmerge` work without it.
 - **Your `AGENTS.md` keeps its text.** devspec adds one marked block to it, for Codex only.
 - **Wrong `--repo-state`?** Correct both lines in `devspec/foundation/repository-state.md`. Running `init` again does not change them.
-- **To check an installation,** run `uvx devspec doctor`. It changes nothing.
+- **To check an installation,** run `uvx devspec@latest doctor`. It changes nothing.
 
 ## Next
 

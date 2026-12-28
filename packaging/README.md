@@ -72,8 +72,8 @@ The tests follow the written routes. Only this shows whether an agent can.
 ## If something fails
 
 - **The tag does not match the version.** The workflows stop before they build. Delete the tag, correct `__version__` on `main`, and tag again.
-- **The Python or WinGet workflow failed on the GitHub release.** Both attach files to the same release and can collide while it is created. Run the failed workflow again.
-- **The PyPI upload succeeded and a later step failed.** Run only the failed job again. PyPI never accepts the same version twice, so any other correction needs a new patch version.
+- **The Python or WinGet workflow failed on the GitHub release.** Both attach files to the same release and can collide while it is created. Run only the failed job again: `gh run rerun <run-id> --failed`. It uses the files that are already built, and PyPI ignores a file it already has. Do not run the whole Python workflow again: it builds new files, and PyPI refuses a different file for the same version.
+- **The published package has a mistake.** Correct it in a new patch version.
 - **The Homebrew workflow did not find the version.** It waits up to ten minutes for PyPI. Run `Homebrew Package Publish` by hand from the `vX.Y.Z` tag once PyPI has it.
 
 ## One-time setup

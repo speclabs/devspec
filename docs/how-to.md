@@ -159,7 +159,9 @@ This is the post-planning route. Before the work is planned, use `/devspec-refin
 
 ### Drop a work item
 
-Run `/devspec-changerequest withdraw: product cancelled the export`. The records stay, and the report lists the code changes left behind. Nothing is reverted for you, and a withdrawn work item is never reopened.
+Run `/devspec-changerequest 26122601-customer-export withdraw: product cancelled the export`, with the ID of your own work item: its folder name in `devspec/work-items/`. **Without an ID, the command withdraws the selected work item,** so always give one when more than one is open.
+
+The records stay, and the report lists the code changes left behind. Nothing is reverted for you, and a withdrawn work item is never reopened.
 
 ## Read and review
 

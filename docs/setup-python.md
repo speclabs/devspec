@@ -4,16 +4,16 @@ This works on Windows, macOS, and Linux. Choose one of the two:
 
 | Choice | Needs | You type |
 |---|---|---|
-| [Run without installing](#run-without-installing), recommended | [uv](https://docs.astral.sh/uv/getting-started/installation/) | `uvx devspec` |
+| [Run without installing](#run-without-installing), recommended | [uv](https://docs.astral.sh/uv/getting-started/installation/) | `uvx devspec@latest` |
 | [Install permanently](#install-permanently) | uv or pipx, and Python 3.11 or later | `devspec` |
 
 ## Run without installing
 
 ```text
-uvx devspec --version
+uvx devspec@latest --version
 ```
 
-`uvx` keeps the version it downloaded first. To use the newest one, type `uvx devspec@latest`.
+Keep `@latest` in every command. Without it, `uvx` goes on using the version it downloaded first.
 
 ## Install permanently
 

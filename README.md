@@ -11,7 +11,7 @@ You need a Git repository, an [agent host](#supported-agent-hosts) such as Claud
 1. In the project's root folder, install devspec, then commit the new files. Replace `claude` with [your agent host's profile](#supported-agent-hosts):
 
    ```powershell
-   uvx devspec init --repo-state existing --profile claude
+   uvx devspec@latest init --repo-state existing --profile claude
    ```
 
 2. In your agent host, run `/devspec-extract` once. It reads the code and records how the project works.
@@ -22,7 +22,7 @@ You need a Git repository, an [agent host](#supported-agent-hosts) such as Claud
 1. In the project's root folder, install devspec, then commit the new files. Replace `claude` with [your agent host's profile](#supported-agent-hosts):
 
    ```powershell
-   uvx devspec init --repo-state new --profile claude
+   uvx devspec@latest init --repo-state new --profile claude
    ```
 
 2. In your agent host, run `/devspec-projectcontext through: rules`. It asks about the product, the technology, the structure, the coding standards, and the rules.
@@ -76,7 +76,7 @@ For several hosts, separate the profiles with commas, such as `--profile claude,
 | macOS or Linux with Homebrew | [Homebrew](https://github.com/speclabs/devspec/blob/main/docs/setup-homebrew.md), not available yet |
 | None of these, or no permission to install tools | [Manual copy](https://github.com/speclabs/devspec/blob/main/docs/manual-copy.md) |
 
-Once the CLI is installed, type `devspec` instead of `uvx devspec`.
+Once the CLI is installed, type `devspec` instead of `uvx devspec@latest`.
 
 ## Guides
 

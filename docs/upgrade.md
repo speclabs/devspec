@@ -19,13 +19,15 @@ One command moves a project from 0.2.x or any later release to the newest one. C
 
 That is the whole upgrade. `sync` replaces the framework files, converts records an older release wrote, and with `--prune` deletes retired framework files. It never replaces your own records, such as work items, foundation records, and the constitution, and it keeps your text in `AGENTS.md`.
 
-**Did you install the CLI yourself?** Upgrade it first, then type `devspec` instead of `uvx devspec@latest` in the steps above:
+**Did you install the CLI yourself?** Upgrade it first:
 
 | Installed with | Upgrade the CLI |
 |---|---|
 | uv | `uv tool upgrade devspec` |
 | pipx | `pipx upgrade devspec` |
 | WinGet | `winget upgrade --id SpecLabs.Devspec --exact` |
+
+Then check that `devspec --version` shows the [newest version](https://pypi.org/project/devspec/), and type `devspec` instead of `uvx devspec@latest` in the steps above. When it still shows the old version, your package manager does not have the new one yet: use the `uvx` commands as they are, or wait.
 
 **Did you copy the files by hand?** Follow [Update a manual copy](manual-copy.md#5-update-a-manual-copy).
 
@@ -35,7 +37,7 @@ That is the whole upgrade. `sync` replaces the framework files, converts records
 |---|---|
 | `Sync conflicts` | Nothing was written. Someone edited the framework files it lists. Run the command again with `--force` to replace them, and use `git diff` to see what was replaced. Record a rule you want to keep with `/devspec-rules`. |
 | `no usable install manifest here` | Name your agent hosts, such as `--profile claude,codex`. This happens with the old `core` profile from 0.2.x. |
-| `this CLI is <older version>` | A newer devspec installed these files. Use `uvx devspec@latest`, or upgrade the CLI. |
+| `this CLI is <older version>` | A newer devspec installed these files. Use `uvx devspec@latest`, or upgrade the CLI. Do not add `--force`: it puts the older files back. |
 | `devspec doctor found errors` | Each line names the file and what is wrong with it. When it says to run `devspec sync`, do that. |
 
 Did you merge a branch that was still on the old version? Run the three steps again.
@@ -46,7 +48,8 @@ What your team will notice in 1.0.0:
 
 - **One command form.** Type `/devspec-story` in every agent host, instead of `/devspec.story` in Copilot and `/devspec:story` in Gemini CLI. Codex uses `$devspec-story`. Gemini CLI must be 0.34.0 or later.
 - **Commands start only when you ask.** Type one, or say `continue`.
-- **The route is shorter and ends in a review.** `devspec.tasks` now includes `devspec.finalize`. `devspec.implement` hands over, and only `devspec.review` completes a work item.
+- **The route is one command shorter.** `devspec.tasks` now includes `devspec.finalize`.
+- **The review checks more.** It looks at the change through five independent lenses, and can send a gap in the plan back to `devspec.tasks`.
 - **A security exception needs a second person.** One that only an agent, or only the developer who raised it, confirmed stays proposed until a named reviewer approves it.
 - **Codex, Cursor, and Gemini CLI read their commands from `.agents/skills/`.** Commit that folder.
 

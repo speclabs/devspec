@@ -84,6 +84,13 @@ When you update from 0.3.x by hand, also delete the retired files and convert th
 - `.github/prompts/devspec.*.prompt.md`, `.agents/skills/devspec-*.md`, and `.gemini/commands/devspec/`.
 - `discovery-exclusions.md`, `exploration-state.md`, and `extraction-coverage.md` in `devspec/foundation/_template/`, and `clarify.md` in `devspec/work-items/_template/`.
 
+A 0.2.x copy has more of them. Delete these too, because agents still read some of them:
+
+- `GEMINI.md`, `.agents/rules/devspec-workflow.md`, `devspec/adapters/`, and `.github/skills/exploration-recovery/`. Keep any text of your own in `GEMINI.md`.
+- `README.md` and `PATTERNS.md` in `.github/prompts/`, and `.github/agents/devspec.implement-task.agent.md`.
+- `README.md` in `devspec/architecture/diagrams/`, `html/`, and `images/`, `decision.md` in `devspec/architecture/_template/`, and `diagrams.md` and `notes.md` in `devspec/work-items/_template/`.
+- In `AGENTS.md`, the old instructions that start with `# Devspec Agent Instructions`, up to `<!-- devspec:start -->`. Keep any text of your own.
+
 ### Older records
 
 - Move each `devspec/quickfixes/QF-<number>-<slug>.md` to `devspec/quickfixes/QF-<number>-<slug>/quickfix.md`.
@@ -91,4 +98,4 @@ When you update from 0.3.x by hand, also delete the retired files and convert th
 - In each `finalize.md`, `tasks.md`, `implement.md`, and `review.md` without a `## Revision` heading, add `## Revision <n>` and `### Pass 1` under the title and move the existing headings down two levels.
 - In `AGENTS.md`, delete the old devspec heading, sentence, and command list before you add the marked block.
 
-A 0.2.x copy has a different layout. Update it with uv.
+A 0.2.x copy has a different layout. Update it with uv, then delete everything both lists of retired files name.

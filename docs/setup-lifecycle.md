@@ -4,7 +4,7 @@ Use this page after [setup](quickstart.md) to check an installation, or to add o
 
 ![Install and upgrade with the CLI](assets/maintenance-flow.svg)
 
-Run every command in the project's root folder, or add `--target <path>` to name another one. Without an installed CLI, type `uvx devspec` instead of `devspec`.
+Run every command in the project's root folder, or add `--target <path>` to name another one. Without an installed CLI, type `uvx devspec@latest` instead of `devspec`.
 
 ## CLI commands
 
