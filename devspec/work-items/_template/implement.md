@@ -53,10 +53,19 @@ The change protocol's final check, one row per project check and per changed scr
 | Project check or screen | How it was run or opened | Result |
 |---|---|---|
 
-The change outline as built, taken from version control and grouped by folder. Difference is `as approved`, or what differs from finalize.md's Change Outline and why.
+The change outline as built, taken from version control, in the layout `devspec/protocols/change.xml` defines. What differs from finalize.md's Change Outline comes first, with the reason.
 
-| File | Change | Names others can see, with signatures | Difference |
+**Names built (<n>), <n> different from the plan**
+
+| # | Change | Name | Difference |
 |---|---|---|---|
+
+**Files (<n>), <n> different from the plan: <n> new, <n> changed, <n> moved, <n> deleted**
+
+```text
+<folder>/
+  <new, changed, moved, or deleted>  <file>  <its name numbers, where it moved from, or what differs and why>
+```
 
 Manual checks for the developer to attest:
 

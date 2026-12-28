@@ -58,12 +58,21 @@ One row per step that changes stored data or a public interface, or removes some
 
 #### Change Outline
 
-The files and names the developer checks before any code is written, as `devspec/protocols/change.xml` defines them. Change is new, changed, moved from `<path>`, or deleted.
+The files and names the developer checks before any code is written, in the layout `devspec/protocols/change.xml` defines. It lists every file, also those the conversation sums up.
 
 - Approved in: <decision ID, or not asked: no new, moved, or removed file or name>
 
-| File | Change | Names others can see, with signatures | Modelled on |
+**Names to check (<n>)**
+
+| # | Change | Name | Follows, or used by |
 |---|---|---|---|
+
+**Files (<n>): <n> new, <n> changed, <n> moved, <n> deleted**
+
+```text
+<folder>/
+  <new, changed, moved, or deleted>  <file>  <its name numbers, or where it moved from>
+```
 
 #### Documentation and Record Impact
 

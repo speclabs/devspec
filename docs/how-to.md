@@ -113,22 +113,33 @@ Say what is wrong with it, and the agent changes the prototype and the criteria.
 
 ### Check files and names before the code is written
 
-At the end of `/devspec-tasks` you see the change outline: the files the change adds, changes, moves, or deletes, and the names other code or your users will see, such as classes, functions, endpoints, fields, and columns. Each new name cites the existing one it follows, or says `new pattern` when nothing similar exists, so look at those first.
+At the end of `/devspec-tasks` you see the change outline: the files the change adds, changes, moves, or deletes, and the names other code or your users will see, such as classes, functions, endpoints, fields, and columns. Each new name cites the existing one it follows. One with nothing similar in the project says `new pattern` and comes first, because it needs your attention most.
 
-```text
-app/
-  db.py         changed  new add_customer(con, customer_id, name, contact_email, login)
-                         modelled on cancel_order(con, order_id)
-  orders.py     changed  list_orders returns contact_email instead of mail
-tests/
-  test_db.py    new      modelled on tests/test_orders.py
-```
+> **Names to check (2)**
+>
+> | # | Change | Name | Follows, or used by |
+> |---|---|---|---|
+> | 1 | new | `add_customer(con, customer_id, name, contact_email, login)` | follows `cancel_order(con, order_id)` |
+> | 2 | changed | `list_orders(con)` returns `contact_email` instead of `mail` | used by `app/pages.py` |
+>
+> **Files (4): 1 new, 3 changed**
+>
+> ```text
+> app/
+>   changed  db.py           name 1
+>   changed  orders.py       name 2
+>   changed  pages.py
+> tests/
+>   new      test_db.py
+> ```
 
-- **Correct it in your own words:** `call it register_customer`, or `put it in app/customers.py`. The plan is corrected and shown again. When your correction would help later work too, the agent gives you the `/devspec-coding-standards` request that records it.
-- **After the build**, `/devspec-implement` shows the same list as built, and marks every file or name that differs from what you approved, with the reason.
+The question itself is one line: "Are these 2 names and 4 files right?" When your agent tool hides the conversation while it asks, the question shows the list in the recommended choice's preview or links the plan, which holds the same list.
+
+- **Correct it by number or in your own words:** `1: call it register_customer`, or `put it in app/customers.py`. The plan is corrected and shown again. When your correction would help later work too, the agent gives you the `/devspec-coding-standards` request that records it.
+- **After the build**, `/devspec-implement` shows the same list as built, and each name keeps its number. Every file or name that differs from what you approved comes first, with the reason.
 - **To rename or move something then**, ask for it: `/devspec-implement Rename add_customer to register_customer`. It needs no change request, because the behavior stays the same. Do it before you run the review: until the review accepts the work it still works, but the review then starts again. A name that existed before this work, or that an acceptance criterion states, needs `/devspec-changerequest`.
 
-A change that adds nothing but tests, and moves, renames, or removes nothing, asks nothing. For a large change you see new files and new patterns first, and the rest summed up by folder. A quickfix does not ask either; it lists its files and names in the closing report.
+A change that adds nothing but tests, and moves, renames, or removes nothing, asks nothing. Beyond about 15 files, a folder may sum up its changed files that have no name to check, such as `changed  12 more files`; new, moved, and deleted files are always listed, and the plan lists every file. A quickfix does not ask either; its closing report shows its files and names in the same layout.
 
 ## 4. Work across an API and a web application repository
 
