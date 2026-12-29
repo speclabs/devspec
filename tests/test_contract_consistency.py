@@ -1004,6 +1004,33 @@ class RouteGraphTests(unittest.TestCase):
             with self.subTest(command=name):
                 self.assertIn("the change protocol's branch suggestion", contract_text(name))
 
+    def test_a_plain_number_as_an_answer_has_one_meaning(self) -> None:
+        # Asked for a record number with the choices "1. 26122901" and "2. 1", a developer answered 1
+        # for the first choice, and the agent named the record QF-1.
+        fallback = ElementTree.fromstring(protocol_text("ask")).find("interaction").findtext("fallback", default="")
+        self.assertIn("Use letters, not numbers, when a choice or the list above it has its own numbers", fallback)
+        for text in (contract_text("story"), ElementTree.fromstring(protocol_text("quickfix-record")).findtext("number", default="")):
+            self.assertIn("each shown as the full proposed folder name", text)
+
+    def test_an_approved_but_unsafe_behavior_has_one_route(self) -> None:
+        # A review sent an unsafe approved criterion to planning, which could not change it and named no way on.
+        rule = ElementTree.fromstring(protocol_text("security")).findtext("approved-behavior", default="")
+        for phrase in ("never settles the security question", "in plain words what can happen and who could cause it", "In planning it is a requirement gap",
+                       "devspec.refine records that evidence with the answer in decisions.md", "Trust in the users or a low likelihood is not such evidence",
+                       "In devspec.review it is an outstanding `plan-gap`", "Its Required action is a change request for that criterion", "requirement-found transition",
+                       "shows that request ready to type and says it can be run right away"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, rule)
+        tasks = contract_text("tasks")
+        self.assertIn("a criterion or decision that calls for an unsafe behavior, as the security protocol defines", tasks)
+        self.assertIn("reject a new, widened, or replaced requirement, including a requirement gap the correction exposes and a criterion a review found unsafe", tasks)
+        self.assertIn("or a criterion or decision calls for an unsafe behavior, as the security protocol defines", contract_text("review"))
+        # Both ends of the route exist, so no agent has to invent a step.
+        routes = {t["outcome"]: t["next"] for t in self.transitions("tasks")}
+        self.assertEqual(("devspec.refine", "devspec.changerequest"), (routes["requirement-gaps-open"], routes["requirement-found"]))
+        correction = next(t for t in self.transitions("review") if t["outcome"] == "plan-correction")
+        self.assertIn(correction["stage"], next(c for c in COMMANDS if c.name == "changerequest").entry_stages, "the request must be accepted right after the review")
+
     def test_the_scope_of_a_criterion_has_defined_values(self) -> None:
         story = (REPO / "devspec/work-items/_template/story.md").read_text(encoding="utf-8")
         section = story[story.index("## Acceptance Criteria"):story.index("## Scope Boundaries")]
