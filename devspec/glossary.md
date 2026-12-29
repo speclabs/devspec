@@ -3,6 +3,7 @@
 Run states, work-item and quickfix stages, task statuses, evidence labels, and resume semantics are defined once in `devspec/protocols/state.xml`. `devspec/lifecycle.md` owns the route graph. This file covers the remaining terms.
 
 - Work item: one change that goes through the full route, recorded in `devspec/work-items/<id>/`. The guides also call it a story.
+- Work-item ID: the full name of its folder, such as `26122901-customer-export`. `meta.md` records it as `id`.
 - Quickfix: one small, low-risk change recorded in `devspec/quickfixes/`.
 - Foundation: the records in `devspec/foundation/` that describe the project itself, such as its technology, structure, standards, and rules.
 - Targeted update: running a foundation command to correct one of those records, outside the first setup.

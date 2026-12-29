@@ -1,7 +1,7 @@
 <protocol id="change">
   <when>Load with a command that plans, makes, or reviews a source change. It governs how the change is made, how it is proven, and what is checked once all of it is there.</when>
   <change>
-    Before the first edit, when the repository is on its default branch and no project rule allows working there, say so once and suggest a branch, without waiting for an answer.
+    Before the first edit, when the repository is on its default branch and no project rule allows working there, say so once and suggest a branch, without waiting for an answer. Say it while the developer can still act on it: beside the last question before the edits, and when there is no such question, in a message of its own before the first edit. In the closing report it comes too late. Create the branch when the developer asks for it.
     Inspect the affected behavior and its callers first; for a defect, identify the underlying cause within approved scope.
     Choose the smallest safe change that satisfies approved requirements and project conventions. Prefer suitable existing project code, standard-library or platform capabilities, and installed dependencies to custom code. A new dependency or abstraction requires a concrete present need and a brief justification in the decision record; routine choices need no report.
     Preserve required behavior, compatibility, readability, validation, security, accessibility, and protection against data loss.
