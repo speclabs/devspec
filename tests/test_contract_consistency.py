@@ -972,6 +972,72 @@ class RouteGraphTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertIn("except a repository access row this run recorded", workflow(name).findtext("closure"))
 
+    def test_a_project_without_a_security_baseline_is_planned_and_reviewed_the_same_way(self) -> None:
+        # The gate spoke only of the categories in rules.md. In a project without one, a review could
+        # accept the work or stop it, depending on how the agent read that.
+        security = ElementTree.fromstring(protocol_text("security"))
+        rule = security.findtext("no-baseline", default="")
+        for phrase in ("devspec.extract and devspec.rules establish the baseline", "carries on without it", "neither writes the baseline nor asks for it first",
+                       "Treat it as applicable", "hold the gate to those controls", "never a finding or a blocker", "open item naming devspec.rules"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, rule)
+        self.assertEqual({"extract", "rules", "tasks", "implement", "review", "peerreview"}, loaders("security"), "check that no-baseline also fits a command that newly loads the protocol")
+        for text in (contract_text("review"), contract_text("peerreview"), protocol_text("review-lenses")):
+            self.assertIn("no-baseline rule", text)
+
+    def test_a_work_item_id_is_its_full_folder_name(self) -> None:
+        # Two agents followed the same words, and one saved the folder name and the other its number.
+        self.assertIn("That full folder name is the work-item ID: write it, never the number alone, as `id`", contract_text("story"))
+        self.assertIn("\nid: <number>-<slug>\n", (REPO / "devspec/work-items/_template/meta.md").read_text(encoding="utf-8"))
+        record = ElementTree.fromstring(protocol_text("current-work-item")).findtext("record", default="")
+        self.assertIn("The ID is the full folder name", record)
+        self.assertIn("holds only the number, as a 1.0.0 record may, means the folder with that number", record, "records written by 1.0.0 stay usable")
+        self.assertIn("- Work-item ID: the full name of its folder", (REPO / "devspec/glossary.md").read_text(encoding="utf-8"))
+
+    def test_a_branch_is_suggested_before_the_first_edit(self) -> None:
+        # Agents that found the rule only in the protocol suggested the branch in their closing report.
+        change = ElementTree.fromstring(protocol_text("change")).findtext("change", default="")
+        for phrase in ("beside the last question before the edits", "in a message of its own before the first edit", "In the closing report it comes too late"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, change)
+        for name in ("tasks", "implement", "quickfix"):
+            with self.subTest(command=name):
+                self.assertIn("the change protocol's branch suggestion", contract_text(name))
+
+    def test_a_plain_number_as_an_answer_has_one_meaning(self) -> None:
+        # Asked for a record number with the choices "1. 26122901" and "2. 1", a developer answered 1
+        # for the first choice, and the agent named the record QF-1.
+        fallback = ElementTree.fromstring(protocol_text("ask")).find("interaction").findtext("fallback", default="")
+        self.assertIn("Use letters, not numbers, when a choice or the list above it has its own numbers", fallback)
+        for text in (contract_text("story"), ElementTree.fromstring(protocol_text("quickfix-record")).findtext("number", default="")):
+            self.assertIn("each shown as the full proposed folder name", text)
+
+    def test_an_approved_but_unsafe_behavior_has_one_route(self) -> None:
+        # A review sent an unsafe approved criterion to planning, which could not change it and named no way on.
+        rule = ElementTree.fromstring(protocol_text("security")).findtext("approved-behavior", default="")
+        for phrase in ("never settles the security question", "in plain words what can happen and who could cause it", "In planning it is a requirement gap",
+                       "devspec.refine records that evidence with the answer in decisions.md", "Trust in the users or a low likelihood is not such evidence",
+                       "In devspec.review it is an outstanding `plan-gap`", "Its Required action is a change request for that criterion", "requirement-found transition",
+                       "shows that request ready to type and says it can be run right away"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, rule)
+        tasks = contract_text("tasks")
+        self.assertIn("a criterion or decision that calls for an unsafe behavior, as the security protocol defines", tasks)
+        self.assertIn("reject a new, widened, or replaced requirement, including a requirement gap the correction exposes and a criterion a review found unsafe", tasks)
+        self.assertIn("or a criterion or decision calls for an unsafe behavior, as the security protocol defines", contract_text("review"))
+        # Both ends of the route exist, so no agent has to invent a step.
+        routes = {t["outcome"]: t["next"] for t in self.transitions("tasks")}
+        self.assertEqual(("devspec.refine", "devspec.changerequest"), (routes["requirement-gaps-open"], routes["requirement-found"]))
+        correction = next(t for t in self.transitions("review") if t["outcome"] == "plan-correction")
+        self.assertIn(correction["stage"], next(c for c in COMMANDS if c.name == "changerequest").entry_stages, "the request must be accepted right after the review")
+
+    def test_the_scope_of_a_criterion_has_defined_values(self) -> None:
+        story = (REPO / "devspec/work-items/_template/story.md").read_text(encoding="utf-8")
+        section = story[story.index("## Acceptance Criteria"):story.index("## Scope Boundaries")]
+        for value in ("`developer-supplied`", "`provider-supplied`", "`inferred`", "`developer-supplied (CR-001)`"):
+            with self.subTest(value=value):
+                self.assertIn(value, section)
+
     def test_every_evidence_label_is_defined_where_the_glossary_says(self) -> None:
         labels = ElementTree.fromstring(protocol_text("state")).findtext("evidence-labels")
         for label in ("confirmed", "observed", "inferred", "blocked"):

@@ -31,6 +31,8 @@ Record a concise, redacted summary of the provider title, description, acceptanc
 | ID | Observable outcome | Scope |
 |---|---|---|
 
+Scope says where a criterion comes from: `developer-supplied` when the developer asked for it or decided it, `provider-supplied` when a provider item states it, or `inferred` when an agent added it, also when the developer left the choice to the agent. Confirming a criterion does not change its Scope. One from a change request adds that ID, such as `developer-supplied (CR-001)`.
+
 ## Scope Boundaries
 
 devspec.refine records what is in and out of scope.

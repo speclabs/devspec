@@ -2,6 +2,17 @@
 
 devspec follows [semantic versioning](https://semver.org/) from 1.0.0. [Versioning and compatibility](docs/versioning.md) defines what a version number promises.
 
+## 1.0.1 - Unreleased
+
+### Fixed
+
+- **No security baseline.** `devspec.tasks`, `devspec.implement`, and `devspec.review` now say what happens in a project that has none, for example because `devspec.extract` was skipped. They check the change against the OWASP categories it touches, never stop for the missing baseline, and name `devspec.rules` as a follow-up. Until now a review could accept the work or stop it.
+- **One work-item ID.** `id` in `meta.md` is always the full folder name, such as `26122901-customer-export`. Agents could also write only the number. Those records stay valid.
+- **The branch suggestion comes in time.** On the default branch, agents suggest a new branch before the first edit, beside the last question they ask. Until now it could come in the closing report.
+- **Where a criterion comes from.** `story.md` defines the values of the Scope column: `developer-supplied`, `provider-supplied`, and `inferred`.
+- **A plain `1` has one meaning.** Text choices are marked with letters when a choice, or the list above the question, has its own numbers. Until now an answer of `1` for the first record number could name the record `QF-1`.
+- **A request you approved that turns out to be unsafe.** `devspec.tasks` now explains the risk and asks for a decision before anything is built. When `devspec.review` finds it, the report shows the change request to type. Until now it went back to planning, which cannot change a requirement.
+
 ## 1.0.0 - 2026-12-29
 
 devspec 1.0.0 is the first stable release. It includes every change made since 0.3.0; no 0.4.0 was published.

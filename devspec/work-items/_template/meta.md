@@ -1,5 +1,5 @@
 ---
-id: <id>
+id: <number>-<slug>
 type: feature
 stage: intake
 run: active
