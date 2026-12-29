@@ -5,7 +5,7 @@
 ### Pass <k>
 
 - Scope revision: <n>
-- Reviewed by: devspec.review | devspec.review (self-review)
+- Reviewed by: devspec.review | devspec.review (self-review) | devspec.review (one reviewer)
 - Changed-work baseline: <same baseline recorded by implementation>
 - Outcome: in-progress | accepted | rework-required | plan-correction | blocked | superseded
 - Final check: <project checks and changed screens you ran or opened, with the result; what nobody could check>

@@ -11,7 +11,7 @@ Type `/devspec-<command>` in every agent host. The one exception is Codex, where
 | Continue or change course | [Continue](#continue-current-work-without-an-id) · [Resolve a blocker](#resolve-a-blocker) · [Add a requirement](#add-a-requirement-after-planning) · [Drop a work item](#drop-a-work-item) |
 | Read and review | [Understand code](#understand-code-before-you-change-it) · [Review a pull request](#review-a-branch-or-a-pull-request) |
 | Share | [Commit](#commit-changes-with-a-clear-message) · [Open a pull request](#open-a-pull-request) · [Clean up after a merge](#clean-up-after-a-merge) |
-| Keep project records right | [Draw diagrams](#draw-diagrams) · [Run and check](#tell-the-agent-how-to-run-and-check-your-project) · [Coding and screen standards](#record-coding-and-screen-standards) · [Terms](#keep-one-word-for-one-thing) · [Subagents](#turn-subagents-on-or-off) |
+| Keep project records right | [Draw diagrams](#draw-diagrams) · [Run and check](#tell-the-agent-how-to-run-and-check-your-project) · [Coding and screen standards](#record-coding-and-screen-standards) · [Terms](#keep-one-word-for-one-thing) · [Fewer tokens](#use-fewer-tokens) |
 
 ## Build
 
@@ -271,12 +271,19 @@ Plans cite the standards a change touches, and reviews check them. Screen standa
 
 When one story says "account" for the customer and another for the login, run `/devspec-projectcontext An account is a customer's billing record; do not use it for a login`. Refinement then writes criteria in your words, and asks when a request uses one differently.
 
-### Turn subagents on or off
+### Use fewer tokens
+
+Agents already batch their reads, keep test output short, and review a small change with one independent reviewer instead of five. You can save more:
+
+- For a small fix, use [`/devspec-quickfix`](#make-a-small-fix) instead of the five work-item commands.
+- Start each command in a new session, so it does not carry the previous one's context. `/devspec-continue` finds the saved next step.
+- Answer `off` when a story asks about full-page HTML samples. Text wireframes cost far less.
+- Change how many subagents run:
 
 | You want | Type |
 |---|---|
-| Fewer tokens; every step runs in order | `/devspec-techstack Set Subagents to off` |
+| No subagents; every step runs in order | `/devspec-techstack Set Subagents to off` |
 | Fewer subagents at once, from 1 to 5 | `/devspec-techstack Set Subagent cap to 2` |
 | The default: up to five for read-only work | `/devspec-techstack Set Subagents to auto` |
 
-With `off`, a review is recorded as a self-review, because its five lenses no longer run independently.
+With `off`, a review is recorded as a self-review, because no independent reviewer runs.
