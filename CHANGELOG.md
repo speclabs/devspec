@@ -2,9 +2,15 @@
 
 devspec follows [semantic versioning](https://semver.org/) from 1.0.0. [Versioning and compatibility](docs/versioning.md) defines what a version number promises.
 
-## 1.1.0 - Unreleased
+## 1.1.0 - 2026-12-30
 
 Agents are told how to use fewer tokens without skipping a question or a check. No command or option changed, and existing records stay valid.
+
+### Upgrading
+
+- **From 0.2.0 or later:** commit your work, run `uvx devspec@latest sync --prune` in the project, and commit the result. Open work items and quickfixes carry on as they are.
+
+The [release notes](docs/releases/1.1.0.md) are the short version of this list.
 
 ### Changed
 
