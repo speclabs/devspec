@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>devspec: spec-driven workflows for AI coding agents</title>
+<meta name="description" content="devspec gives AI coding agents a repeatable, spec-driven way to plan, build and review changes in Git. Play each workflow and copy the commands you need.">
+<link rel="canonical" href="https://speclabs.github.io/devspec/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#cdd6cb">
+<meta name="color-scheme" content="light">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="devspec">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://speclabs.github.io/devspec/">
+<meta property="og:title" content="devspec: spec-driven workflows for AI coding agents">
+<meta property="og:description" content="devspec gives AI coding agents a repeatable, spec-driven way to plan, build and review changes in Git. Play each workflow and copy the commands you need.">
+<meta property="og:image" content="https://speclabs.github.io/devspec/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The devspec route map: story, refine, tasks, implement, review, complete.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="sitemap" href="sitemap.xml" type="application/xml">
+<link rel="alternate" href="llms.txt" type="text/plain" title="devspec for language models">
+<script>document.documentElement.classList.add("js");</script>
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/playground/playground.css">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://speclabs.github.io/devspec/#website",
+   "url": "https://speclabs.github.io/devspec/",
+   "name": "devspec",
+   "description": "devspec gives AI coding agents a repeatable, spec-driven way to plan, build and review changes in Git. Play each workflow and copy the commands you need.",
+   "inLanguage": "en"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "@id": "https://speclabs.github.io/devspec/#software",
+   "name": "devspec",
+   "url": "https://speclabs.github.io/devspec/",
+   "description": "devspec gives AI coding agents a repeatable, spec-driven way to plan, build and review changes in Git. Play each workflow and copy the commands you need.",
+   "softwareVersion": "1.0.0",
+   "applicationCategory": "DeveloperApplication",
+   "operatingSystem": "Windows, macOS, Linux",
+   "isAccessibleForFree": true,
+   "license": "https://www.apache.org/licenses/LICENSE-2.0",
+   "downloadUrl": "https://pypi.org/project/devspec/",
+   "softwareHelp": "https://github.com/speclabs/devspec/blob/main/docs/quickstart.md",
+   "sameAs": [
+    "https://github.com/speclabs/devspec",
+    "https://pypi.org/project/devspec/"
+   ],
+   "image": "https://speclabs.github.io/devspec/assets/share.png",
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://speclabs.github.io/devspec/#faq",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "What is devspec?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "devspec is a free, open-source, spec-driven workflow for AI coding agents. It adds 21 commands to your agent host, and each one does a single step, such as settling requirements, planning, building or reviewing. Every step writes its result to a file in your repository."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Which AI coding agents does it work with?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "GitHub Copilot, OpenAI Codex, Claude Code, Cursor (now Grok Build), Gemini CLI 0.34.0 or later, and Google Antigravity. Every one of them runs the same workflow, so a team can mix them: --profile claude,codex installs two at once."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Why not just ask my agent in the chat?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "A chat is lost when the session ends, and an agent that guesses is hard to notice. With devspec the requirements are read back to you before planning, you check the files and names before any code is written, and the agent that built a change does not approve it."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What happens when I close the session?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Nothing is lost. The record in Git names the next command. Open a new session, say continue, and the agent runs that saved step. A teammate can do the same after pulling the branch."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Do I need all five commands for a small change?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. A small, low-risk change needs only /devspec-quickfix. For a bigger one, add through: implement to the first command, and the agent runs every step up to the review in one go. It still asks its questions."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Do I need Python?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Not with uvx, which brings its own, or with WinGet on Windows. Installing with pipx needs Python 3.11 or later. When you cannot install anything, you can copy the files by hand."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does devspec send my code anywhere?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. The devspec command only reads and writes files in your project and has no network code. Your agent host reads your code under its own terms, as it does without devspec."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Will it overwrite my files?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Your own records are never replaced. In AGENTS.md, devspec changes only its own marked block. A framework file that you edited is replaced only when you add --force."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How do I upgrade?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Commit your work, run uvx devspec@latest sync --prune in the project's root folder, and commit the result. Your records are kept and converted. Add --dry-run to preview it."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+<script src="assets/site.js" defer></script>
+<script src="assets/playground/routes.js" defer></script>
+<script src="assets/playground/rules.js" defer></script>
+<script src="assets/playground/scene.js" defer></script>
+<script src="assets/playground/ride.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+  <header class="wrap masthead">
+    <div class="brand">
+      <a class="wordmark" href="#top" id="top">devspec</a>
+      <a class="version" href="https://github.com/speclabs/devspec/blob/main/CHANGELOG.md"><span data-version>v1.0.0</span><span class="vh">, see what changed</span></a>
+    </div>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="#play"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM6.5 5.2v5.6L11 8z"/></svg><span>Try it</span></a></li>
+        <li><a href="#install"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 1.5v8M4.5 6.5L8 10l3.5-3.5M1.5 11v3.5h13V11"/></svg><span>Install</span></a></li>
+        <li><a href="#commands"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M1.5 2.5h13v11h-13zM4.5 6l2 2-2 2M8.5 10.5h3"/></svg><span>Commands</span></a></li>
+        <li><a href="#faq"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M1.5 2h13v9.5H8.5L5 14.5v-3H1.5zM6.2 5.4c.2-1.7 3.7-1.6 3.6.2 0 1-1.8 1.1-1.8 2.2M8 9.6v.1"/></svg><span>FAQ</span></a></li>
+        <li><a href="https://github.com/speclabs/devspec"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4.5 5.5v5M4.5 1.5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM4.5 10.5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM11.5 3a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM11.5 7c0 2.6-3 2.2-5.3 4"/></svg><span>GitHub</span></a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+  <section class="wrap hero" aria-labelledby="hero-title">
+    <h1 id="hero-title">Give your coding agent a route that Git remembers</h1>
+    <div class="hero-side">
+      <p>devspec is a spec-driven workflow for AI coding agents. It gives them a repeatable way to plan, build and review changes. Every step is saved as a file in your repository, so a teammate or a new session can pick up the work without the chat history.</p>
+      <div class="quick">
+        <p class="quick-label" id="quick-label">Add it to a project that already has code</p>
+        <div class="command">
+          <code id="quick-command" data-init="existing">uvx devspec@latest init --repo-state existing --profile copilot</code>
+          <button type="button" class="copy" data-copy="quick-command">Copy<span class="vh"> the install command</span></button>
+        </div>
+        <div class="setup js-only">
+          <label>Agent host
+            <select data-setting="host">
+              <option value="all">All agent hosts</option>
+              <option value="claude">Claude Code</option>
+              <option value="cursor">Cursor, now Grok Build</option>
+              <option value="gemini">Gemini CLI</option>
+              <option value="copilot" selected>GitHub Copilot</option>
+              <option value="antigravity">Google Antigravity</option>
+              <option value="codex">OpenAI Codex</option>
+            </select>
+          </label>
+          <a href="#install">More ways to install</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="play" class="play" aria-labelledby="play-title">
+    <div class="wrap play-head">
+      <h2 id="play-title">Try it without installing</h2>
+      <p class="js-only">You are the developer. Watch the ride, or pick an answer to take over. The train carries the files that Git keeps.</p>
+      <form class="wants js-only" id="wants"><fieldset><legend>I want to</legend></fieldset></form>
+    </div>
+
+    <noscript>
+      <div class="wrap no-script">
+        <p>The playground needs JavaScript. These are the routes it plays:</p>
+        <ul>
+          <li>Feature: <code>/devspec-story</code>, <code>/devspec-refine</code>, <code>/devspec-tasks</code>, <code>/devspec-implement</code>, <code>/devspec-review</code></li>
+          <li>Bug with an unknown cause: <code>/devspec-investigate</code>, then <code>/devspec-quickfix</code> or <code>/devspec-story</code></li>
+          <li>Small fix: <code>/devspec-quickfix</code></li>
+          <li>Existing project: <code>/devspec-extract</code></li>
+          <li>New project: <code>/devspec-projectcontext</code>, <code>/devspec-techstack</code>, <code>/devspec-codebase-structure</code>, <code>/devspec-coding-standards</code>, <code>/devspec-rules</code></li>
+        </ul>
+      </div>
+    </noscript>
+
+    <div class="ride js-only" id="ride">
+      <div class="ride-bar">
+        <div class="ride-buttons" role="group" aria-label="Playback">
+          <button type="button" id="play-toggle" class="primary"><svg aria-hidden="true" viewBox="0 0 16 16"><path class="icon-play" d="M3 1.5v13l11-6.5z"/><path class="icon-pause" d="M3 2h4v12H3zM9 2h4v12H9z"/></svg><span>Play</span></button>
+          <button type="button" id="step-back">Back</button>
+          <button type="button" id="restart">Start again</button>
+        </div>
+        <ol class="stops" id="stops" aria-label="The steps of this route"></ol>
+      </div>
+      <div class="scene" id="scene"><svg id="scene-svg" role="img" aria-label="A train on a railway line"></svg></div>
+      <div class="panes">
+        <section class="agent" id="agent" aria-labelledby="agent-title">
+          <div class="agent-head">
+            <h3 id="agent-title">Your agent</h3>
+            <span id="agent-badge" aria-hidden="true"></span>
+            <label><span class="vh">Agent host</span>
+            <select data-setting="host">
+              <option value="all">All agent hosts</option>
+              <option value="claude">Claude Code</option>
+              <option value="cursor">Cursor, now Grok Build</option>
+              <option value="gemini">Gemini CLI</option>
+              <option value="copilot" selected>GitHub Copilot</option>
+              <option value="antigravity">Google Antigravity</option>
+              <option value="codex">OpenAI Codex</option>
+            </select>
+            </label>
+          </div>
+          <div class="chat" id="chat" role="log" aria-label="Conversation with the agent" tabindex="0"></div>
+          <div class="answers" id="answers" role="group" aria-labelledby="answers-title" tabindex="-1">
+            <h4 id="answers-title"></h4>
+            <p id="hint" class="hint"></p>
+            <ul id="answer-list"></ul>
+            <ul id="event-list" aria-label="Or do something else"></ul>
+          </div>
+        </section>
+        <section class="repo" id="repo" aria-labelledby="repo-title">
+          <h3 id="repo-title">Your repository</h3>
+          <p class="record-path" id="record-path"></p>
+          <div id="record-body"></div>
+          <p class="files" id="record-files"></p>
+        </section>
+      </div>
+      <div class="what-if" role="group" aria-labelledby="what-if-title">
+        <h3 id="what-if-title">What if</h3>
+        <ul id="what-if-list"></ul>
+      </div>
+    </div>
+    <p class="wrap fineprint js-only">The ride follows the transitions in the <a href="https://github.com/speclabs/devspec/tree/main/devspec/contracts">command contracts</a> and leaves out a few rare ones. The example, the conversation and the pictures of the agents are made up.</p>
+  </section>
+
+  <div class="paper">
+  <section class="wrap rely" aria-labelledby="rely-title">
+    <h2 id="rely-title">What every route guarantees</h2>
+    <dl>
+      <div><dt>Nothing is built on a guess</dt><dd>The requirements are read back to you before planning. A question nobody can answer blocks the work until <code data-devspec="clarify">/devspec-clarify</code> records the answer.</dd></div>
+      <div><dt>You see it before it is built</dt><dd>You can try a new screen as a prototype, and you check the files and names of a change before any code is written.</dd></div>
+      <div><dt>Every change is proven</dt><dd>A fix or a new behavior has a check that fails before the change and passes after it, or a recorded reason why not.</dd></div>
+      <div><dt>The builder does not approve its own work</dt><dd>Only <code data-devspec="review">/devspec-review</code> completes a work item. A security exception needs a second, named person.</dd></div>
+      <div><dt>History is kept</dt><dd>A correction adds a new section and never rewrites an earlier one.</dd></div>
+    </dl>
+  </section>
+
+  <section class="install" id="install" aria-labelledby="install-title">
+    <div class="wrap">
+      <h2 id="install-title">Install devspec on your platform</h2>
+      <p class="lead js-only">Choose what you have. The steps change to match, and each one copies on its own.</p>
+      <div class="install-grid">
+        <form class="choices js-only" id="choices" aria-label="Your platform">
+          <fieldset>
+            <legend>Your project</legend>
+            <label><input type="radio" name="project" value="existing" checked> It already has code</label>
+            <label><input type="radio" name="project" value="new"> It has no code yet</label>
+            <label><input type="radio" name="project" value="upgrade"> It already uses devspec</label>
+          </fieldset>
+          <fieldset>
+            <legend>Your computer</legend>
+            <label><input type="radio" name="os" value="windows" checked> Windows</label>
+            <label><input type="radio" name="os" value="macos"> macOS</label>
+            <label><input type="radio" name="os" value="linux"> Linux</label>
+          </fieldset>
+          <fieldset>
+            <legend>Your agent host</legend>
+            <label><input type="radio" name="host" value="all"> All agent hosts</label>
+            <label><input type="radio" name="host" value="claude"> Claude Code</label>
+            <label><input type="radio" name="host" value="cursor"> Cursor, now Grok Build</label>
+            <label><input type="radio" name="host" value="gemini"> Gemini CLI, 0.34.0 or later</label>
+            <label><input type="radio" name="host" value="copilot" checked> GitHub Copilot</label>
+            <label><input type="radio" name="host" value="antigravity"> Google Antigravity</label>
+            <label><input type="radio" name="host" value="codex"> OpenAI Codex</label>
+          </fieldset>
+          <fieldset>
+            <legend>How to run devspec</legend>
+            <label><input type="radio" name="method" value="uvx" checked> uvx, without installing (recommended)</label>
+            <label><input type="radio" name="method" value="uv"> Install with uv</label>
+            <label><input type="radio" name="method" value="pipx"> Install with pipx</label>
+            <label data-os="windows"><input type="radio" name="method" value="winget"> Install with WinGet</label>
+            <label data-os="macos linux" hidden><input type="radio" name="method" value="homebrew" disabled> Homebrew (not available yet)</label>
+          </fieldset>
+        </form>
+        <div class="steps">
+          <h3 id="steps-title">Existing project on Windows with GitHub Copilot</h3>
+          <p class="vh js-only" id="steps-status" role="status"></p>
+          <ol id="steps-list">
+            <li><h4>Get uv, if you do not have it</h4><p>uv runs devspec without installing it.</p><div class="command"><code id="step-uv">winget install --id astral-sh.uv --exact</code><button type="button" class="copy" data-copy="step-uv">Copy<span class="vh"> step 1</span></button></div></li>
+            <li><h4>Add devspec to the project</h4><p>Run this in the project's root folder.</p><div class="command"><code id="step-init">uvx devspec@latest init --repo-state existing --profile copilot</code><button type="button" class="copy" data-copy="step-init">Copy<span class="vh"> step 2</span></button></div></li>
+            <li><h4>Commit the new files</h4><div class="command"><code id="step-commit">git add devspec .github/skills .github/agents .github/instructions
+git commit -m "Add devspec"</code><button type="button" class="copy" data-copy="step-commit">Copy<span class="vh"> step 3</span></button></div></li>
+            <li><h4>Record how the project works</h4><p>Type this in your agent host, not in the terminal.</p><div class="command"><code id="step-setup">/devspec-extract</code><button type="button" class="copy" data-copy="step-setup">Copy<span class="vh"> step 4</span></button></div></li>
+            <li><h4>Ask for your first change</h4><div class="command"><code id="step-first">/devspec-story Add customer export</code><button type="button" class="copy" data-copy="step-first">Copy<span class="vh"> step 5</span></button></div></li>
+          </ol>
+          <p class="after">No permission to install tools? <a href="https://github.com/speclabs/devspec/blob/main/docs/manual-copy.md">Copy the files by hand</a>. Only some of the agent hosts? Separate their profiles with commas, such as <code>--profile claude,codex</code>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap commands" id="commands" aria-labelledby="commands-title">
+    <div class="commands-head">
+      <div>
+        <h2 id="commands-title">Every command, with a prompt to copy</h2>
+        <p class="lead">Copy an example, change the words after the command, and run it in your agent host.</p>
+      </div>
+      <label class="host-pick js-only">Show commands for
+        <select data-setting="host">
+          <option value="all">All agent hosts</option>
+          <option value="claude">Claude Code</option>
+          <option value="cursor">Cursor, now Grok Build</option>
+          <option value="gemini">Gemini CLI</option>
+          <option value="copilot" selected>GitHub Copilot</option>
+          <option value="antigravity">Google Antigravity</option>
+          <option value="codex">OpenAI Codex</option>
+        </select>
+      </label>
+    </div>
+    <p class="codex-note">Codex starts a command with a dollar sign, such as <code>$devspec-story</code>. Every other host uses a slash.</p>
+    <h3>Set up a project once</h3>
+    <ul class="command-list">
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.extract.md">extract</a></h4>
+        <p>An existing project needs its first records.</p>
+        <div class="command"><code id="example-extract" data-devspec="extract">/devspec-extract</code><button type="button" class="copy" data-copy="example-extract">Copy<span class="vh"> the extract example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.projectcontext.md">projectcontext</a></h4>
+        <p>A new project needs its purpose recorded, or a role, workflow or term changed.</p>
+        <div class="command"><code id="example-projectcontext" data-devspec="projectcontext We are creating an internal inventory service for warehouse staff.">/devspec-projectcontext We are creating an internal inventory service for warehouse staff.</code><button type="button" class="copy" data-copy="example-projectcontext">Copy<span class="vh"> the projectcontext example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.techstack.md">techstack</a></h4>
+        <p>The technology, how to build and test, or a devspec setting changed.</p>
+        <div class="command"><code id="example-techstack" data-devspec="techstack Use .NET 10, PostgreSQL, Docker, and GitHub Actions; no source exists yet.">/devspec-techstack Use .NET 10, PostgreSQL, Docker, and GitHub Actions; no source exists yet.</code><button type="button" class="copy" data-copy="example-techstack">Copy<span class="vh"> the techstack example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.codebase-structure.md">codebase-structure</a></h4>
+        <p>Folders, module boundaries or integrations need recording.</p>
+        <div class="command"><code id="example-codebase-structure" data-devspec="codebase-structure">/devspec-codebase-structure</code><button type="button" class="copy" data-copy="example-codebase-structure">Copy<span class="vh"> the codebase-structure example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.coding-standards.md">coding-standards</a></h4>
+        <p>A coding or screen convention needs recording.</p>
+        <div class="command"><code id="example-coding-standards" data-devspec="coding-standards Validate command inputs at the boundary; source: user directive">/devspec-coding-standards Validate command inputs at the boundary; source: user directive</code><button type="button" class="copy" data-copy="example-coding-standards">Copy<span class="vh"> the coding-standards example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.rules.md">rules</a></h4>
+        <p>An engineering, security or business rule must always hold.</p>
+        <div class="command"><code id="example-rules" data-devspec="rules Require pull-request review, secret scanning, and OWASP controls with test evidence.">/devspec-rules Require pull-request review, secret scanning, and OWASP controls with test evidence.</code><button type="button" class="copy" data-copy="example-rules">Copy<span class="vh"> the rules example</span></button></div>
+      </li>
+    </ul>
+    <h3>Build a change</h3>
+    <ul class="command-list">
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.story.md">story</a></h4>
+        <p>A feature, bug or migration needs a work item.</p>
+        <div class="command"><code id="example-story" data-devspec="story Add CSV export for warehouse stock with manager authorization.">/devspec-story Add CSV export for warehouse stock with manager authorization.</code><button type="button" class="copy" data-copy="example-story">Copy<span class="vh"> the story example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.refine.md">refine</a></h4>
+        <p>A story needs its open questions answered.</p>
+        <div class="command"><code id="example-refine" data-devspec="refine Analyze export limits, authorization behavior, and CSV compatibility.">/devspec-refine Analyze export limits, authorization behavior, and CSV compatibility.</code><button type="button" class="copy" data-copy="example-refine">Copy<span class="vh"> the refine example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.tasks.md">tasks</a></h4>
+        <p>A refined story needs its plan, or the plan needs correcting.</p>
+        <div class="command"><code id="example-tasks" data-devspec="tasks">/devspec-tasks</code><button type="button" class="copy" data-copy="example-tasks">Copy<span class="vh"> the tasks example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.implement.md">implement</a></h4>
+        <p>A plan is ready to build, a review asked for rework, or a new name needs changing.</p>
+        <div class="command"><code id="example-implement" data-devspec="implement">/devspec-implement</code><button type="button" class="copy" data-copy="example-implement">Copy<span class="vh"> the implement example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.review.md">review</a></h4>
+        <p>The work is built. Run it in a new session.</p>
+        <div class="command"><code id="example-review" data-devspec="review">/devspec-review</code><button type="button" class="copy" data-copy="example-review">Copy<span class="vh"> the review example</span></button></div>
+      </li>
+    </ul>
+    <h3>Fix something</h3>
+    <ul class="command-list">
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.quickfix.md">quickfix</a></h4>
+        <p>One small, low-risk change is needed.</p>
+        <div class="command"><code id="example-quickfix" data-devspec="quickfix Fix the misspelled Orders label">/devspec-quickfix Fix the misspelled Orders label</code><button type="button" class="copy" data-copy="example-quickfix">Copy<span class="vh"> the quickfix example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.investigate.md">investigate</a></h4>
+        <p>Something is broken and nobody knows why.</p>
+        <div class="command"><code id="example-investigate" data-devspec="investigate Orders export fails for managers">/devspec-investigate Orders export fails for managers</code><button type="button" class="copy" data-copy="example-investigate">Copy<span class="vh"> the investigate example</span></button></div>
+      </li>
+    </ul>
+    <h3>Continue or change course</h3>
+    <ul class="command-list">
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/protocols/current-work-item.xml">continue</a></h4>
+        <p>You come back later and want the next saved step.</p>
+        <div class="command"><code id="example-continue">continue</code><button type="button" class="copy" data-copy="example-continue">Copy<span class="vh"> the continue example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.clarify.md">clarify</a></h4>
+        <p>A step is blocked by an open question.</p>
+        <div class="command"><code id="example-clarify" data-devspec="clarify The retention period is seven years.">/devspec-clarify The retention period is seven years.</code><button type="button" class="copy" data-copy="example-clarify">Copy<span class="vh"> the clarify example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.changerequest.md">changerequest</a></h4>
+        <p>A requirement arrives after planning, or the work is no longer wanted.</p>
+        <div class="command"><code id="example-changerequest" data-devspec="changerequest Also support JSON export.">/devspec-changerequest Also support JSON export.</code><button type="button" class="copy" data-copy="example-changerequest">Copy<span class="vh"> the changerequest example</span></button></div>
+      </li>
+    </ul>
+    <h3>At any time, without moving the work</h3>
+    <ul class="command-list">
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.walkthrough.md">walkthrough</a></h4>
+        <p>You want to understand code, or what a change would affect.</p>
+        <div class="command"><code id="example-walkthrough" data-devspec="walkthrough How does order export work?">/devspec-walkthrough How does order export work?</code><button type="button" class="copy" data-copy="example-walkthrough">Copy<span class="vh"> the walkthrough example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.peerreview.md">peerreview</a></h4>
+        <p>A branch or pull request needs a review.</p>
+        <div class="command"><code id="example-peerreview" data-devspec="peerreview feature/export">/devspec-peerreview feature/export</code><button type="button" class="copy" data-copy="example-peerreview">Copy<span class="vh"> the peerreview example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.diagram.md">diagram</a></h4>
+        <p>You want a picture of one subject.</p>
+        <div class="command"><code id="example-diagram" data-devspec="diagram DIA-002">/devspec-diagram DIA-002</code><button type="button" class="copy" data-copy="example-diagram">Copy<span class="vh"> the diagram example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.commit.md">commit</a></h4>
+        <p>Uncommitted changes are ready.</p>
+        <div class="command"><code id="example-commit" data-devspec="commit">/devspec-commit</code><button type="button" class="copy" data-copy="example-commit">Copy<span class="vh"> the commit example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.pullrequest.md">pullrequest</a></h4>
+        <p>A change is ready to share.</p>
+        <div class="command"><code id="example-pullrequest" data-devspec="pullrequest">/devspec-pullrequest</code><button type="button" class="copy" data-copy="example-pullrequest">Copy<span class="vh"> the pullrequest example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.postmerge.md">postmerge</a></h4>
+        <p>Your pull requests were merged.</p>
+        <div class="command"><code id="example-postmerge" data-devspec="postmerge">/devspec-postmerge</code><button type="button" class="copy" data-copy="example-postmerge">Copy<span class="vh"> the postmerge example</span></button></div>
+      </li>
+    </ul>
+  </section>
+  </div>
+  <section class="faq" id="faq" aria-labelledby="faq-title">
+    <div class="wrap">
+      <h2 id="faq-title">Frequently asked questions</h2>
+      <div class="faq-list">
+        <details open>
+          <summary><h3>What is devspec?</h3></summary>
+          <p>devspec is a free, open-source, spec-driven workflow for AI coding agents. It adds 21 commands to your agent host, and each one does a single step, such as settling requirements, planning, building or reviewing. Every step writes its result to a file in your repository.</p>
+        </details>
+        <details>
+          <summary><h3>Which AI coding agents does it work with?</h3></summary>
+          <p>GitHub Copilot, OpenAI Codex, Claude Code, Cursor (now Grok Build), Gemini CLI 0.34.0 or later, and Google Antigravity. Every one of them runs the same workflow, so a team can mix them: <code>--profile claude,codex</code> installs two at once.</p>
+        </details>
+        <details>
+          <summary><h3>Why not just ask my agent in the chat?</h3></summary>
+          <p>A chat is lost when the session ends, and an agent that guesses is hard to notice. With devspec the requirements are read back to you before planning, you check the files and names before any code is written, and the agent that built a change does not approve it.</p>
+        </details>
+        <details>
+          <summary><h3>What happens when I close the session?</h3></summary>
+          <p>Nothing is lost. The record in Git names the next command. Open a new session, say <code>continue</code>, and the agent runs that saved step. A teammate can do the same after pulling the branch.</p>
+        </details>
+        <details>
+          <summary><h3>Do I need all five commands for a small change?</h3></summary>
+          <p>No. A small, low-risk change needs only <code data-devspec="quickfix">/devspec-quickfix</code>. For a bigger one, add <code>through: implement</code> to the first command, and the agent runs every step up to the review in one go. It still asks its questions.</p>
+        </details>
+        <details>
+          <summary><h3>Do I need Python?</h3></summary>
+          <p>Not with uvx, which brings its own, or with WinGet on Windows. Installing with pipx needs Python 3.11 or later. When you cannot install anything, you can copy the files by hand.</p>
+        </details>
+        <details>
+          <summary><h3>Does devspec send my code anywhere?</h3></summary>
+          <p>No. The devspec command only reads and writes files in your project and has no network code. Your agent host reads your code under its own terms, as it does without devspec.</p>
+        </details>
+        <details>
+          <summary><h3>Will it overwrite my files?</h3></summary>
+          <p>Your own records are never replaced. In <code>AGENTS.md</code>, devspec changes only its own marked block. A framework file that you edited is replaced only when you add <code>--force</code>.</p>
+        </details>
+        <details>
+          <summary><h3>How do I upgrade?</h3></summary>
+          <p>Commit your work, run <code>uvx devspec@latest sync --prune</code> in the project's root folder, and commit the result. Your records are kept and converted. Add <code>--dry-run</code> to preview it.</p>
+        </details>
+      </div>
+      <p class="after">Not answered here? Read the <a href="https://github.com/speclabs/devspec/blob/main/docs/how-to.md">how-to guides</a> or <a href="https://github.com/speclabs/devspec/issues">open an issue</a>.</p>
+    </div>
+  </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <nav aria-label="Guides">
+        <h2>Guides</h2>
+        <ul>
+          <li><a href="https://github.com/speclabs/devspec/blob/main/docs/quickstart.md">Get started</a></li>
+          <li><a href="https://github.com/speclabs/devspec/blob/main/docs/workflows.md">Choose a command</a></li>
+          <li><a href="https://github.com/speclabs/devspec/blob/main/docs/how-to.md">How-to guides</a></li>
+          <li><a href="https://github.com/speclabs/devspec/blob/main/docs/command-examples.md">Command examples</a></li>
+          <li><a href="https://github.com/speclabs/devspec/blob/main/docs/upgrade.md">Upgrade a project</a></li>
+          <li><a href="https://github.com/speclabs/devspec/blob/main/CHANGELOG.md">Changelog</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Files for AI agents and search engines">
+        <h2>For AI agents and search engines</h2>
+        <ul>
+          <li><a href="llms.txt">llms.txt</a></li>
+          <li><a href="llms-full.txt">llms-full.txt</a></li>
+          <li><a href="sitemap.md">sitemap.md</a></li>
+          <li><a href="sitemap.xml">sitemap.xml</a></li>
+          <li><a href="robots.txt">robots.txt</a></li>
+        </ul>
+      </nav>
+      <div class="access">
+        <h2>Accessibility</h2>
+        <p>This site is built to WCAG 2.2 level AA. Everything works with a keyboard, the ride can be paused, and it runs without animation when your system asks for reduced motion. <a href="https://github.com/speclabs/devspec/issues">Report a problem</a>.</p>
+      </div>
+      <p class="made">Next stop: spec-driven development. Made with love <svg class="heart" aria-hidden="true" viewBox="0 0 24 22"><path d="M12 21C5 15.4 1 11.7 1 7.1 1 3.7 3.6 1 6.9 1 8.9 1 10.8 2 12 3.6 13.2 2 15.1 1 17.1 1 20.4 1 23 3.7 23 7.1 23 11.7 19 15.4 12 21z"/></svg> in India <svg class="flag" aria-hidden="true" viewBox="0 0 90 60"><path fill="#f93" d="M0 0h90v20H0z"/><path fill="#fff" d="M0 20h90v20H0z"/><path fill="#128807" d="M0 40h90v20H0z"/><g fill="none" stroke="#000080"><circle cx="45" cy="30" r="8.6" stroke-width="1.4"/><g stroke-width=".6"><path d="M45 30V21.6" transform="rotate(0 45 30)"/><path d="M45 30V21.6" transform="rotate(15 45 30)"/><path d="M45 30V21.6" transform="rotate(30 45 30)"/><path d="M45 30V21.6" transform="rotate(45 45 30)"/><path d="M45 30V21.6" transform="rotate(60 45 30)"/><path d="M45 30V21.6" transform="rotate(75 45 30)"/><path d="M45 30V21.6" transform="rotate(90 45 30)"/><path d="M45 30V21.6" transform="rotate(105 45 30)"/><path d="M45 30V21.6" transform="rotate(120 45 30)"/><path d="M45 30V21.6" transform="rotate(135 45 30)"/><path d="M45 30V21.6" transform="rotate(150 45 30)"/><path d="M45 30V21.6" transform="rotate(165 45 30)"/><path d="M45 30V21.6" transform="rotate(180 45 30)"/><path d="M45 30V21.6" transform="rotate(195 45 30)"/><path d="M45 30V21.6" transform="rotate(210 45 30)"/><path d="M45 30V21.6" transform="rotate(225 45 30)"/><path d="M45 30V21.6" transform="rotate(240 45 30)"/><path d="M45 30V21.6" transform="rotate(255 45 30)"/><path d="M45 30V21.6" transform="rotate(270 45 30)"/><path d="M45 30V21.6" transform="rotate(285 45 30)"/><path d="M45 30V21.6" transform="rotate(300 45 30)"/><path d="M45 30V21.6" transform="rotate(315 45 30)"/><path d="M45 30V21.6" transform="rotate(330 45 30)"/><path d="M45 30V21.6" transform="rotate(345 45 30)"/></g></g><circle cx="45" cy="30" r="1.7" fill="#000080"/></svg> for agentic developers around the world.</p>
+      <p class="license">devspec is an independent project. It is not affiliated with, sponsored by or endorsed by the makers of the agent hosts it works with. Claude Code, Cursor, Gemini CLI, GitHub Copilot, Google Antigravity, Grok Build and OpenAI Codex are trademarks of their owners. Their names appear here only to say what devspec works with. The pictures of the agents are fictional and drawn for this site; none of them is a logo.</p>
+      <p class="license">devspec is released under the <a href="https://github.com/speclabs/devspec/blob/main/LICENSE">Apache License 2.0</a>. This site sets no cookies and loads nothing from other sites.</p>
+    </div>
+  </footer>
+<p class="vh" id="copy-status" role="status"></p>
+</body>
+</html>

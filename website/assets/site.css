@@ -1,0 +1,222 @@
+/* The page is a signal box: tiled walls, railway lettering, and one line of track that carries the work. */
+
+:root {
+  --tile: #cdd6cb;
+  --seam: #bcc7ba;
+  --ink: #12261e;
+  --ink-soft: #33463c;
+  --rail: #44564c;
+  --rail-quiet: #64756a;
+  --lamp: #ffc91a;
+  --stop: #b3261e;
+  --desk: #12352a;
+  --desk-raised: #1b4537;
+  --desk-line: #7fa08f;
+  --desk-text: #f2f5f0;
+  --desk-soft: #c3d3c8;
+  --paper: #f3f6f1;
+  --sheet: #ffffff;
+  --link: #0b4a85;
+  --focus: #0b4a85;
+
+  --sign-face: Bahnschrift, "DIN Alternate", "DIN Next", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --text-face: Bahnschrift, "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --code-face: "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+
+  --small: 0.9375rem;
+  --base: 1.0625rem;
+  --large: 1.25rem;
+  --h3: 1.4375rem;
+  --h2: clamp(1.9rem, 1.4rem + 2vw, 2.75rem);
+  --h1: clamp(2.35rem, 1.5rem + 3.3vw, 3.75rem);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Without JavaScript the page is a plain guide: nothing is shown that would not work. */
+html:not(.js) :is(.js-only, .copy) { display: none; }
+html:not(.js) .install-grid { display: block; }
+.no-script p { margin-top: 0.6rem; }
+.no-script li { padding-block: 0.25rem; }
+.no-script code { white-space: nowrap; }
+/* Large and ultrawide monitors are read from further away, so everything grows with them. */
+@media (min-width: 120rem) { html { font-size: 112.5%; } }
+@media (min-width: 160rem) { html { font-size: 131.25%; } }
+@media (min-width: 215rem) { html { font-size: 150%; } }
+
+body {
+  margin: 0;
+  background-color: var(--tile);
+  background-image: linear-gradient(var(--seam) 1px, transparent 1px), linear-gradient(90deg, var(--seam) 1px, transparent 1px);
+  background-size: 40px 40px;
+  color: var(--ink);
+  font: 400 var(--base)/1.55 var(--text-face);
+}
+
+h1, h2, h3, h4, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+h1, h2, h3, h4, legend { font-family: var(--sign-face); font-weight: 700; line-height: 1.12; text-wrap: balance; }
+.caption, .lead { text-wrap: pretty; }
+h2 { font-size: var(--h2); letter-spacing: -0.015em; }
+h3 { font-size: var(--h3); line-height: 1.25; }
+h4 { font-size: var(--base); line-height: 1.35; }
+code { font-family: var(--code-face); font-size: 0.92em; overflow-wrap: anywhere; }
+a { color: var(--link); text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 2px; }
+button, select, input { font: inherit; color: inherit; }
+button, select, label, summary { touch-action: manipulation; }
+
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
+main:focus { outline: none; }
+
+.wrap { width: min(100% - 2.5rem, 75rem); margin-inline: auto; }
+.lead { max-width: 60ch; margin-top: 0.75rem; font-size: var(--large); line-height: 1.45; }
+.vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); border: 0; white-space: nowrap; }
+.skip { position: absolute; left: 1rem; top: -6rem; z-index: 10; padding: 0.75rem 1.25rem; background: var(--ink); color: #fff; }
+.skip:focus { top: 1rem; }
+
+/* ---------- Masthead and hero ---------- */
+
+.masthead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 2rem; padding-block: 1rem; }
+.brand { display: flex; align-items: center; gap: 0.7rem; }
+/* The version is on a number plate, as on the side of an engine. */
+.version { padding: 0.2rem 0.55rem; background: var(--ink); border-radius: 4px; color: var(--lamp); font: 700 var(--small)/1.35 var(--code-face); text-decoration: none; }
+.version:hover { background: #2b4a3d; text-decoration: underline; }
+.wordmark { padding-block: 0.4rem; color: var(--ink); font: 700 1.6rem/1.2 var(--sign-face); letter-spacing: -0.02em; text-decoration: none; }
+.masthead ul { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
+.masthead nav a { display: inline-flex; align-items: center; gap: 0.45rem; padding-block: 0.6rem; color: var(--ink); }
+.masthead nav svg { flex: none; width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.masthead nav a:hover svg { stroke-width: 2; }
+
+.hero { display: grid; gap: 1.25rem 4rem; padding-block: 0.75rem 1.5rem; }
+.hero h1 { max-width: 14ch; font-size: var(--h1); line-height: 0.98; letter-spacing: -0.028em; }
+.hero-side { max-width: 36rem; }
+.quick { margin-top: 1.1rem; }
+.quick-label { margin-bottom: 0.5rem; font-weight: 700; }
+.setup { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 0.9rem; }
+.setup a { padding-block: 0.4rem; }
+@media (min-width: 60rem) {
+  .hero { grid-template-columns: 1.1fr 1fr; align-items: start; }
+}
+
+/* ---------- Commands and copying ---------- */
+
+.command { display: flex; align-items: stretch; background: var(--sheet); border: 2px solid var(--ink); border-radius: 4px; color: var(--ink); }
+.command code { flex: 1; min-width: 0; padding: 0.7rem 0.9rem; line-height: 1.5; white-space: pre-wrap; }
+.word { display: inline-block; max-width: 100%; }
+.copy { flex: none; min-width: 5.6rem; min-height: 2.75rem; padding: 0 0.9rem; background: var(--ink); border: 0; color: #fff; font-weight: 700; cursor: pointer; }
+.copy:hover { background: #2b4a3d; }
+.copy.is-copied { background: var(--lamp); color: var(--ink); }
+.copy:focus-visible { outline-color: var(--lamp); outline-offset: -7px; }
+.copy.is-copied:focus-visible { outline-color: var(--ink); }
+
+@media (max-width: 26rem) { .command { flex-direction: column; } }
+
+select { max-width: 100%; min-height: 2.75rem; padding: 0.4rem 2.2rem 0.4rem 0.75rem; appearance: none; background: var(--sheet) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2312261e' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 0.75rem; border: 2px solid var(--ink); border-radius: 4px; color: var(--ink); }
+
+/* A radio button is a small panel lamp: dark when off, lit when on. */
+input[type="radio"] { flex: none; appearance: none; width: 1.25rem; height: 1.25rem; margin: 0; background: var(--sheet); border: 2px solid var(--ink); border-radius: 50%; cursor: pointer; }
+input[type="radio"]:checked { background: radial-gradient(circle, var(--ink) 0 32%, var(--lamp) 36%); }
+input[type="radio"]:disabled { background: transparent; border-color: var(--rail-quiet); cursor: not-allowed; }
+
+@media (min-width: 120rem) { .wrap { width: min(100% - 6rem, 84rem); } }
+@media (max-width: 40rem) {
+  /* On a phone each icon stands above its name, so all links fit in one row. */
+  .masthead nav { width: 100%; }
+  .masthead ul { justify-content: space-between; gap: 0 0.5rem; }
+  .masthead nav a { flex-direction: column; gap: 0.15rem; font-size: 0.875rem; }
+  .masthead nav svg { width: 1.4rem; height: 1.4rem; }
+  .hero { padding-block: 0.25rem 1rem; }
+}
+
+/* ---------- Reading: guarantees, install, commands ---------- */
+
+.paper { background: var(--paper); }
+.rely { padding-block: 4.5rem 5rem; }
+.rely dl { display: grid; gap: 2rem 3.5rem; margin-top: 2rem; }
+.rely dt { font: 700 var(--large)/1.3 var(--sign-face); }
+.rely dd { max-width: 60ch; margin-top: 0.35rem; }
+@media (min-width: 48rem) { .rely dl { grid-template-columns: 1fr 1fr; } }
+
+.install { padding-block: 4.5rem 5rem; background: var(--sheet); border-block: 2px solid var(--ink); }
+.install-grid { display: grid; gap: 3rem 4.5rem; margin-top: 2.5rem; }
+.choices { display: grid; gap: 1.75rem 2rem; align-content: start; }
+.choices legend { margin-bottom: 0.4rem; font-size: var(--large); }
+.choices label { display: flex; align-items: center; gap: 0.65rem; min-height: 2.25rem; cursor: pointer; }
+.choices label:has(:disabled) { color: #56655c; cursor: not-allowed; }
+@media (min-width: 36rem) and (max-width: 59.99rem) { .choices { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 60rem) { .install-grid { grid-template-columns: 19rem minmax(0, 1fr); } }
+
+/* The steps are a real sequence, so they sit on a track of their own. */
+#steps-list { counter-reset: step; margin-top: 1.25rem; }
+#steps-list li { counter-increment: step; position: relative; padding: 0 0 1.75rem 3.5rem; }
+#steps-list li::before { content: counter(step); position: absolute; z-index: 1; left: 0; top: -0.2rem; width: 2.1rem; height: 2.1rem; display: grid; place-items: center; background: var(--lamp); border: 2px solid var(--ink); border-radius: 4px; font: 700 var(--base)/1 var(--sign-face); }
+#steps-list li:not(:last-child)::after { content: ""; position: absolute; left: calc(1.05rem - 4px); top: 1rem; bottom: -0.5rem; width: 8px; background: var(--ink); }
+#steps-list h4 { font-size: var(--large); }
+#steps-list p { max-width: 65ch; margin-top: 0.25rem; }
+#steps-list .command { margin-top: 0.7rem; }
+.after { max-width: 70ch; }
+
+.commands { padding-block: 4.5rem 5.5rem; }
+.commands-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem 3rem; }
+.host-pick { font-weight: 700; }
+.host-pick select { display: block; margin-top: 0.35rem; font-weight: 400; }
+.codex-note { max-width: 70ch; margin-top: 1rem; }
+.commands h3 { margin-top: 3rem; }
+.command-list { margin-top: 0.75rem; border-top: 2px solid var(--ink); }
+.command-list li { display: grid; gap: 0.35rem 2rem; padding-block: 1rem; border-bottom: 1px solid var(--rail-quiet); }
+.command-list h4 a { display: inline-block; padding-block: 0.2rem; font-size: var(--large); }
+@media (min-width: 60rem) {
+  .command-list li { grid-template-columns: 11.5rem minmax(0, 1fr) minmax(0, 1.55fr); align-items: center; }
+}
+
+/* ---------- Questions ---------- */
+
+.faq { padding-block: 4.5rem 5rem; background: var(--sheet); border-top: 2px solid var(--ink); }
+.faq-list { max-width: 54rem; margin-block: 1.75rem; border-top: 2px solid var(--ink); }
+.faq details { border-bottom: 1px solid var(--rail-quiet); }
+.faq summary { display: flex; align-items: center; gap: 1rem; min-height: 3.75rem; padding-block: 0.75rem; list-style: none; cursor: pointer; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary h3 { font-size: var(--large); }
+.faq summary:hover h3 { text-decoration: underline; text-underline-offset: 0.2em; }
+/* A set of points: it turns when the answer opens. */
+.faq summary::before { content: ""; flex: none; width: 0.65rem; height: 0.65rem; margin-left: 0.2rem; border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(-45deg); transition: transform 0.2s; }
+.faq details[open] summary::before { transform: rotate(45deg); }
+.faq details p { max-width: 68ch; padding: 0 0 1.25rem 1.9rem; }
+
+.lost { padding-block: 6rem; }
+.lost h1 { font-size: var(--h1); }
+.lost ul { margin-top: 1.5rem; }
+.lost a { display: inline-block; padding-block: 0.4rem; }
+
+/* ---------- Footer ---------- */
+
+footer { --focus: var(--lamp); padding-block: 3.5rem 3rem; background: var(--desk); color: var(--desk-text); }
+footer .wrap { display: grid; gap: 2.5rem 4rem; }
+footer a { color: var(--desk-text); }
+footer h2 { font-size: var(--large); letter-spacing: 0; }
+footer ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 1.5rem; margin-top: 0.6rem; }
+footer li a { display: inline-block; padding-block: 0.35rem; }
+footer p { max-width: 62ch; margin-top: 0.7rem; }
+footer .made { font: 700 var(--large)/1.4 var(--sign-face); }
+footer .heart { height: 0.85em; margin-inline: 0.1em; fill: #ff7a6b; vertical-align: -0.06em; }
+footer .flag { height: 0.95em; margin-inline: 0.1em; border: 1px solid var(--desk-line); vertical-align: -0.12em; }
+footer .license { color: var(--desk-soft); font-size: var(--small); }
+@media (min-width: 60rem) { footer .wrap { grid-template-columns: 1.15fr 1fr 1.3fr; } footer :is(.made, .license) { grid-column: 1 / -1; max-width: none; } footer .made { margin-bottom: -1.5rem; } footer .license + .license { margin-top: -1.75rem; } }
+
+/* ---------- Preferences ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .copy { border: 2px solid ButtonText; }
+  input[type="radio"] { appearance: auto; }
+}
+@media print {
+  .play, .copy, .choices, .setup, .host-pick { display: none !important; }
+  body { background: none; }
+}

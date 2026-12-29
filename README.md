@@ -2,6 +2,8 @@
 
 devspec gives AI coding agents a repeatable way to plan, build, and review changes. Everything it records is a Git-tracked file in `devspec/`, so a teammate or a new session can pick up the work without the chat history.
 
+[Try the workflows in your browser](https://speclabs.github.io/devspec/) before you install anything.
+
 ## Get started
 
 You need a Git repository, an [agent host](#supported-agent-hosts) such as Claude Code or GitHub Copilot, and [uv](https://docs.astral.sh/uv/getting-started/installation/). Without uv, use [another way to install](#other-ways-to-install).
@@ -93,7 +95,7 @@ Once the CLI is installed, type `devspec` instead of `uvx devspec@latest`.
 
 ## Contribute
 
-Run the tests with `uv run python -m unittest discover -s tests`. Maintainers release with the [release guide](https://github.com/speclabs/devspec/blob/main/packaging/README.md).
+Run the tests with `uv run python -m unittest discover -s tests`. The [website guide](https://github.com/speclabs/devspec/blob/main/website/README.md) explains how to change the website. Maintainers release with the [release guide](https://github.com/speclabs/devspec/blob/main/packaging/README.md).
 
 ## License
 
