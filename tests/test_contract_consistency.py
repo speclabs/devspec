@@ -70,6 +70,7 @@ SAFETY_LIMITS = {
         'current workspace as proposed',
         'repo-access protocol',
         'Do not inspect or change source',
+        'Never save tokens by skipping a question, a check, a required read, a record, or a safety rule',
     ),
     "protocols/repo-access.xml": (
         'free-form text input',
@@ -151,6 +152,8 @@ SAFETY_LIMITS = {
     ),
     "protocols/review-lenses.xml": (
         "not the implementing agent's reasoning",
+        'touches no OWASP category',
+        'When in doubt, the change is not small',
         "never invoke a host agent's own code-review skill",
         'never applies one',
     ),
@@ -651,6 +654,42 @@ class RouteGraphTests(unittest.TestCase):
                 for name in sorted(loaders("review-lenses")):
                     self.assertNotIn(f"{lens} lens:", contract_text(name), "the protocol owns what a lens looks for")
         self.assertIn("never invoke a host agent's own code-review skill", protocol.findtext("limits"))
+
+    def test_a_small_change_gets_one_independent_reviewer(self) -> None:
+        # Five subagents read the same few lines five times when a change is small.
+        small = ElementTree.fromstring(protocol_text("review-lenses")).findtext("small-change", default="")
+        for phrase in ("one subagent", "all five lenses", "reports on each lens", "at most 5 files and about 200 lines", "touches no OWASP category",
+                       "no stored data, no dependency, and no signature, endpoint, or data format that other code relies on",
+                       # A reviewer took the new text of a receipt for a changed public interface and started five subagents.
+                       "text or behavior the criteria ask for does not count as one", "When in doubt, the change is not small", "not a self-review"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, small)
+        self.assertIn("`Reviewed by: devspec.review (one reviewer)`", contract_text("review"))
+        self.assertIn("one subagent ran all of them", contract_text("peerreview"))
+        self.assertIn("as one reviewer, or as a self-review", ElementTree.fromstring(protocol_text("parallel")).findtext("fallback"))
+        template = (REPO / "devspec/work-items/_template/review.md").read_text(encoding="utf-8")
+        self.assertIn("| devspec.review (one reviewer)", template)
+
+    def test_every_command_carries_the_token_habits(self) -> None:
+        # A plain "use few tokens" made agents skip work. Each habit names an action, and the limit names what stays.
+        run = ElementTree.fromstring(protocol_text("run"))
+        economy = run.findtext("economy", default="")
+        for phrase in ("in one batch", "Search first", "quiet output", "only the part that failed", "with all its changes", "still shown in full",
+                       "Settle the approach before the first edit", "Never save tokens by skipping"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, economy)
+        self.assertLessEqual(len(economy), 1100, "the habits must not cost more than they save")
+        self.assertIn("One save covers a task's edits and the validation that directly follows", run.findtext("checkpoint"))
+
+    def test_the_instructions_a_command_always_loads_stay_within_a_ceiling(self) -> None:
+        # The agent carries these files through the whole run. Raise a ceiling only on purpose.
+        sizes = {}
+        for command in COMMANDS:
+            always = [ref.attrib["ref"] for ref in workflow(command.name).find("protocols") if "load-when" not in ref.attrib]
+            sizes[command.name] = len(contract_text(command.name)) + sum(len(protocol_text(name)) for name in always)
+            with self.subTest(command.name):
+                self.assertLessEqual(sizes[command.name], 62_000)
+        self.assertLessEqual(sum(sizes[name] for name in ("story", "refine", "tasks", "implement", "review")), 240_000)
 
     def test_quickfix_numbering_and_boundary_are_defined_once(self) -> None:
         text = protocol_text("quickfix-record")

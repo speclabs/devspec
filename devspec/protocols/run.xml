@@ -1,8 +1,17 @@
 <protocol id="run">
   <when>Load with every command. It governs preflight, checkpoints, resumption, and closing report.</when>
   <loading>Load every protocol the contract lists before its first step. One listed with `load-when` is loaded only when that condition holds, at the step where it first does; until then the contract stands without it. A rule that names a protocol the contract does not list loads it at that step. A contract or protocol already read in this session and unchanged since is not read again.</loading>
+  <economy>
+    Every round trip sends the whole context again, so make few and keep what enters it small.
+    Read the listed protocols in one batch, and batch other reads and searches that do not depend on each other.
+    Search first, then read only the needed part of a large file, and never read again what you still have and nothing changed.
+    Run checks with quiet output, and bring in only the part that failed, not the whole log.
+    Write a record once per step, with all its changes, and link it instead of repeating it in the conversation. What a contract says to show the developer is still shown in full.
+    Settle the approach before the first edit, because rework costs the most.
+    Never save tokens by skipping a question, a check, a required read, a record, or a safety rule.
+  </economy>
   <preflight>Before every command, confirm single-repository or multi-repository scope from the developer or current canonical evidence. Treat the current workspace as proposed, never proof. When that evidence is absent, a command that loads the repo-access protocol completes it first and records scope in the Repositories table it names; one that does not load it reads, edits, and validates no source, and records the developer's confirmation as one line in its own decision record. A new repository may confirm that no source exists yet. Do not inspect or change source until this is settled. Then validate required input, target artifact, stage, and access before output.</preflight>
-  <checkpoint>Before material questions, edits, validation, retries, or handoff, save stage, run state, last action, resume reference, exactly one next action, and the update date in the command's state record; a foundation record also names the command it belongs to, and a work-item record also carries its scope revision. For foundation work the state record and the decision record are the same file, holding both a Run State row and a Decisions row.</checkpoint>
+  <checkpoint>Before material questions, edits, validation, retries, or handoff, save stage, run state, last action, resume reference, exactly one next action, and the update date in the command's state record; a foundation record also names the command it belongs to, and a work-item record also carries its scope revision. One save covers a task's edits and the validation that directly follows; save again before a question, a retry, or a handoff. For foundation work the state record and the decision record are the same file, holding both a Run State row and a Decisions row.</checkpoint>
   <state-records>
     <work-item>devspec/work-items/&lt;id&gt;/meta.md</work-item>
     <foundation>devspec/foundation/decisions.md</foundation>

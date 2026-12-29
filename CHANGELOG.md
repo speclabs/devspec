@@ -2,6 +2,15 @@
 
 devspec follows [semantic versioning](https://semver.org/) from 1.0.0. [Versioning and compatibility](docs/versioning.md) defines what a version number promises.
 
+## 1.1.0 - Unreleased
+
+Agents are told how to use fewer tokens without skipping a question or a check. No command or option changed, and existing records stay valid.
+
+### Changed
+
+- **Token habits in every command.** `devspec/protocols/run.xml` tells agents to batch their reads, search before reading a large file, keep test output short, and write each record once per step. It also says what they may never skip to save tokens.
+- **One reviewer for a small change.** `devspec.review` and `devspec.peerreview` give a small change to one independent subagent that runs all five lenses, instead of five subagents. Small means at most 5 files and about 200 lines, nothing security-related, and no change to stored data, a dependency, or a signature, endpoint, or data format that other code relies on. `review.md` records it as `devspec.review (one reviewer)`.
+
 ## 1.0.1 - 2026-12-29
 
 Six instructions that agents could read in more than one way now have one meaning. No command, option, or record format changed.
