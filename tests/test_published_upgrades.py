@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import re
 import tempfile
 import unittest
 import zipfile
@@ -39,6 +40,16 @@ RETIRED_WRAPPERS = tuple(f".github/prompts/devspec.{name}.prompt.md" for name in
 RETIRED_TEMPLATES = tuple(f"devspec/foundation/_template/{name}.md" for name in ("discovery-exclusions", "exploration-state", "extraction-coverage"))
 RETIRED_TEMPLATES += ("devspec/work-items/_template/clarify.md",)  # it repeated decisions.md
 RETIRED = RETIRED_FINALIZE + RETIRED_WRAPPERS + RETIRED_TEMPLATES
+
+# Every stage and next command an open 1.0.0 record can hold. docs/versioning.md promises that they stay valid in 1.x.
+WORK_ITEM_STATES_1_0_0 = {
+    "intake": ("story", "changerequest"),
+    "refinement": ("refine", "changerequest"),
+    "tasks": ("tasks", "refine", "changerequest"),
+    "implementation": ("implement", "tasks", "changerequest"),
+    "review": ("review", "implement", "changerequest"),
+}
+QUICKFIX_STATES_1_0_0 = {"triage": ("quickfix", "investigate"), "routed": ("story",)}
 
 
 def extract(version: str, target: Path) -> None:
@@ -162,6 +173,70 @@ class PublishedReleaseUpgradeTests(unittest.TestCase):
             self.assertFalse((target / "devspec/quickfixes/QF-009-typo.md").exists())
             self.assertEqual(quickfix, (target / "devspec/quickfixes/QF-009-typo/quickfix.md").read_text(encoding="utf-8"))
             self.assertEqual(constitution, (target / "devspec/constitution.md").read_text(encoding="utf-8"))
+
+    def test_untouched_1_0_0_install_upgrades_in_one_sync(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            extract("1.0.0", target)
+            self.assertEqual("1.0.0", read_install_manifest(target)["devspec_version"])
+            self.assert_upgrades_cleanly(target)
+            self.assertEqual([], diff_framework(target, "all")["obsolete"], "list here each file that a later release retires")
+
+    def test_1_0_0_install_with_work_in_progress_keeps_every_record(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            target = Path(raw)
+            extract("1.0.0", target)
+            devspec = target / "devspec"
+            template = devspec / "work-items/_template"
+            meta = (template / "meta.md").read_text(encoding="utf-8")
+            quickfix = (devspec / "quickfixes/_template.md").read_text(encoding="utf-8")
+
+            def fill(text: str, identifier: str, stage: str, run: str, resume: str, following: str) -> str:
+                values = {"id": identifier, "stage": stage, "run": run, "resume": resume, "next": following, "updated": "2026-12-29"}
+                for key, value in values.items():
+                    text, count = re.subn(rf"(?m)^{key}: .*$", f"{key}: {value}", text, count=1)
+                    self.assertEqual(1, count, key)
+                return text
+
+            def states(open_states: dict[str, tuple[str, ...]], closed: tuple[str, ...]):
+                for stage, commands in open_states.items():
+                    for command in commands:
+                        yield stage, "active", "none", f"devspec.{command}"
+                        yield stage, "blocked", f"devspec.{command}", "devspec.clarify"
+                for stage in closed:
+                    yield stage, "complete", "none", "none"
+
+            records: list[Path] = []
+
+            def write(path: Path, text: str) -> None:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(text.encode())
+                records.append(path)
+
+            for number, state in enumerate(states(WORK_ITEM_STATES_1_0_0, ("complete", "withdrawn")), start=1):
+                folder = devspec / f"work-items/{number}-checkout"
+                write(folder / "meta.md", fill(meta, str(number), *state).replace("scope_revision: 1", "scope_revision: 2").replace("planned_revision: none", "planned_revision: 1"))
+                for name in ("story", "decisions", "tasks", "implement", "review"):
+                    text = (template / f"{name}.md").read_text(encoding="utf-8")
+                    write(folder / f"{name}.md", text.replace("<n>", "1").replace("<k>", "1"))
+                write(folder / "docs/index.md", "# Attachments\n")
+            for number, state in enumerate(states(QUICKFIX_STATES_1_0_0, ("routed", "complete", "withdrawn")), start=1):
+                name = f"QF-{number:03}-typo"
+                write(devspec / f"quickfixes/{name}/quickfix.md", fill(quickfix, name, *state))
+            for name in ("constitution.md", "foundation/repository-state.md", "architecture/overview.md", "architecture/artifact-queue.md"):
+                write(devspec / name, (devspec / name).read_text(encoding="utf-8") + "\nOur own note.\n")
+            write(devspec / "foundation/rules.md", "# Rules\n\nOur own rules.\n")
+            agents = target / "AGENTS.md"
+            house = "# House rules\n\n- Never touch production.\n\n"
+            agents.write_text(house + agents.read_text(encoding="utf-8"), encoding="utf-8")
+
+            before = {path: path.read_bytes() for path in records}
+            self.assert_upgrades_cleanly(target)
+            code, output = run_cli(["sync", "--target", str(target), "--profile", "all", "--force", "--prune"])
+            self.assertEqual(0, code, output)
+            for path, content in before.items():
+                self.assertEqual(content, path.read_bytes(), path.relative_to(target).as_posix())
+            self.assertTrue(agents.read_text(encoding="utf-8").startswith(house))
 
     def test_untouched_0_2_0_install_upgrades_in_one_sync(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
