@@ -406,7 +406,7 @@ input[type="radio"]:disabled { background: transparent; border-color: var(--rail
   .scene, .scene svg { height: 9rem; }
   .chat { height: 10.5rem; }
 }
-@media (max-width: 22.5rem) { .ride-buttons button { padding-inline: 0.55rem; white-space: nowrap; } .ride-buttons .primary { min-width: 5.6rem; } }
+@media (max-width: 22.5rem) { .ride-buttons { flex-wrap: wrap; } .ride-buttons button { padding-inline: 0.55rem; white-space: nowrap; } .ride-buttons .primary { min-width: 5.6rem; } }
 /* A phone held sideways is wide and low: the scene gets lower, and the answers stand beside the chat. */
 @media (min-width: 40.01rem) and (max-height: 30rem) {
   .ride { scroll-margin-top: 0; }
