@@ -6,6 +6,7 @@ compared with its source here.
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -32,7 +33,7 @@ def text_of(name: str) -> str:
 
 
 def routes() -> dict:
-    return json.loads(text_of("assets/routes.js").split("window.DEVSPEC_ROUTES = ", 1)[1].rstrip().removesuffix(";"))
+    return json.loads(text_of("assets/playground/routes.js").split("window.DEVSPEC_ROUTES = ", 1)[1].rstrip().removesuffix(";"))
 
 
 class Page(HTMLParser):
@@ -62,7 +63,7 @@ class PlaygroundTests(unittest.TestCase):
             command.name: [{"outcome": t.outcome, "stage": t.stage, "run": t.run, "next": t.next} for t in command.transitions]
             for command in COMMANDS
         }
-        self.assertEqual(expected, routes()["transitions"], "copy the changed transition into website/assets/routes.js")
+        self.assertEqual(expected, routes()["transitions"], "copy the changed transition into website/assets/playground/routes.js")
 
     def test_every_lever_is_a_real_outcome(self) -> None:
         for command, step in routes()["steps"].items():
@@ -114,7 +115,7 @@ class PlaygroundTests(unittest.TestCase):
                     resume = step["run"] if transition.run == "blocked" else None
 
     def test_every_step_has_a_station(self) -> None:
-        lines = text_of("assets/ride.js").split("const LINES = {", 1)[1].split("};", 1)[0]
+        lines = text_of("assets/playground/rules.js").split("const LINES = {", 1)[1].split("};", 1)[0]
         # These two answer a question or change the request; the train waits where it is.
         for command in set(routes()["steps"]) - {"clarify", "changerequest"}:
             with self.subTest(command):
@@ -155,7 +156,7 @@ class PageTests(unittest.TestCase):
                 self.assertLessEqual(set(files), set(re.search(r'all: \{ name: "[^"]+", files: "([^"]+)" \}', script).group(1).split()))
 
     def test_every_agent_host_has_a_fictional_picture_and_the_page_claims_no_partnership(self) -> None:
-        agents = text_of("assets/ride.js").split("const AGENTS = {", 1)[1].split("\n  };", 1)[0]
+        agents = text_of("assets/playground/scene.js").split("const AGENTS = {", 1)[1].split("\n  };", 1)[0]
         self.assertEqual({"all", *ADAPTERS}, set(re.findall(r"^    (\w+): \{ fill: .+ picture: \[", agents, re.MULTILINE)))
         self.assertIn("not affiliated with, sponsored by or endorsed by", self.source)
         self.assertIn("fictional and drawn for this site", self.source)
@@ -212,8 +213,18 @@ class PageTests(unittest.TestCase):
                 with self.subTest(page=name, path=path):
                     self.assertTrue((REPO / path).exists())
 
+    def test_the_guide_for_contributors_names_every_file(self) -> None:
+        guide = text_of("README.md")
+        table = guide.split("## Where things are", 1)[1].split("\n## ", 1)[0]
+        files = {path.relative_to(SITE).as_posix() for path in SITE.rglob("*") if path.is_file()} - {"README.md"}
+        self.assertEqual(files, {name for row in re.findall(r"^\| (`.+?) \|", table, re.MULTILINE) for name in re.findall(r"`([^`]+)`", row)})
+
+    def test_the_site_is_linked_from_the_readme_and_from_pypi(self) -> None:
+        self.assertIn(f"]({HOME})", (REPO / "README.md").read_text(encoding="utf-8"))
+        self.assertIn(f'Homepage = "{HOME}"', (REPO / "pyproject.toml").read_text(encoding="utf-8"))
+
     def test_only_the_command_form_hosts_accept_is_shown(self) -> None:
-        for name in ("index.html", "llms.txt", "sitemap.md", "assets/routes.js"):
+        for name in ("index.html", "llms.txt", "sitemap.md", "assets/playground/routes.js"):
             with self.subTest(page=name):
                 self.assertNotRegex(text_of(name), r"/devspec[.:](?!<)[a-z-]+(?![\w-]|\.(?:md|agent))")
 
@@ -249,6 +260,15 @@ class SearchTests(unittest.TestCase):
             namespace = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
             built = (output / "index.html").read_text(encoding="utf-8")
             self.assertEqual([__version__] * 2, re.findall(r'(?:<span data-version>v|"softwareVersion": ")([^<"]+)', built))
+            self.assertFalse((output / "README.md").exists(), "the guide for contributors is not part of the site")
+            for name in ("index.html", "404.html"):
+                source = [a.get("src") or a["href"] for tag, a in Page(text_of(name)).tags if (a.get("src") or a.get("href", "")).endswith((".css", ".js")) and tag in {"script", "link"}]
+                loaded = re.findall(r'(?:src|href)="([^"]+\.(?:css|js))\?v=(\w+)"', (output / name).read_text(encoding="utf-8"))
+                self.assertTrue(source)
+                self.assertEqual(source, [path for path, _ in loaded], f"{name} loads a file without a tag")
+                for path, tag in loaded:
+                    content = (output / path.removeprefix("/devspec/")).read_bytes()
+                    self.assertTrue(hashlib.sha256(content).hexdigest().startswith(tag), path)
             sitemap = ElementTree.parse(output / "sitemap.xml").getroot()
             self.assertEqual([HOME], [node.text for node in sitemap.iter(f"{namespace}loc")])
             self.assertRegex(next(sitemap.iter(f"{namespace}lastmod")).text, r"^\d{4}-\d{2}-\d{2}$")

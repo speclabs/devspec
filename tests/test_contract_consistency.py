@@ -1142,7 +1142,7 @@ class DocumentationTests(unittest.TestCase):
         # PyPI and the GitHub release show these pages without the repository around them.
         standalone = [REPO / "README.md", *sorted((REPO / "docs/releases").glob("*.md"))]
         own = re.compile(r"https://(?:github\.com/speclabs/devspec/blob|raw\.githubusercontent\.com/speclabs/devspec)/main/")
-        pages = standalone + [REPO / "CHANGELOG.md", REPO / "packaging/README.md", *sorted((REPO / "docs").glob("*.md"))]
+        pages = standalone + [REPO / "CHANGELOG.md", REPO / "packaging/README.md", REPO / "website/README.md", *sorted((REPO / "docs").glob("*.md"))]
         for page in pages:
             for link in re.findall(r"\]\(([^)\s]+)\)", prose(page)):
                 with self.subTest(page=page.relative_to(REPO).as_posix(), link=link):

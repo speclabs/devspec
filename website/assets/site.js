@@ -1,4 +1,4 @@
-/* Platform choices, install steps and copy buttons. Loaded before ride.js. */
+/* Platform choices, install steps and copy buttons. Loaded before the playground, which uses its settings. */
 (() => {
   "use strict";
 

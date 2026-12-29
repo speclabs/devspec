@@ -1,8 +1,9 @@
-"""Build the website: copy website/, fill in the version, join the guides into llms-full.txt, and date the sitemap."""
+"""Build the website: copy website/, fill in the version, tag the scripts and styles, join the guides into llms-full.txt, and date the sitemap."""
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import shutil
 import subprocess
@@ -45,6 +46,18 @@ def version() -> str:
     return re.search(r'^__version__ = "([^"]+)"$', source, re.MULTILINE).group(1)
 
 
+def tagged(text: str, output: Path) -> str:
+    """Add a tag to each script and style link that changes with the file.
+
+    GitHub Pages lets a browser keep a file for ten minutes. Without the tag, a new page could run with an old script.
+    """
+    def replace(match: re.Match[str]) -> str:
+        content = (output / match.group(2)).read_bytes()
+        return f'{match.group(1)}{match.group(2)}?v={hashlib.sha256(content).hexdigest()[:10]}"'
+
+    return re.sub(r'((?:src|href)="(?:/devspec/)?)(assets/[^"?]+\.(?:css|js))"', replace, text)
+
+
 def last_changed() -> str | None:
     """The date of the newest commit that touched the website, or None outside a Git checkout."""
     command = ["git", "log", "-1", "--format=%cs", "--", "website"]
@@ -55,10 +68,11 @@ def last_changed() -> str | None:
 
 
 def build(output: Path) -> None:
-    shutil.copytree(SOURCE, output, dirs_exist_ok=True)
-    page = output / "index.html"
-    current = re.sub(r'(<span data-version>v|"softwareVersion": ")[^<"]+', rf"\g<1>{version()}", page.read_text(encoding="utf-8"))
-    page.write_text(current, encoding="utf-8", newline="\n")
+    shutil.copytree(SOURCE, output, dirs_exist_ok=True, ignore=shutil.ignore_patterns("README.md"))
+    for page in (output / "index.html", output / "404.html"):
+        text = tagged(page.read_text(encoding="utf-8"), output)
+        text = re.sub(r'(<span data-version>v|"softwareVersion": ")[^<"]+', rf"\g<1>{version()}", text)
+        page.write_text(text, encoding="utf-8", newline="\n")
     (output / "llms-full.txt").write_text(full_text(), encoding="utf-8", newline="\n")
     if date := last_changed():
         sitemap = output / "sitemap.xml"

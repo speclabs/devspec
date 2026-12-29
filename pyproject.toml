@@ -21,7 +21,8 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/speclabs/devspec"
+Homepage = "https://speclabs.github.io/devspec/"
+Repository = "https://github.com/speclabs/devspec"
 Documentation = "https://github.com/speclabs/devspec#readme"
 Changelog = "https://github.com/speclabs/devspec/blob/main/CHANGELOG.md"
 Issues = "https://github.com/speclabs/devspec/issues"
