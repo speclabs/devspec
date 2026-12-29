@@ -41,15 +41,16 @@ RETIRED_TEMPLATES = tuple(f"devspec/foundation/_template/{name}.md" for name in 
 RETIRED_TEMPLATES += ("devspec/work-items/_template/clarify.md",)  # it repeated decisions.md
 RETIRED = RETIRED_FINALIZE + RETIRED_WRAPPERS + RETIRED_TEMPLATES
 
-# Every stage and next command an open 1.0.0 record can hold. docs/versioning.md promises that they stay valid in 1.x.
-WORK_ITEM_STATES_1_0_0 = {
+RELEASES_1_X = ("1.0.0", "1.0.1", "1.1.0")  # one fixture each
+# Every stage and next command an open 1.0.0 record can hold; later 1.x releases added none. docs/versioning.md promises that they stay valid in 1.x.
+WORK_ITEM_STATES_1_X = {
     "intake": ("story", "changerequest"),
     "refinement": ("refine", "changerequest"),
     "tasks": ("tasks", "refine", "changerequest"),
     "implementation": ("implement", "tasks", "changerequest"),
     "review": ("review", "implement", "changerequest"),
 }
-QUICKFIX_STATES_1_0_0 = {"triage": ("quickfix", "investigate"), "routed": ("story",)}
+QUICKFIX_STATES_1_X = {"triage": ("quickfix", "investigate"), "routed": ("story",)}
 
 
 def extract(version: str, target: Path) -> None:
@@ -174,18 +175,24 @@ class PublishedReleaseUpgradeTests(unittest.TestCase):
             self.assertEqual(quickfix, (target / "devspec/quickfixes/QF-009-typo/quickfix.md").read_text(encoding="utf-8"))
             self.assertEqual(constitution, (target / "devspec/constitution.md").read_text(encoding="utf-8"))
 
-    def test_untouched_1_0_0_install_upgrades_in_one_sync(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            target = Path(raw)
-            extract("1.0.0", target)
-            self.assertEqual("1.0.0", read_install_manifest(target)["devspec_version"])
-            self.assert_upgrades_cleanly(target)
-            self.assertEqual([], diff_framework(target, "all")["obsolete"], "list here each file that a later release retires")
+    def test_untouched_1_x_install_upgrades_in_one_sync(self) -> None:
+        for version in RELEASES_1_X:
+            with self.subTest(version), tempfile.TemporaryDirectory() as raw:
+                target = Path(raw)
+                extract(version, target)
+                self.assertEqual(version, read_install_manifest(target)["devspec_version"])
+                self.assert_upgrades_cleanly(target)
+                self.assertEqual([], diff_framework(target, "all")["obsolete"], "list here each file that a later release retires")
 
-    def test_1_0_0_install_with_work_in_progress_keeps_every_record(self) -> None:
+    def test_1_x_install_with_work_in_progress_keeps_every_record(self) -> None:
+        for version in RELEASES_1_X:
+            with self.subTest(version):
+                self.assert_keeps_every_record(version)
+
+    def assert_keeps_every_record(self, version: str) -> None:
         with tempfile.TemporaryDirectory() as raw:
             target = Path(raw)
-            extract("1.0.0", target)
+            extract(version, target)
             devspec = target / "devspec"
             template = devspec / "work-items/_template"
             meta = (template / "meta.md").read_text(encoding="utf-8")
@@ -213,14 +220,15 @@ class PublishedReleaseUpgradeTests(unittest.TestCase):
                 path.write_bytes(text.encode())
                 records.append(path)
 
-            for number, state in enumerate(states(WORK_ITEM_STATES_1_0_0, ("complete", "withdrawn")), start=1):
+            for number, state in enumerate(states(WORK_ITEM_STATES_1_X, ("complete", "withdrawn")), start=1):
                 folder = devspec / f"work-items/{number}-checkout"
-                write(folder / "meta.md", fill(meta, str(number), *state).replace("scope_revision: 1", "scope_revision: 2").replace("planned_revision: none", "planned_revision: 1"))
+                identifier = str(number) if version == "1.0.0" else folder.name  # 1.0.1 settled on the full name
+                write(folder / "meta.md", fill(meta, identifier, *state).replace("scope_revision: 1", "scope_revision: 2").replace("planned_revision: none", "planned_revision: 1"))
                 for name in ("story", "decisions", "tasks", "implement", "review"):
                     text = (template / f"{name}.md").read_text(encoding="utf-8")
                     write(folder / f"{name}.md", text.replace("<n>", "1").replace("<k>", "1"))
                 write(folder / "docs/index.md", "# Attachments\n")
-            for number, state in enumerate(states(QUICKFIX_STATES_1_0_0, ("routed", "complete", "withdrawn")), start=1):
+            for number, state in enumerate(states(QUICKFIX_STATES_1_X, ("routed", "complete", "withdrawn")), start=1):
                 name = f"QF-{number:03}-typo"
                 write(devspec / f"quickfixes/{name}/quickfix.md", fill(quickfix, name, *state))
             for name in ("constitution.md", "foundation/repository-state.md", "architecture/overview.md", "architecture/artifact-queue.md"):
