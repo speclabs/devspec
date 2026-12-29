@@ -39,6 +39,7 @@ html:not(.js) :is(.js-only, .copy) { display: none; }
 html:not(.js) .install-grid { display: block; }
 .no-script p { margin-top: 0.6rem; }
 .no-script li { padding-block: 0.25rem; }
+.no-script code { white-space: nowrap; }
 /* Large and ultrawide monitors are read from further away, so everything grows with them. */
 @media (min-width: 120rem) { html { font-size: 112.5%; } }
 @media (min-width: 160rem) { html { font-size: 131.25%; } }
@@ -79,9 +80,15 @@ main:focus { outline: none; }
 /* ---------- Masthead and hero ---------- */
 
 .masthead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 2rem; padding-block: 1rem; }
+.brand { display: flex; align-items: center; gap: 0.7rem; }
+/* The version is on a number plate, as on the side of an engine. */
+.version { padding: 0.2rem 0.55rem; background: var(--ink); border-radius: 4px; color: var(--lamp); font: 700 var(--small)/1.35 var(--code-face); text-decoration: none; }
+.version:hover { background: #2b4a3d; text-decoration: underline; }
 .wordmark { padding-block: 0.4rem; color: var(--ink); font: 700 1.6rem/1.2 var(--sign-face); letter-spacing: -0.02em; text-decoration: none; }
 .masthead ul { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
-.masthead nav a { display: inline-block; padding-block: 0.6rem; color: var(--ink); }
+.masthead nav a { display: inline-flex; align-items: center; gap: 0.45rem; padding-block: 0.6rem; color: var(--ink); }
+.masthead nav svg { flex: none; width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.masthead nav a:hover svg { stroke-width: 2; }
 
 .hero { display: grid; gap: 1.25rem 4rem; padding-block: 0.75rem 1.5rem; }
 .hero h1 { max-width: 14ch; font-size: var(--h1); line-height: 0.98; letter-spacing: -0.028em; }
@@ -191,26 +198,35 @@ input[type="radio"]:disabled { background: transparent; border-color: var(--rail
 .is-working .bar-track { visibility: visible; fill: #fff; }
 .is-working .bar { visibility: visible; fill: var(--ink); transition: width 0.4s linear; }
 
-.worker { transition: opacity 0.25s; }
-.worker.is-aboard { opacity: 0; }
+/* The agent steps out of the train to work, and back in before it leaves. */
+.stepping { transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.6, 1), opacity 0.3s; }
+.worker.is-aboard .stepping { opacity: 0; transform: translate(-62px, 2px) scale(0.6); }
+.is-active .engine { animation: idle 0.42s ease-in-out infinite; }
+@keyframes idle { 50% { transform: translateY(-1px); } }
+.page { pointer-events: none; }
+.page path { fill: #fff; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
 .badge-shape { stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
 .badge-lines { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.badge-letters { fill: var(--ink); font: 700 18px var(--sign-face); }
-/* While an agent works its icon is alive, each in its own way; when it is your turn, it stands still. */
-.is-busy .live { animation: 1.1s ease-in-out infinite live-all; }
+.badge-fine { stroke-width: 2; }
+/* While an agent works its picture is alive, each in its own way; when it is your turn, it stands still. */
+.is-busy .part-sign-right { animation: 1.2s ease-in-out infinite live-sign; }
+.is-busy .part-sign-left { animation: 1.2s -0.6s ease-in-out infinite live-sign; }
 .is-busy .live-claude { animation: 1.6s cubic-bezier(0.5, 0, 0.5, 1) infinite live-claude; }
-.is-busy .live-copilot { animation: 1.2s ease-in-out infinite live-copilot; }
-.is-busy .live-gemini { animation: 1.5s ease-in-out infinite live-gemini; }
+.is-busy .live-copilot { animation: 1.8s ease-in-out infinite live-copilot; }
+.is-busy .part-propeller { transform-box: fill-box; transform-origin: center; animation: 0.16s linear infinite live-propeller; }
+.is-busy .part-tube { animation: 2.4s ease-in-out infinite live-tube; }
 .is-busy .live-codex { animation: 1.4s ease-in-out infinite live-codex; }
-.is-busy .live-cursor { animation: 1s cubic-bezier(0.3, 0, 0.2, 1) infinite live-cursor; }
-.is-busy .live-antigravity { animation: 1.3s ease-in-out infinite live-antigravity; }
-@keyframes live-all { 50% { transform: scale(1.12); } }
+.is-busy .part-beam-left { animation: 1.6s ease-in-out infinite live-beam; }
+.is-busy .part-beam-right { animation: 1.6s -0.8s ease-in-out infinite live-beam; }
+.is-busy .live-antigravity { animation: 1.8s ease-in-out infinite live-antigravity; }
+@keyframes live-sign { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.7); } }
 @keyframes live-claude { 0%, 100% { transform: translate(0, 0) rotate(0); } 20% { transform: translate(-2px, 1px) rotate(-9deg); } 40% { transform: translate(1px, -1px) rotate(5deg); } 60% { transform: translate(2px, 1px) rotate(-7deg); } 80% { transform: translate(4px, -2px) rotate(8deg); } }
 @keyframes live-codex { 0%, 100% { transform: scaleX(1); } 30% { transform: scaleX(0.55) translateY(-2px); } 55% { transform: scaleX(1.08) translateY(0); } 78% { transform: scaleX(0.94) rotate(-4deg); } }
-@keyframes live-copilot { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-4px) rotate(-9deg); } 50% { transform: translateY(0) rotate(0); } 58% { transform: translateY(1px) scaleY(0.55); } 66% { transform: translateY(0) scaleY(1); } 82% { transform: translateY(-3px) rotate(9deg); } }
-@keyframes live-gemini { 0%, 100% { transform: scale(1) rotate(0); } 35% { transform: scale(0.62) rotate(45deg); } 65% { transform: scale(1.22) rotate(90deg); } 85% { transform: scale(0.95) rotate(90deg); } }
-@keyframes live-cursor { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(5px, -5px); } 55% { transform: translate(-3px, 2px) scale(0.9); } }
-@keyframes live-antigravity { 0%, 100% { transform: translateY(1px); } 50% { transform: translateY(-7px) rotate(6deg); } }
+@keyframes live-copilot { 0%, 100% { transform: translate(-1px, 1px) rotate(3deg); } 50% { transform: translate(1px, -2px) rotate(-9deg); } }
+@keyframes live-propeller { 50% { transform: scaleY(0.15); } }
+@keyframes live-tube { 0%, 100% { transform: rotate(8deg); } 50% { transform: rotate(-24deg); } }
+@keyframes live-beam { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(0.2); opacity: 0; } }
+@keyframes live-antigravity { 0%, 100% { transform: translateY(1px) rotate(-3deg); } 50% { transform: translateY(-3px) rotate(4deg); } }
 .bubble { opacity: 0; }
 .worker.is-asking .bubble { opacity: 1; }
 .bubble circle { fill: var(--sheet); stroke: var(--ink); stroke-width: 2.5; }
@@ -229,8 +245,15 @@ input[type="radio"]:disabled { background: transparent; border-color: var(--rail
 .wagon-body { fill: var(--sheet); stroke: var(--ink); stroke-width: 2.5; transition: fill 0.4s; }
 .wagon-name { fill: var(--ink); font-family: var(--code-face); font-size: 12.5px; font-weight: 700; }
 .is-new .wagon-body, .is-updated .wagon-body { fill: #ffe28a; }
-.is-new .wagon-box { animation: load 0.6s cubic-bezier(0.3, 1.3, 0.6, 1) backwards; }
-@keyframes load { from { transform: translateY(-120px); opacity: 0; } }
+.wagon-floor { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+.crane { visibility: hidden; fill: none; stroke: var(--rail); stroke-width: 2.5; }
+.is-loading .wagon-flat { animation: roll-out 0.45s ease-out backwards; }
+.is-loading .wagon-box { animation: lower 0.95s var(--turn, 0ms) linear backwards; }
+.is-loading .crane { animation: hoist 1.5s var(--turn, 0ms) ease-in; }
+@keyframes roll-out { from { transform: translateX(90px); } }
+/* Down on the cable with a little sway, a touch on the floor, and still. */
+@keyframes lower { 0% { transform: translateY(-190px) rotate(-1.5deg); animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1); } 45% { transform: translateY(-52px) rotate(1.5deg); animation-timing-function: ease-in-out; } 78% { transform: translateY(0) rotate(0); } 88% { transform: translateY(-4px); } 100% { transform: translateY(0); } }
+@keyframes hoist { 0%, 66% { visibility: visible; transform: translateY(0); } 100% { visibility: visible; transform: translateY(-220px); } }
 .scene.is-dark { background: #3f5349; }
 .scene.is-dark :is(.station, .buffer) { opacity: 0.35; }
 .scene.is-dark .seam { stroke: #526a5e; }
@@ -248,7 +271,11 @@ input[type="radio"]:disabled { background: transparent; border-color: var(--rail
 .chat { flex: none; height: 14rem; margin-top: 0.6rem; padding: 0.2rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--desk-line) transparent; }
 .message { display: flex; margin-bottom: 0.7rem; animation: said 0.3s ease-out; }
 @keyframes said { from { transform: translateY(8px); opacity: 0; } }
-.message p { max-width: 46ch; }
+.message p { max-width: 46ch; white-space: pre-line; }
+/* The agent closes a step with the one command that comes next. */
+.next { display: block; margin-top: 0.35rem; color: var(--desk-soft); font-size: var(--small); animation: appear 0.2s backwards; }
+.next code { color: #fff; }
+@keyframes appear { from { opacity: 0; } }
 .from-you { justify-content: flex-end; }
 .from-you p { padding: 0.5rem 0.9rem; background: #dfe9e2; border-radius: 14px 14px 3px 14px; color: var(--ink); }
 .from-agent p { padding: 0.5rem 0.9rem; background: var(--desk-raised); border-radius: 14px 14px 14px 3px; }
@@ -275,9 +302,11 @@ input[type="radio"]:disabled { background: transparent; border-color: var(--rail
 .from-you .command { max-width: min(100%, 32rem); border-color: #dfe9e2; border-radius: 6px; overflow: clip; }
 .from-you .command code { padding: 0.55rem 0.9rem; }
 
-.answers { min-height: 13.2rem; margin-top: 0.6rem; padding-top: 0.8rem; border-top: 1px solid var(--desk-line); }
+.answers { min-height: 17.2rem; margin-top: 0.6rem; padding-top: 0.8rem; border-top: 1px solid var(--desk-line); }
 .answers:focus-visible { outline-offset: 5px; }
 .answers h4 { font-size: var(--base); }
+.hint:empty { display: none; }
+.hint { margin-top: 0.15rem; color: var(--desk-soft); font-size: var(--small); }
 .chip { display: inline-flex; align-items: center; gap: 0.45rem; margin-right: 0.4rem; padding: 0.1rem 0.7rem 0.1rem 0.5rem; background: #07130f; border-radius: 1rem; color: #fff; }
 .chip::before { content: ""; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--signal); }
 .chip-stop { --signal: #ff5a48; }
@@ -295,6 +324,20 @@ input[type="radio"]:disabled { background: transparent; border-color: var(--rail
 .answer.is-first:focus-visible { outline-color: #fff; }
 .answer.is-picked { background: #fff; border-color: #fff; color: var(--ink); }
 .effect { display: block; font-size: var(--small); }
+/* The guiding hand nudges three times and then rests. It taps when the ride plays by itself. */
+.is-guided { position: relative; }
+.answer.is-guided { padding-right: 4.2rem; }
+.hand { position: absolute; right: 0.7rem; bottom: -0.95rem; z-index: 2; width: 3.1rem; height: 3.45rem; overflow: visible; pointer-events: none; transform: rotate(-24deg); transform-origin: 38% 24%; animation: nudge 1.3s 0.3s ease-in-out 3; }
+.aside .hand { right: -2.2rem; width: 2.3rem; height: 2.6rem; bottom: -1.3rem; }
+.hand-glove, .hand-cuff { stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
+.hand-glove { fill: #fff; }
+.hand-cuff { fill: #ff7a6b; }
+.hand-ring { fill: none; stroke: var(--ink); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.is-picked .hand { animation: tap 0.5s ease-out; }
+.is-picked .hand-ring { animation: ring 0.6s 0.15s ease-out; }
+@keyframes nudge { 50% { transform: translate(0.55rem, 0.55rem) rotate(-24deg); } }
+@keyframes tap { 0% { transform: translate(0.6rem, 0.6rem) rotate(-24deg); } 45% { transform: rotate(-24deg) scale(0.86); } 100% { transform: rotate(-24deg); } }
+@keyframes ring { 0% { opacity: 1; transform: scale(0.4); } 100% { opacity: 0; transform: scale(2.4); } }
 .icon { flex: none; width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .asides { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 0.5rem; }
 .aside { min-height: 2.25rem; padding: 0; background: none; border: 0; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
@@ -324,7 +367,11 @@ input[type="radio"]:disabled { background: transparent; border-color: var(--rail
 .fineprint { margin-top: 0.9rem; font-size: var(--small); }
 
 @media (max-width: 40rem) {
-  .masthead ul { gap: 0 1.1rem; }
+  /* On a phone each icon stands above its name, so all links fit in one row. */
+  .masthead nav { width: 100%; }
+  .masthead ul { justify-content: space-between; gap: 0 0.5rem; }
+  .masthead nav a { flex-direction: column; gap: 0.15rem; font-size: 0.875rem; }
+  .masthead nav svg { width: 1.4rem; height: 1.4rem; }
   .hero { padding-block: 0.25rem 1rem; }
   .wants legend { float: none; width: 100%; }
   .wants label span { padding-inline: 0.85rem; }
@@ -340,6 +387,9 @@ input[type="radio"]:disabled { background: transparent; border-color: var(--rail
   .agent-head h3 { flex: none; }
   .agent-head label { min-width: 0; }
 }
+/* Room for the longest record, so the page below keeps its place while the ride plays. */
+@media (min-width: 40.01rem) and (max-width: 59.99rem) { .repo { min-height: 27.5rem; } .stops { flex-basis: 100%; } }
+@media (min-width: 40.01rem) and (max-width: 79.99rem) { .stops.is-long li:not([aria-current]) > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* The train stays in view while the answers below it are pressed. */
 @media (min-height: 45rem) {
   .scene { position: sticky; top: 0; z-index: 5; background: var(--tile); box-shadow: 0 2px 0 var(--ink); }
@@ -349,6 +399,26 @@ input[type="radio"]:disabled { background: transparent; border-color: var(--rail
 @media (max-width: 40rem) and (min-height: 45rem) {
   .scene, .scene svg { height: 12.5rem; }
   .panes :is(button, a, .chat, .answers) { scroll-margin-top: 14rem; }
+}
+
+/* On a small phone the scene and the chat get lower, so the first answer is in view as well. */
+@media (max-width: 40rem) and (max-height: 44.99rem) {
+  .scene, .scene svg { height: 9rem; }
+  .chat { height: 10.5rem; }
+}
+@media (max-width: 22.5rem) { .ride-buttons button { padding-inline: 0.55rem; white-space: nowrap; } .ride-buttons .primary { min-width: 5.6rem; } }
+/* A phone held sideways is wide and low: the scene gets lower, and the answers stand beside the chat. */
+@media (min-width: 40.01rem) and (max-height: 30rem) {
+  .ride { scroll-margin-top: 0; }
+  .ride-bar { flex-wrap: nowrap; padding-block: 0.25rem; }
+  .stops { flex-basis: auto; }
+  .stops li:not([aria-current]) > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .scene, .scene svg { height: 7.5rem; }
+  .agent { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 1rem; padding-block: 0.5rem; }
+  .chat { height: 9.5rem; margin-top: 0.3rem; }
+  .answers { grid-area: 1 / 2 / 3 / 3; min-height: 12.5rem; margin-top: 0; padding: 0 0 0 1rem; border-top: 0; border-left: 1px solid var(--desk-line); }
+  .answers > ul:not(.asides) { grid-template-columns: 1fr; gap: 0.35rem; }
+  .answer { min-height: 2.75rem; padding-block: 0.15rem; }
 }
 
 /* ---------- Reading: guarantees, install, commands ---------- */

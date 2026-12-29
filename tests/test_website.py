@@ -15,6 +15,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from xml.etree import ElementTree
 
+from devspec import __version__
 from devspec.definitions import COMMANDS
 from devspec.framework import ADAPTERS, host_files
 from scripts import build_website
@@ -72,6 +73,24 @@ class PlaygroundTests(unittest.TestCase):
                     blocked = BY_NAME[command][outcome].run == "blocked"
                     self.assertEqual(blocked, detail["kind"] == "stop")
                     self.assertEqual(blocked, "question" in detail and "answer" in detail)
+
+    def test_every_other_wording_replaces_words_that_exist(self) -> None:
+        def check(command: str, words: dict, where: str) -> None:
+            step = routes()["steps"][command]
+            with self.subTest(where):
+                self.assertLessEqual(set(words) - {"answer", "variants"}, {"agent", "say", "work", "outcomes"})
+                for outcome, changed in words.get("outcomes", {}).items():
+                    self.assertLessEqual(set(changed), set(step["outcomes"][outcome]) - {"kind"})
+            for name, variant in words.get("variants", {}).items():
+                self.assertNotIn("variants", variant)
+                check(command, variant, f"{where}, {name}")
+
+        for command, step in routes()["steps"].items():
+            for topic, words in step.get("topics", {}).items():
+                self.assertIn(topic, {"orders-export", "orders-rename"})
+                check(command, words, f"{command} about {topic}")
+            for name, words in step.get("variants", {}).items():
+                check(command, words, f"{command}, {name}")
 
     def test_every_scenario_follows_the_saved_next_action(self) -> None:
         for scenario in routes()["scenarios"]:
@@ -135,16 +154,13 @@ class PageTests(unittest.TestCase):
                     self.assertTrue(any(item.path.as_posix().startswith(path) for path in files), f"git add misses {item.path}")
                 self.assertLessEqual(set(files), set(re.search(r'all: \{ name: "[^"]+", files: "([^"]+)" \}', script).group(1).split()))
 
-    def test_every_agent_host_has_a_badge_and_the_page_claims_no_partnership(self) -> None:
+    def test_every_agent_host_has_a_fictional_picture_and_the_page_claims_no_partnership(self) -> None:
         agents = text_of("assets/ride.js").split("const AGENTS = {", 1)[1].split("\n  };", 1)[0]
-        self.assertEqual({"all", *ADAPTERS}, set(re.findall(r"^    (\w+): \{ letters: ", agents, re.MULTILINE)))
+        self.assertEqual({"all", *ADAPTERS}, set(re.findall(r"^    (\w+): \{ fill: .+ picture: \[", agents, re.MULTILINE)))
         self.assertIn("not affiliated with, sponsored by or endorsed by", self.source)
-        credits = text_of("assets/agents/credits.txt")
-        icons = re.findall(r'icon: "([^"]+)"', agents)
-        self.assertEqual({path.name for path in (SITE / "assets/agents").glob("*.svg")}, set(icons))
-        for icon in icons:
-            with self.subTest(icon=icon):
-                self.assertIn(icon, credits, "credit the owner of the icon")
+        self.assertIn("fictional and drawn for this site", self.source)
+        images = {path.name for path in SITE.rglob("*") if path.suffix in {".svg", ".png", ".jpg", ".gif", ".webp", ".ico"}}
+        self.assertEqual({"favicon.svg", "icon.png", "share.png"}, images, "show no logo of an agent host")
 
     def test_the_cli_commands_come_from_the_guides(self) -> None:
         script = text_of("assets/site.js")
@@ -227,10 +243,12 @@ class SearchTests(unittest.TestCase):
             output = Path(folder)
             build_website.build(output)
             links = {attrs["href"] for attrs in Page(text_of("index.html")).all("a") if not attrs["href"].startswith(("#", "https://"))}
-            self.assertEqual({"llms.txt", "llms-full.txt", "sitemap.md", "sitemap.xml", "robots.txt", "assets/agents/credits.txt"}, links)
+            self.assertEqual({"llms.txt", "llms-full.txt", "sitemap.md", "sitemap.xml", "robots.txt"}, links)
             for link in links:
                 self.assertTrue((output / link).is_file(), link)
             namespace = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+            built = (output / "index.html").read_text(encoding="utf-8")
+            self.assertEqual([__version__] * 2, re.findall(r'(?:<span data-version>v|"softwareVersion": ")([^<"]+)', built))
             sitemap = ElementTree.parse(output / "sitemap.xml").getroot()
             self.assertEqual([HOME], [node.text for node in sitemap.iter(f"{namespace}loc")])
             self.assertRegex(next(sitemap.iter(f"{namespace}lastmod")).text, r"^\d{4}-\d{2}-\d{2}$")

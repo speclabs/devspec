@@ -1,4 +1,4 @@
-/* Platform choices, install steps and copy buttons. Loaded before board.js. */
+/* Platform choices, install steps and copy buttons. Loaded before ride.js. */
 (() => {
   "use strict";
 

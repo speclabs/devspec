@@ -1,4 +1,4 @@
-"""Build the website: copy website/, join the guides into llms-full.txt, and date the sitemap."""
+"""Build the website: copy website/, fill in the version, join the guides into llms-full.txt, and date the sitemap."""
 
 from __future__ import annotations
 
@@ -40,6 +40,11 @@ def full_text() -> str:
     return "\n\n---\n\n".join(parts) + "\n"
 
 
+def version() -> str:
+    source = (ROOT / "src" / "devspec" / "__init__.py").read_text(encoding="utf-8")
+    return re.search(r'^__version__ = "([^"]+)"$', source, re.MULTILINE).group(1)
+
+
 def last_changed() -> str | None:
     """The date of the newest commit that touched the website, or None outside a Git checkout."""
     command = ["git", "log", "-1", "--format=%cs", "--", "website"]
@@ -51,6 +56,9 @@ def last_changed() -> str | None:
 
 def build(output: Path) -> None:
     shutil.copytree(SOURCE, output, dirs_exist_ok=True)
+    page = output / "index.html"
+    current = re.sub(r'(<span data-version>v|"softwareVersion": ")[^<"]+', rf"\g<1>{version()}", page.read_text(encoding="utf-8"))
+    page.write_text(current, encoding="utf-8", newline="\n")
     (output / "llms-full.txt").write_text(full_text(), encoding="utf-8", newline="\n")
     if date := last_changed():
         sitemap = output / "sitemap.xml"

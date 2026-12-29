@@ -8,6 +8,7 @@ on:
       - "website/**"
       - "docs/**"
       - "scripts/build_website.py"
+      - "src/devspec/__init__.py" # The page shows the version.
       - ".github/workflows/website.yml"
   workflow_dispatch:
 

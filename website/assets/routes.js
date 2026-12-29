@@ -119,9 +119,17 @@ window.DEVSPEC_ROUTES = {
     "extract": {
       "about": "reads the code",
       "does": "Records how an existing project works.",
-      "agent": "May I read, edit and test in this repository?",
       "prompt": "Your answer",
       "say": "",
+      "agent": "I'll read this repository and write down how it works. For later changes, may I also edit files and run the tests here?",
+      "work": [
+        "Look for earlier records",
+        "List the folders and projects"
+      ],
+      "then": [
+        "Read the code and the tests",
+        "Read the build and CI files"
+      ],
       "writes": [
         "project-context.md",
         "tech-stack.md",
@@ -132,60 +140,56 @@ window.DEVSPEC_ROUTES = {
       "outcomes": {
         "foundation-ready": {
           "kind": "go",
-          "label": "Yes, edit and test",
-          "said": "I read the code, the tests and the configuration, and recorded how the project works."
+          "label": "Yes, edit and run tests",
+          "said": "Done. I wrote down your stack, the folder layout, the conventions and the rules the code already follows. Skim them when you have a minute."
         },
         "evidence-blocked": {
           "kind": "stop",
-          "label": "You cannot see the billing module",
-          "said": "I saved the question. The work waits for the answer instead of going on with a guess.",
-          "question": "Where is the source of the billing module?",
-          "answer": "The billing module is in the orders-billing repository."
+          "label": "The billing code isn't in here",
+          "said": "Thanks, that explains the missing references. I wrote the question down and stopped, because I'd only be guessing about billing.",
+          "question": "Where does the billing code live?",
+          "answer": "In the orders-billing repository."
         }
-      },
-      "work": [
-        "Read what is recorded so far",
-        "Look for the access you allowed"
-      ],
-      "then": [
-        "Read the code and the tests",
-        "Read the configuration"
-      ]
+      }
     },
     "projectcontext": {
       "about": "the product",
       "does": "Records what the product is for and who uses it.",
-      "agent": "Who will use this, and what should it do for them?",
       "prompt": "Your answer",
       "say": "",
+      "agent": "Let's start with the product. Who is it for, and what should it help them do?",
+      "work": [
+        "Look for earlier records",
+        "Read the README"
+      ],
       "writes": [
         "project-context.md"
       ],
       "outcomes": {
         "foundation-updated": {
           "kind": "go",
-          "label": "Warehouse staff. It tracks the stock.",
-          "said": "The product is described. Next, the technology."
+          "label": "Our sales team. It keeps track of customers and orders.",
+          "said": "Got it. Every plan will start from that. Let's do the tech stack next."
         },
         "evidence-blocked": {
           "kind": "stop",
-          "label": "I have to ask someone",
-          "said": "I saved the question. The work waits for the answer instead of going on with a guess.",
-          "question": "Who approves a refund?",
-          "answer": "Managers approve refunds."
+          "label": "I need to ask someone first",
+          "said": "No problem. I wrote the question down and stopped here. I'd rather wait than guess.",
+          "question": "Who is allowed to delete a customer?",
+          "answer": "Only admins."
         }
-      },
-      "work": [
-        "Read what is recorded so far",
-        "Prepare the questions"
-      ]
+      }
     },
     "techstack": {
       "about": "the technology",
       "does": "Records the languages, frameworks and tools.",
-      "agent": "Which technology do you want to use?",
       "prompt": "Your answer",
       "say": "",
+      "agent": "What do you want to build it with? Tell me the language, the database and anything else that's already decided.",
+      "work": [
+        "Read project-context.md",
+        "Look for project files"
+      ],
       "writes": [
         "tech-stack.md"
       ],
@@ -193,349 +197,581 @@ window.DEVSPEC_ROUTES = {
         "foundation-updated": {
           "kind": "go",
           "label": ".NET 10 and PostgreSQL",
-          "said": "Every plan will use this technology. Next, the folders."
+          "said": "Good. I'll plan with .NET 10 and PostgreSQL, and ask before I bring in anything new."
         },
         "evidence-blocked": {
           "kind": "stop",
-          "label": "That is not decided yet",
-          "said": "I saved the question. The work waits for the answer instead of going on with a guess.",
-          "question": "Which database may we use?",
+          "label": "We haven't picked a database",
+          "said": "No problem. I wrote the question down and stopped here. I'd rather wait than guess.",
+          "question": "Which database can we use?",
           "answer": "PostgreSQL is approved."
         }
-      },
-      "work": [
-        "Read the product description",
-        "Prepare the questions"
-      ]
+      }
     },
     "codebase-structure": {
       "about": "the folders",
       "does": "Records where each part of the code belongs.",
-      "agent": "Where should each part of the code go?",
       "prompt": "Your answer",
       "say": "",
+      "agent": "How should we lay out the folders? For .NET I'd suggest src for the code and tests for the tests.",
+      "work": [
+        "Read tech-stack.md",
+        "Compare common .NET layouts"
+      ],
       "writes": [
         "codebase-structure.md"
       ],
       "outcomes": {
         "foundation-updated": {
           "kind": "go",
-          "label": "Code in src, tests in tests",
-          "said": "New files now have a known place. Next, the coding standards."
+          "label": "src and tests is fine",
+          "said": "Done. Every new file now has an obvious place to go."
         },
         "evidence-blocked": {
           "kind": "stop",
-          "label": "That is not decided yet",
-          "said": "I saved the question. The work waits for the answer instead of going on with a guess.",
+          "label": "We haven't agreed on that",
+          "said": "No problem. I wrote the question down and stopped here. I'd rather wait than guess.",
           "question": "Does the web client get its own repository?",
-          "answer": "The web client stays in this repository."
+          "answer": "No, it stays in this one."
         }
-      },
-      "work": [
-        "Read the technology",
-        "Prepare the questions"
-      ]
+      }
     },
     "coding-standards": {
       "about": "the conventions",
       "does": "Records the conventions every change follows.",
-      "agent": "Which conventions should every change follow?",
       "prompt": "Your answer",
       "say": "",
+      "agent": "Any conventions you want in every change? For example, where should input be validated?",
+      "work": [
+        "Read codebase-structure.md",
+        "Look for linter settings"
+      ],
       "writes": [
         "coding-standards.md"
       ],
       "outcomes": {
         "foundation-updated": {
           "kind": "go",
-          "label": "Validate inputs at the boundary",
-          "said": "Plans will cite this and reviews will check it. Last, the rules."
+          "label": "Validate input at the boundary",
+          "said": "Noted. I'll follow that when I build, and check for it when I review."
         },
         "evidence-blocked": {
           "kind": "stop",
           "label": "The team has to agree first",
-          "said": "I saved the question. The work waits for the answer instead of going on with a guess.",
-          "question": "Which naming convention do endpoints follow?",
-          "answer": "Endpoints use plural nouns."
+          "said": "No problem. I wrote the question down and stopped here. I'd rather wait than guess.",
+          "question": "Do endpoints use singular or plural names?",
+          "answer": "Plural, like /customers."
         }
-      },
-      "work": [
-        "Read the folder layout",
-        "Prepare the questions"
-      ]
+      }
     },
     "rules": {
       "about": "what always holds",
       "does": "Records the rules that must always hold.",
-      "agent": "What must always hold in this project?",
       "prompt": "Your answer",
       "say": "",
+      "agent": "Last one. What must always happen, however small the change is?",
+      "work": [
+        "Read coding-standards.md",
+        "Look for security rules"
+      ],
       "writes": [
         "rules.md"
       ],
       "outcomes": {
         "foundation-ready": {
           "kind": "go",
-          "label": "Every change needs a review",
-          "said": "The project is set up. You can ask for the first change."
+          "label": "Review every change and log every export",
+          "said": "Both are in rules.md now. That's the setup done, so tell me what you'd like to build first."
         },
         "evidence-blocked": {
           "kind": "stop",
-          "label": "I have to check with security",
-          "said": "I saved the question. The work waits for the answer instead of going on with a guess.",
-          "question": "Which accessibility level applies?",
-          "answer": "WCAG 2.2 level AA applies."
+          "label": "I need to check with security",
+          "said": "No problem. I wrote the question down and stopped here. I'd rather wait than guess.",
+          "question": "How long do we keep the audit log?",
+          "answer": "One year."
         }
-      },
-      "work": [
-        "Read the standards",
-        "Prepare the questions"
-      ]
+      }
     },
     "story": {
       "about": "what you want",
       "does": "Records the request. It plans nothing and builds nothing yet.",
-      "agent": "I will record this as a work item, numbered by today's date. Is that number fine?",
       "prompt": "Your answer",
-      "say": "Add customer export",
+      "say": "Add a CSV export to the customer list",
+      "agent": "Sure. I'll open a work item for this and call it 26122901-customer-export, after today's date. Is that OK, or do you have a ticket number?",
+      "work": [
+        "Read your request",
+        "Check for related work items",
+        "Find the next free number"
+      ],
       "writes": [
         "story.md"
       ],
-      "variants": {
-        "bug": {
-          "agent": "I take over the quickfix as a work item, with its proven cause. Is the next free number fine?"
-        }
-      },
       "outcomes": {
         "refinement-required": {
           "kind": "go",
-          "label": "Use that number",
-          "said": "The request is recorded. Nothing is planned or built yet."
+          "label": "That name is fine",
+          "said": "Your request is saved in story.md. I haven't planned anything or touched any code yet."
         }
       },
-      "work": [
-        "Read your request",
-        "Find the next free number"
-      ]
+      "variants": {
+        "bug": {
+          "agent": "I'll turn the quickfix into a work item and keep what we found out. Is 26122902-orders-export OK as the name?",
+          "work": [
+            "Read the quickfix record",
+            "Find the next free number"
+          ],
+          "outcomes": {
+            "refinement-required": {
+              "said": "The bug and its cause are in story.md now, so nobody has to find them again."
+            }
+          }
+        }
+      },
+      "topics": {
+        "orders-rename": {
+          "variants": {
+            "bug": {
+              "agent": "I'll turn the quickfix into a work item and keep what we found out. Is 26122902-orders-rename OK as the name?"
+            }
+          }
+        }
+      }
     },
     "refine": {
       "about": "open questions",
       "does": "Asks about anything unclear, then reads the result back to you.",
-      "agent": "One thing is unclear. How long must an export be kept?",
       "prompt": "Your answer",
       "say": "",
+      "agent": "One thing I can't find in the story or the code: how long should we keep the exported files? Your reports use 30 days, so I'd go with that.",
+      "work": [
+        "Read story.md",
+        "Read CustomersController.cs",
+        "Search for \"export\""
+      ],
       "writes": [
         "story.md",
         "decisions.md"
       ],
-      "variants": {
-        "gap": {
-          "agent": "One requirement was missing. Who may export customers?",
-          "answer": "Only managers"
-        },
-        "revision": {
-          "agent": "Should the JSON file hold the same fields as the CSV file?",
-          "answer": "Yes, the same fields",
-          "work": [
-            "Read the change request",
-            "Look for what is unclear"
-          ]
-        },
-        "bug": {
-          "agent": "Which orders may a manager export?",
-          "answer": "Only those of their own region"
-        }
-      },
       "outcomes": {
         "ready-for-planning": {
           "kind": "go",
-          "label": "Seven years",
-          "said": "I read the requirements back to you, and you confirmed them."
+          "label": "30 days is fine",
+          "said": "Thanks. To recap: a CSV download on the customer list that keeps the current filters, and files go after 30 days. If that's right, I'm ready to plan."
         },
         "material-blocker": {
           "kind": "stop",
-          "label": "I do not know yet",
-          "said": "I saved the question. The work waits for the answer instead of going on with a guess.",
-          "question": "How long must an export be kept?",
-          "answer": "The retention period is seven years."
+          "label": "I need to ask legal",
+          "said": "No problem. I wrote the question down and stopped here. I'd rather wait than guess.",
+          "question": "How long should we keep the exported files?",
+          "answer": "Legal says 30 days."
         }
       },
-      "work": [
-        "Read story.md",
-        "Compare it with the code",
-        "Look for what is unclear"
-      ]
+      "variants": {
+        "gap": {
+          "agent": "You're right, the story never says who can export. Should it be managers only, like the orders export?",
+          "answer": "Yes, managers only",
+          "work": [
+            "Read the open question",
+            "See how other exports do it"
+          ],
+          "outcomes": {
+            "ready-for-planning": {
+              "said": "Added. Only managers can export, and nobody else sees the button. Back to the plan."
+            }
+          }
+        },
+        "revision": {
+          "agent": "Should the JSON file have the same columns as the CSV? I'd say yes, then both can share one mapping.",
+          "answer": "Yes, same columns",
+          "work": [
+            "Read the change request",
+            "Compare it with revision 1"
+          ],
+          "outcomes": {
+            "ready-for-planning": {
+              "said": "Good. Revision 2 adds a JSON export with the same columns. Everything we agreed before still counts."
+            }
+          }
+        }
+      },
+      "topics": {
+        "orders-export": {
+          "agent": "We know why it broke, but not what the rule should be. Can managers export every order, or only the ones from their own region?",
+          "answer": "Only their own region",
+          "work": [
+            "Read story.md",
+            "Read ExportPolicy.cs",
+            "Look for the rule in the docs"
+          ],
+          "outcomes": {
+            "ready-for-planning": {
+              "said": "Clear. Managers export orders from their own region, and admins still get everything. If that's right, I'm ready to plan."
+            },
+            "material-blocker": {
+              "label": "I need to ask the sales lead",
+              "question": "Can managers export every order, or only the ones from their own region?",
+              "answer": "Only their own region."
+            }
+          },
+          "variants": {
+            "gap": {
+              "agent": "You're right, the story never says which columns we need. Should I use the ones from the orders table on screen?",
+              "answer": "Yes, those columns",
+              "outcomes": {
+                "ready-for-planning": {
+                  "said": "Added. The file gets the same columns as the orders table. Back to the plan."
+                }
+              }
+            }
+          }
+        },
+        "orders-rename": {
+          "agent": "The typo is in the public API too: the field is called \"oders\". If I just rename it, existing clients break. Shall we keep the old name for one more release?",
+          "answer": "Yes, keep both for one release",
+          "work": [
+            "Read story.md",
+            "Search for \"oders\"",
+            "Check who uses the API"
+          ],
+          "outcomes": {
+            "ready-for-planning": {
+              "said": "Good. The screens change now, the API gets the right name, and the old one stays for one release. If that's right, I'm ready to plan."
+            },
+            "material-blocker": {
+              "label": "I need to ask the API team",
+              "question": "Can we keep the old API name for one more release?",
+              "answer": "Yes, keep it for one release."
+            }
+          },
+          "variants": {
+            "gap": {
+              "agent": "You're right, the story skips the emails. Should I fix the order confirmation too?",
+              "answer": "Yes, fix that too",
+              "work": [
+                "Read the open question",
+                "Read the email templates"
+              ],
+              "outcomes": {
+                "ready-for-planning": {
+                  "said": "Added. The order confirmation is part of this now. Back to the plan."
+                }
+              }
+            },
+            "revision": {
+              "agent": "Which German word do you want on the screens? The menu already says \"Bestellungen\".",
+              "answer": "Use Bestellungen",
+              "outcomes": {
+                "ready-for-planning": {
+                  "said": "Good. Revision 2 fixes the German screens as well. Everything we agreed before still counts."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "tasks": {
       "about": "the plan",
       "does": "Writes the tasks, how each one is proven, and the files and names it will use.",
-      "agent": "The plan has 3 tasks, each with a check that proves it. Are these 3 names and 5 files right?",
       "prompt": "Your answer",
       "say": "",
+      "agent": "Here's the plan:\n1. Query that respects the filters\n2. GET /customers/export\n3. Export button on the list\nEach task has a test. It adds 3 names and touches 5 files. Look right?",
+      "work": [
+        "Read story.md and decisions.md",
+        "Look for code to reuse",
+        "Write the tasks and tests"
+      ],
       "writes": [
         "finalize.md",
         "tasks.md"
       ],
-      "variants": {
-        "correction": {
-          "agent": "I corrected the plan and left the finished tasks alone. Is it right now?",
-          "work": [
-            "Read what the plan was missing",
-            "Correct the plan"
-          ]
-        },
-        "revision": {
-          "agent": "Revision 2 adds one task. The finished ones stay. Are the new files and names right?"
-        }
-      },
       "outcomes": {
         "planned": {
           "kind": "go",
-          "label": "Yes, build it",
-          "said": "You saw the files and names before any code was written."
+          "label": "Yes, go ahead",
+          "said": "Great, the plan is saved in tasks.md. If I end up needing another file, I'll tell you why."
         },
         "plan-only-corrected": {
           "kind": "go",
-          "label": "Yes, and no code has to change",
-          "said": "Only the plan changed, so this goes straight back to the review."
+          "label": "Yes, and the code is fine as it is",
+          "said": "Good, then there's nothing to rebuild. It goes straight back to review."
         },
         "requirement-gaps-open": {
           "kind": "back",
-          "label": "We never said who may export",
-          "said": "That is an open requirement, so it goes back to the step that owns requirements."
+          "label": "Wait, who's allowed to export?",
+          "said": "Good catch, the story doesn't say. That's for you to decide, not for me to slip into a plan, so let's settle it first."
         },
         "requirement-found": {
           "kind": "back",
-          "label": "That is a new requirement",
-          "said": "New scope is a change request, not a correction."
+          "label": "Can it do JSON as well?",
+          "said": "It can, but that's new scope, so I won't hide it in a fix. Let's add it as a change request."
         },
         "material-blocker": {
           "kind": "stop",
-          "label": "I cannot decide that yet",
-          "said": "I saved the question. The work waits for the answer instead of going on with a guess.",
-          "question": "May the old mail column be removed?",
-          "answer": "Keep the mail column until the next release."
+          "label": "I need to check with security",
+          "said": "No problem. I wrote the question down and stopped here. I'd rather wait than guess.",
+          "question": "Can the file include email addresses?",
+          "answer": "Yes, email addresses are fine."
         },
         "correction-blocker": {
           "kind": "stop",
-          "label": "I cannot decide that yet",
-          "said": "I saved the question. The work waits for the answer instead of going on with a guess.",
-          "question": "Which check replaces the manual one?",
-          "answer": "Compare the file with a stored sample."
+          "label": "Not sure, let me check",
+          "said": "No problem. I wrote the question down and stopped here. I'd rather wait than guess.",
+          "question": "Should we cap an export at 100,000 rows?",
+          "answer": "Yes, cap it at 100,000 rows."
         }
       },
-      "work": [
-        "Read the requirements",
-        "Look for code to build on",
-        "Write the tasks and checks"
-      ]
+      "variants": {
+        "correction": {
+          "agent": "I closed the gap in the plan with one extra task and left the finished ones alone. Does it look right now?",
+          "work": [
+            "Read what the plan missed",
+            "Add the missing task"
+          ],
+          "outcomes": {
+            "planned": {
+              "label": "Yes, build it",
+              "said": "Great. I'll build only the extra task. The rest is done already."
+            }
+          }
+        },
+        "revision": {
+          "agent": "Revision 2 adds one task:\n4. JSON writer next to the CSV one\nTasks 1 to 3 stay as they are. It touches 2 more files. Look right?",
+          "work": [
+            "Read revision 2",
+            "Look for code to reuse",
+            "Add the new task and its test"
+          ]
+        }
+      },
+      "topics": {
+        "orders-export": {
+          "agent": "Here's the plan:\n1. Region check in ExportPolicy.cs\n2. Use it in all 5 endpoints\n3. Tests for managers and admins\nIt adds 2 names and touches 7 files. Look right?",
+          "outcomes": {
+            "requirement-gaps-open": {
+              "label": "Wait, which columns go in the file?"
+            }
+          }
+        },
+        "orders-rename": {
+          "agent": "Here's the plan:\n1. Fix the word on 3 screens\n2. Add \"orders\" to the API\n3. Mark \"oders\" as deprecated\nIt adds 1 name and touches 6 files. Look right?",
+          "outcomes": {
+            "requirement-gaps-open": {
+              "label": "Wait, what about our emails?"
+            },
+            "requirement-found": {
+              "label": "Can we fix the German screens too?",
+              "said": "We can, but that's new scope, so I won't hide it in a fix. Let's add it as a change request."
+            },
+            "material-blocker": {
+              "label": "I need to check with the API team",
+              "question": "Which release drops the old name?",
+              "answer": "Drop it in version 3."
+            },
+            "correction-blocker": {
+              "question": "Should partners get a notice first?",
+              "answer": "Yes, one month ahead."
+            }
+          },
+          "variants": {
+            "revision": {
+              "agent": "Revision 2 adds one task:\n4. Fix the word on the German screens\nTasks 1 to 3 stay as they are. It touches 2 more files. Look right?"
+            }
+          }
+        }
+      }
     },
     "implement": {
       "about": "the code",
       "does": "Builds the tasks one by one, then runs the full build and every test.",
-      "agent": "The tasks are built, and I ran the full build and every test.",
-      "prompt": "How did it go?",
+      "prompt": "You decide how it went",
       "say": "",
+      "agent": "All three tasks are coded, each with its own test. The full build and test run just finished.",
+      "work": [
+        "Task 1: filtered query",
+        "Task 2: export endpoint",
+        "Task 3: export button",
+        "Run the build and all tests"
+      ],
       "writes": [
         "implement.md",
         "your code",
         "tasks.md"
       ],
-      "variants": {
-        "rework": {
-          "agent": "The review reopened one task. I fixed it and ran every test again.",
-          "work": [
-            "Read the finding",
-            "Fix the reopened task",
-            "Run every test"
-          ]
-        },
-        "added": {
-          "agent": "The added task is built, and I ran every test again.",
-          "work": [
-            "Build the added task",
-            "Run every test"
-          ]
-        }
-      },
       "outcomes": {
         "implemented": {
           "kind": "go",
           "label": "Every test passes",
-          "said": "It is built and handed over. I do not approve my own work."
+          "said": "All 151 tests pass, 6 of them new, and I only touched the files in the plan. I wrote this code, so please review it in a fresh session."
         },
         "plan-correction": {
           "kind": "back",
-          "label": "The plan missed something",
-          "said": "The gap goes back to the plan. I do not patch over it in the code."
+          "label": "The plan missed a case",
+          "said": "An export with a million rows times out, and no task covers that. I stopped so we can fix the plan instead of patching around it."
         },
         "material-blocker": {
           "kind": "stop",
-          "label": "It needs a decision from you",
-          "said": "I saved the question. The work waits for the answer instead of going on with a guess.",
-          "question": "Which account runs the export job?",
-          "answer": "The reporting service account runs it."
+          "label": "It needs your decision",
+          "said": "I can't settle this one from the code, so I wrote the question down and stopped.",
+          "question": "Should we log exports that were refused?",
+          "answer": "Yes, log who tried and when."
         }
       },
-      "work": [
-        "Build task 1 of 3",
-        "Build task 2 of 3",
-        "Build task 3 of 3",
-        "Run every test"
-      ]
+      "variants": {
+        "rework": {
+          "agent": "I fixed what the review found and added a test for it. The full test run just finished.",
+          "work": [
+            "Read the finding",
+            "Write a test that shows it",
+            "Fix it",
+            "Run the build and all tests"
+          ],
+          "outcomes": {
+            "implemented": {
+              "said": "All 152 tests pass, and the new one covers what the review found. It's ready for another look."
+            }
+          }
+        },
+        "added": {
+          "agent": "The extra task is in, with its own test. The full test run just finished.",
+          "work": [
+            "Build the extra task",
+            "Run the build and all tests"
+          ],
+          "outcomes": {
+            "implemented": {
+              "said": "All 154 tests pass. The earlier tasks didn't have to change. Please review it in a fresh session."
+            }
+          }
+        }
+      },
+      "topics": {
+        "orders-export": {
+          "work": [
+            "Task 1: region check",
+            "Task 2: use it in 5 endpoints",
+            "Task 3: tests per role",
+            "Run the build and all tests"
+          ],
+          "outcomes": {
+            "plan-correction": {
+              "said": "Some managers look after two regions, and no task covers that. I stopped so we can fix the plan instead of patching around it."
+            }
+          }
+        },
+        "orders-rename": {
+          "work": [
+            "Task 1: 3 screens",
+            "Task 2: new API name",
+            "Task 3: deprecate the old one",
+            "Run the build and all tests"
+          ],
+          "outcomes": {
+            "plan-correction": {
+              "said": "A nightly report reads the old name as well, and no task covers that. I stopped so we can fix the plan instead of patching around it."
+            },
+            "material-blocker": {
+              "question": "Should using the old name log a warning?",
+              "answer": "Yes, log a warning."
+            }
+          }
+        }
+      }
     },
     "review": {
       "about": "a second look",
       "does": "Checks the change independently. It never edits code.",
-      "agent": "I did not build this, so I checked it with fresh eyes.",
-      "prompt": "How did it go?",
+      "prompt": "You decide how it went",
       "say": "",
-      "writes": [
-        "review.md"
-      ],
-      "variants": {
-        "again": {
-          "agent": "I checked the change again, for the same five things."
-        }
-      },
-      "outcomes": {
-        "accepted": {
-          "kind": "end",
-          "label": "The review accepts it",
-          "said": "The work item is complete. Only an accepted review can do that."
-        },
-        "rework-required": {
-          "kind": "back",
-          "label": "It finds a problem",
-          "said": "Only the task with the problem is reopened."
-        },
-        "plan-correction": {
-          "kind": "back",
-          "label": "The plan had no check for a rule",
-          "said": "The plan is corrected first, and then the work comes back here."
-        },
-        "blocked": {
-          "kind": "stop",
-          "label": "A manual check was not run",
-          "said": "Only a person can run this check, so the review waits for the result.",
-          "question": "Does the export open in the finance team's spreadsheet tool?",
-          "answer": "The export opens correctly."
-        }
-      },
+      "agent": "I didn't write this code, so I'm reading it cold. I compared it with the story, the plan and your rules, and ran the tests again.",
       "work": [
         "Scope",
         "Correctness",
         "Complexity",
         "Security",
         "Code quality"
-      ]
+      ],
+      "writes": [
+        "review.md"
+      ],
+      "outcomes": {
+        "accepted": {
+          "kind": "end",
+          "label": "It's good to go",
+          "said": "Approved. It does what the story asks, the tests pass and I found nothing to fix. This work item is complete."
+        },
+        "rework-required": {
+          "kind": "back",
+          "label": "There's a bug",
+          "said": "Found one bug: the export ignores the country filter. Only task 1 reopens, everything else stays done."
+        },
+        "plan-correction": {
+          "kind": "back",
+          "label": "A rule was never checked",
+          "said": "Your rules say every export gets logged, but the plan has no check for that. Let's fix the plan first."
+        },
+        "blocked": {
+          "kind": "stop",
+          "label": "One check needs a person",
+          "said": "I can't open Excel from here, and the plan asks for that check. Could you try it and tell me how it went?",
+          "question": "Does the file open correctly in Excel?",
+          "answer": "Passed. It opens fine."
+        }
+      },
+      "variants": {
+        "again": {
+          "agent": "Back for another look. I started with what was open last time, then went through the whole change again.",
+          "outcomes": {
+            "accepted": {
+              "said": "Approved. What I flagged last time is fixed, and I found nothing new. This work item is complete."
+            },
+            "rework-required": {
+              "said": "Nearly there. One bug left: the last page of results is missing from the file. Only that task reopens."
+            }
+          }
+        }
+      },
+      "topics": {
+        "orders-export": {
+          "outcomes": {
+            "rework-required": {
+              "said": "Found one bug: a manager without a region still gets every order. Only task 1 reopens, everything else stays done."
+            }
+          }
+        },
+        "orders-rename": {
+          "outcomes": {
+            "rework-required": {
+              "said": "Found one bug: the print view still says \"Oders\". Only task 1 reopens, everything else stays done."
+            },
+            "plan-correction": {
+              "said": "Your rules ask for a changelog entry with every API change, but the plan has no check for that. Let's fix the plan first."
+            },
+            "blocked": {
+              "said": "I can't judge the printed page from here, and the plan asks for that check. Could you look at it and tell me how it went?",
+              "question": "Does the printed page look right?",
+              "answer": "Passed. It looks right."
+            }
+          },
+          "variants": {
+            "again": {
+              "outcomes": {
+                "rework-required": {
+                  "said": "Nearly there. One bug left: the page title in the browser tab still has the typo. Only that task reopens."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "clarify": {
       "about": "one answer",
       "does": "Records your answer and resumes the step that was blocked.",
-      "agent": "",
       "prompt": "Your answer",
       "say": "",
+      "agent": "",
+      "work": [],
       "writes": [
         "decisions.md"
       ],
@@ -543,97 +779,120 @@ window.DEVSPEC_ROUTES = {
         "decision-resolved": {
           "kind": "go",
           "label": "",
-          "said": "Your answer is saved. The step carries on where it stopped."
+          "said": "Thanks, that's on record now. I'll pick up right where I stopped."
         }
-      },
-      "work": []
+      }
     },
     "changerequest": {
       "about": "a change",
       "does": "Adds a requirement after planning, or closes work nobody wants anymore.",
-      "agent": "Does JSON export belong to this work item?",
       "prompt": "Your answer",
-      "say": "Add JSON export",
+      "say": "Also support JSON export",
+      "agent": "This fits the work we already have open, so I'd add it there as revision 2. OK?",
+      "work": [
+        "Read {id}",
+        "Check if the request belongs to it"
+      ],
       "writes": [
         "story.md",
         "decisions.md"
       ],
-      "variants": {
-        "drop": {
-          "agent": "Shall I close this work item? Its records stay in Git.",
-          "answer": "Yes, close it"
-        }
-      },
       "outcomes": {
         "related-change-accepted": {
           "kind": "back",
-          "label": "Yes, add it",
-          "said": "It joins as revision 2 and runs through the same steps. What is built stays."
+          "label": "Yes, add it there",
+          "said": "Added as revision 2. What's built stays, and only the new part goes through the steps again."
         },
         "withdrawn": {
           "kind": "end",
-          "label": "No, drop all of it",
-          "said": "The work item is closed with your reason. Its records stay, and no code is reverted."
+          "label": "Actually, cancel all of it",
+          "said": "Closed, with your reason on record. I haven't reverted any code, so what's there is yours to keep or remove."
         }
       },
-      "work": [
-        "Read the open work item"
-      ]
+      "variants": {
+        "drop": {
+          "agent": "Want me to close {id}? The records stay in Git, so you can always look back.",
+          "answer": "Yes, close it",
+          "work": [
+            "Read {id}"
+          ],
+          "outcomes": {
+            "withdrawn": {
+              "said": "Closed, with your reason on record. No code was written for it, so there's nothing to undo."
+            }
+          }
+        }
+      },
+      "topics": {
+        "orders-rename": {
+          "say": "Also fix the German screens"
+        }
+      }
     },
     "investigate": {
       "about": "find the cause",
       "does": "Reproduces a bug and proves its cause. It never fixes the bug.",
-      "agent": "I reproduced it: managers get error 403. Then I tested one possible cause at a time.",
-      "prompt": "How did it go?",
-      "say": "Orders export fails for managers",
+      "prompt": "You decide how it went",
+      "say": "Managers can't export orders since Tuesday's release",
+      "agent": "I tried the export as a manager and as an admin, then went through Tuesday's changes one at a time.",
+      "work": [
+        "Try the export as a manager",
+        "Read Tuesday's changes",
+        "Test one cause at a time"
+      ],
       "writes": [
         "quickfix.md"
       ],
-      "variants": {
-        "again": {
-          "agent": "That cause is ruled out, so I tested the next one.",
-          "work": [
-            "Rule out the last cause",
-            "Test the next one"
-          ]
-        }
-      },
       "outcomes": {
         "cause-proven": {
           "kind": "go",
-          "label": "The cause is proven, the fix is small",
-          "said": "The cause is proven, not guessed. The fix starts from it."
+          "label": "Found it, and the fix is small",
+          "said": "Found it. ExportPolicy.cs line 42 only lets admins through. I changed that one line in a copy and the export worked. Your code is untouched."
         },
         "routed": {
           "kind": "back",
-          "label": "The cause is proven, the fix is wide",
-          "said": "This is too big for a quick fix, so it becomes a work item."
+          "label": "Found it, but the fix is big",
+          "said": "Found it, but it isn't a small fix. Five endpoints share that permission check, and changing it changes who sees what. Let's make it a work item."
         },
         "evidence-needed": {
           "kind": "stop",
-          "label": "It works for me",
-          "said": "I cannot see the failure here, so I need something only you can get.",
-          "question": "Which error does the manager see?",
-          "answer": "The page shows error 403."
+          "label": "It works on my side",
+          "said": "It works with every account I tried, so I'm missing something. I'd rather ask than guess.",
+          "question": "What does the manager see when it fails?",
+          "answer": "An error page that says 403."
         },
         "closed-without-fix": {
           "kind": "end",
-          "label": "It is meant to work that way",
-          "said": "There is nothing to fix. The record keeps the evidence."
+          "label": "It's meant to work that way",
+          "said": "It's not a bug. Tuesday's release limits exports to admins on purpose, and rules.md says so. I noted that and closed the record."
         }
       },
-      "work": [
-        "Reproduce the failure",
-        "Narrow it down",
-        "Test one cause at a time"
-      ]
+      "variants": {
+        "again": {
+          "agent": "I crossed the first cause off the list and tested the next one: how a manager's region is looked up.",
+          "work": [
+            "Cross off the first cause",
+            "Test the next one"
+          ],
+          "outcomes": {
+            "cause-proven": {
+              "said": "This one holds. The lookup fails for managers with two regions. I fixed only that in a copy and the export worked. Your code is untouched."
+            }
+          }
+        }
+      }
     },
     "quickfix": {
       "about": "fix and prove",
       "does": "Makes one small change and proves it.",
-      "agent": "I wrote a check that fails, made the change, and ran the check again.",
-      "prompt": "How did it go?",
-      "say": "Fix the misspelled Orders label",
+      "prompt": "You decide how it went",
+      "say": "The Orders page title says \"Oders\"",
+      "agent": "I wrote a test for the title, watched it fail, and then fixed the word.",
+      "work": [
+        "Write a test that fails",
+        "Fix the title",
+        "Run the test again"
+      ],
       "writes": [
         "quickfix.md",
         "your code"
@@ -641,100 +900,132 @@ window.DEVSPEC_ROUTES = {
       "outcomes": {
         "complete": {
           "kind": "end",
-          "label": "The check passes",
-          "said": "Fixed and proven. The record says what changed."
+          "label": "The test passes now",
+          "said": "Fixed. The title says \"Orders\", the new test passes and so do the other 145. I changed one file, Orders.razor."
         },
         "cause-disproved": {
           "kind": "back",
-          "label": "The check still fails",
-          "said": "The recorded cause was wrong, so the search starts again."
+          "label": "It still fails",
+          "said": "Still a 403, even after three tries, so we were wrong about the cause. I'm going back to looking for it."
         },
         "routed": {
           "kind": "back",
-          "label": "It is bigger than it looked",
-          "said": "I undid my edits. This needs a work item."
+          "label": "It's bigger than it looked",
+          "said": "The same typo is in the public API and a report, so this isn't a quick fix anymore. I undid my edit. Let's make it a work item."
         },
         "material-blocker": {
           "kind": "stop",
-          "label": "It needs a decision from you",
-          "said": "I saved the question. The work waits for the answer instead of going on with a guess.",
-          "question": "Is the label Orders or Order list?",
-          "answer": "The label is Orders."
+          "label": "It needs your decision",
+          "said": "I can't settle this one from the code, so I wrote the question down and stopped.",
+          "question": "Should the title be \"Orders\" or \"Order list\"?",
+          "answer": "Make it \"Orders\"."
         }
       },
-      "work": [
-        "Write a check that fails",
-        "Make the change",
-        "Run the check again"
-      ]
+      "variants": {
+        "cause": {
+          "agent": "I checked that it still fails, fixed the cause we found, and ran the same test again.",
+          "work": [
+            "Check that it still fails",
+            "Fix the cause we found",
+            "Run the test again"
+          ],
+          "outcomes": {
+            "complete": {
+              "said": "Fixed. Managers can export orders again, and a new test makes sure it stays that way. All 146 tests pass."
+            },
+            "routed": {
+              "said": "Four more endpoints depend on this check, so this isn't a quick fix anymore. I undid my edit. Let's make it a work item."
+            },
+            "material-blocker": {
+              "question": "Should managers with read-only access export too?",
+              "answer": "No, only managers who can edit."
+            }
+          }
+        }
+      }
     },
     "commit": {
       "about": "save it",
       "does": "Writes clear messages and commits. It never pushes.",
-      "agent": "The changes have two purposes, so I make two commits.",
-      "prompt": "How did it go?",
+      "prompt": "You decide how it went",
       "say": "",
+      "agent": "There are two things in here: the export and a small cleanup. I'll commit them separately.",
+      "work": [
+        "Read the diff",
+        "Look for secrets and stray files",
+        "Group the changes"
+      ],
       "writes": [],
       "outcomes": {
         "committed": {
           "kind": "go",
-          "label": "Both commits are made",
-          "said": "Committed. The work item itself did not move."
+          "label": "Both commits are in",
+          "then": [
+            "Commit the cleanup",
+            "Commit the export"
+          ],
+          "said": "Done. Nothing is pushed yet.\n7be03d5 refactor: share the CSV writer\na41f9c2 feat: add customer export"
         }
-      },
-      "work": [
-        "Read every change",
-        "Group them by purpose"
-      ]
+      }
     },
     "pullrequest": {
       "about": "share it",
       "does": "Pushes the branch and opens one pull request. It never merges.",
-      "agent": "I push the branch and write the title, the description and the evidence.",
-      "prompt": "How did it go?",
+      "prompt": "You decide how it went",
       "say": "",
+      "agent": "The checks pass and the branch is pushed. I wrote a description with the test results in it.",
+      "work": [
+        "Run the checks",
+        "Push the branch",
+        "Write the description"
+      ],
       "writes": [],
       "outcomes": {
         "opened": {
           "kind": "go",
-          "label": "The pull request is open",
-          "said": "Now your team reviews and merges it."
+          "label": "The pull request opens",
+          "then": [
+            "Open the pull request"
+          ],
+          "said": "It's open: \"Add customer export\", with 2 commits. Your team takes it from here. I never merge."
         },
         "text-provided": {
           "kind": "go",
-          "label": "I am not signed in",
-          "said": "Here is the text to paste yourself. Come back after the merge."
+          "label": "It can't sign in to GitHub",
+          "then": [
+            "Put the text in the chat"
+          ],
+          "said": "I'm not signed in to GitHub here, so here's the title and description to paste. Come back once it's merged."
         }
-      },
-      "work": [
-        "Push the branch",
-        "Collect the evidence",
-        "Write the description"
-      ]
+      }
     },
     "postmerge": {
       "about": "tidy up",
       "does": "Pulls the default branch and deletes the merged branches.",
-      "agent": "The pull request is merged. I switch to main, pull, and look for merged branches.",
-      "prompt": "How did it go?",
+      "prompt": "You decide how it went",
       "say": "",
+      "agent": "Your pull request is merged. I'm switching to main, pulling, and looking for branches we can delete.",
+      "work": [
+        "Check that it was merged",
+        "Look for uncommitted changes"
+      ],
       "writes": [],
       "outcomes": {
         "synced": {
           "kind": "end",
-          "label": "The old branch is gone",
-          "said": "Everything is up to date. You are ready for the next change."
+          "label": "Everything is clean",
+          "then": [
+            "Switch to main and pull",
+            "Delete the merged branch"
+          ],
+          "said": "You're on the latest main. I deleted customer-export because it's merged. Its last commit was a41f9c2, if you ever want it back."
         },
         "not-synced": {
           "kind": "end",
-          "label": "I have uncommitted changes",
-          "said": "I deleted nothing. Commit or set aside your changes, then run this again."
+          "label": "There are uncommitted changes",
+          "said": "You still have uncommitted changes, so I stopped and deleted nothing. Commit them or set them aside, then run this again."
         }
-      },
-      "work": [
-        "Check that it was merged",
-        "Switch to main and pull"
-      ]
+      }
     }
   },
   "scenarios": [
