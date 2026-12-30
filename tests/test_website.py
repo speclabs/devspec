@@ -138,6 +138,15 @@ class PageTests(unittest.TestCase):
                 self.assertEqual(f"/devspec-{example}", html.unescape(found.group(2)))
                 self.assertIn(f"/devspec-{example}", self.guides)
 
+    def test_the_cheat_prompts_match_the_guide(self) -> None:
+        guide = (REPO / "docs" / "cheat-prompts.md").read_text(encoding="utf-8")
+        prompts = re.findall(r"^```text\n(.*?)\n```$", guide, re.DOTALL | re.MULTILINE)
+        shown = re.findall(r'<code id="prompt-[^"]+"[^>]*>(.*?)</code>', self.source, re.DOTALL)
+        self.assertTrue(prompts)
+        self.assertEqual(prompts, [html.unescape(prompt) for prompt in shown])
+        checked = re.search(r"checked on (\d+ \w+ \d{4})", guide).group(1)
+        self.assertIn(f">{checked}</time>", self.source)
+
     def test_every_agent_host_can_be_chosen(self) -> None:
         radios = {attrs["value"] for attrs in self.page.all("input") if attrs.get("name") == "host"}
         self.assertEqual({"all", *ADAPTERS}, radios)
