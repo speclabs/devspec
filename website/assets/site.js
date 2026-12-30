@@ -191,12 +191,12 @@
     status.textContent = "";
     if (!done) {
       getSelection().selectAllChildren(source);
-      status.textContent = "Copying is blocked here. The command is selected, so press Ctrl+C or Command+C.";
+      status.textContent = "Copying is blocked here. The text is selected, so press Ctrl+C or Command+C.";
     }
     const label = button.firstChild;
     label.data = done ? "Copied" : "Selected";
     button.classList.toggle("is-copied", done);
-    if (done) requestAnimationFrame(() => { status.textContent = `Copied: ${text}`; });
+    if (done) requestAnimationFrame(() => { status.textContent = text.length > 300 ? "Copied the whole prompt" : `Copied: ${text}`; });
     clearTimeout(timers.get(button));
     timers.set(button, setTimeout(() => {
       label.data = "Copy";

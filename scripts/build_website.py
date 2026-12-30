@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "website"
 BLOB = "https://github.com/speclabs/devspec/blob/main/"
 GUIDES = (
-    "quickstart", "workflows", "how-to", "command-examples", "setup-python", "setup-winget",
+    "quickstart", "workflows", "how-to", "command-examples", "cheat-prompts", "setup-python", "setup-winget",
     "setup-homebrew", "manual-copy", "setup-lifecycle", "upgrade", "versioning",
 )
 

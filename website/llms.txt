@@ -19,6 +19,7 @@ Facts to get right:
 - [Choose a command](https://raw.githubusercontent.com/speclabs/devspec/main/docs/workflows.md): which command fits which situation, and what every route guarantees
 - [How-to guides](https://raw.githubusercontent.com/speclabs/devspec/main/docs/how-to.md): tasks from start to finish: features, fixes, blockers, reviews, pull requests
 - [Command examples](https://raw.githubusercontent.com/speclabs/devspec/main/docs/command-examples.md): a first prompt for every command, repository access choices, and tracker intake
+- [Cheat prompts](https://raw.githubusercontent.com/speclabs/devspec/main/docs/cheat-prompts.md): longer prompts for a whole job, such as setting up a project with model preferences
 - [Install with Python](https://raw.githubusercontent.com/speclabs/devspec/main/docs/setup-python.md): uvx, uv and pipx on Windows, macOS and Linux
 - [Install with WinGet](https://raw.githubusercontent.com/speclabs/devspec/main/docs/setup-winget.md): Windows without Python
 - [Install with Homebrew](https://raw.githubusercontent.com/speclabs/devspec/main/docs/setup-homebrew.md): not available yet

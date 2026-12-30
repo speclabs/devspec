@@ -26,7 +26,7 @@ A first prompt for every command. Copy one, change the words after the command, 
 | `/devspec-pullrequest` | A change is ready to share. | `/devspec-pullrequest` |
 | `/devspec-postmerge` | Your pull requests were merged. | `/devspec-postmerge` |
 
-The [how-to guides](how-to.md) show the options of each command.
+The [how-to guides](how-to.md) show the options of each command. For a longer job in one prompt, see [Cheat prompts](cheat-prompts.md).
 
 ## Confirm repository scope before every command
 

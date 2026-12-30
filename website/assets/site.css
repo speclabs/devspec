@@ -172,6 +172,15 @@ input[type="radio"]:disabled { background: transparent; border-color: var(--rail
   .command-list li { grid-template-columns: 11.5rem minmax(0, 1fr) minmax(0, 1.55fr); align-items: center; }
 }
 
+/* ---------- Cheat prompts ---------- */
+
+.prompts { padding-block: 0 5.5rem; }
+.prompts h3 { margin-top: 2rem; }
+.prompts p { max-width: 70ch; margin-top: 0.7rem; }
+.prompts .command { margin-block: 1.25rem; }
+/* A prompt is long, so it scrolls in its own box. */
+.prompts .command code { max-height: 24rem; overflow: auto; overflow-wrap: anywhere; }
+
 /* ---------- Questions ---------- */
 
 .faq { padding-block: 4.5rem 5rem; background: var(--sheet); border-top: 2px solid var(--ink); }

@@ -36,6 +36,7 @@ Open `http://localhost:8000`. After a change, build again and reload the page.
 |---|---|
 | A transition in `devspec/contracts/` | The same transition in `routes.js`, and the examples when their route changes |
 | A command, or its example in `docs/` | The command list in `index.html` |
+| A prompt in `docs/cheat-prompts.md` | The same prompt in `index.html`, and the date its model names were checked in both |
 | An agent host | The choices in `index.html`, `HOSTS` in `site.js`, and a picture in `scene.js` |
 | A guide in `docs/` that is new or renamed | `GUIDES` in `scripts/build_website.py`, `llms.txt`, and `sitemap.md` |
 | An answer under Questions | The same answer in the structured data at the top of `index.html` |
