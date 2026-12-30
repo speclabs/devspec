@@ -100,3 +100,5 @@ Run the tests with `uv run python -m unittest discover -s tests`. The [website g
 ## License
 
 devspec is released under the [Apache License 2.0](https://github.com/speclabs/devspec/blob/main/LICENSE).
+
+Designed and built with love in India by Vikram Reddy for agentic developers around the world.
