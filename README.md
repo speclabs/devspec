@@ -1,5 +1,8 @@
 # devspec
 
+[![PyPI downloads per month](https://img.shields.io/pypi/dm/devspec?label=PyPI%20downloads)](https://pypistats.org/packages/devspec)
+[![Windows downloads](https://img.shields.io/github/downloads/speclabs/devspec/devspec.exe?label=Windows%20downloads)](https://github.com/speclabs/devspec/releases)
+
 devspec gives AI coding agents a repeatable way to plan, build, and review changes. Everything it records is a Git-tracked file in `devspec/`, so a teammate or a new session can pick up the work without the chat history.
 
 [Try the workflows in your browser](https://speclabs.github.io/devspec/) before you install anything.
