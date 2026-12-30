@@ -95,8 +95,12 @@ Once the CLI is installed, type `devspec` instead of `uvx devspec@latest`.
 
 ## Contribute
 
+The [contributing guide](https://github.com/speclabs/devspec/blob/main/CONTRIBUTING.md) explains how to open a pull request. Every contributor signs the [Contributor License Agreement](https://github.com/speclabs/devspec/blob/main/CLA.md) once, on their first pull request.
+
 Run the tests with `uv run python -m unittest discover -s tests`. The [website guide](https://github.com/speclabs/devspec/blob/main/website/README.md) explains how to change the website. Maintainers release with the [release guide](https://github.com/speclabs/devspec/blob/main/packaging/README.md).
 
 ## License
 
 devspec is released under the [Apache License 2.0](https://github.com/speclabs/devspec/blob/main/LICENSE).
+
+Designed and built with love in India by Vikram Reddy for agentic developers around the world.
