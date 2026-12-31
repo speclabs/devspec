@@ -91,7 +91,7 @@ Once the CLI is installed, type `devspec` instead of `uvx devspec@latest`.
 | Find the right command | [Choose a command](https://github.com/speclabs/devspec/blob/main/docs/workflows.md) |
 | Follow a task from start to finish | [How-to guides](https://github.com/speclabs/devspec/blob/main/docs/how-to.md) |
 | Copy a first prompt for any command | [Command examples](https://github.com/speclabs/devspec/blob/main/docs/command-examples.md) |
-| Set up a project with model preferences in one prompt | [Cheat prompts](https://github.com/speclabs/devspec/blob/main/docs/cheat-prompts.md) |
+| Set up a project, or choose models and effort, in one prompt | [Cheat prompts](https://github.com/speclabs/devspec/blob/main/docs/cheat-prompts.md) |
 | Upgrade a project to the newest version | [Upgrade in three steps](https://github.com/speclabs/devspec/blob/main/docs/upgrade.md) |
 | Check an installation, or add or remove an agent host | [Manage an installation](https://github.com/speclabs/devspec/blob/main/docs/setup-lifecycle.md) |
 | See what changed | Release notes for [1.1.0](https://github.com/speclabs/devspec/blob/main/docs/releases/1.1.0.md), [1.0.1](https://github.com/speclabs/devspec/blob/main/docs/releases/1.0.1.md), and [1.0.0](https://github.com/speclabs/devspec/blob/main/docs/releases/1.0.0.md), and the [changelog](https://github.com/speclabs/devspec/blob/main/CHANGELOG.md) |
