@@ -17,7 +17,7 @@ The website is one page. The guides are Markdown files in the repository.
 - [Choose a command](https://github.com/speclabs/devspec/blob/main/docs/workflows.md): which command fits which situation, and what every route guarantees
 - [How-to guides](https://github.com/speclabs/devspec/blob/main/docs/how-to.md): tasks from start to finish: features, fixes, blockers, reviews, pull requests
 - [Command examples](https://github.com/speclabs/devspec/blob/main/docs/command-examples.md): a first prompt for every command, repository access choices, and tracker intake
-- [Cheat prompts](https://github.com/speclabs/devspec/blob/main/docs/cheat-prompts.md): longer prompts for a whole job, such as setting up a project with model preferences
+- [Cheat prompts](https://github.com/speclabs/devspec/blob/main/docs/cheat-prompts.md): longer prompts for a whole job, such as setting up a project, or choosing models and effort
 - [Install with Python](https://github.com/speclabs/devspec/blob/main/docs/setup-python.md): uvx, uv and pipx on Windows, macOS and Linux
 - [Install with WinGet](https://github.com/speclabs/devspec/blob/main/docs/setup-winget.md): Windows without Python
 - [Install with Homebrew](https://github.com/speclabs/devspec/blob/main/docs/setup-homebrew.md): not available yet
