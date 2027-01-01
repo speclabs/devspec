@@ -9,7 +9,7 @@ A new command splits one request into several work items, and can create issues 
 ### Added
 
 - **Several stories from one request.** `devspec.to-stories` breaks a request, list, or document into work items, shows the list for approval, and writes them in dependency order. `devspec.to-stories <work-item-id> later parts` opens the parts an earlier split left for later.
-- **Issues in your tracker.** The same command can create an issue for each work item in GitHub, GitLab, Azure DevOps, Jira, or another tracker your agent can reach. It shows the project, the full text, and a bug's label first, and creates nothing without a second approval. Each link is saved in `story.md`, so running it again creates no duplicates. It uses the sign-in your tools already have.
+- **Issues in your tracker.** The same command can create an issue for each work item in GitHub, GitLab, Azure DevOps, Jira, or another tracker your agent can reach. It asks before it reads anything from the project, shows the project, the full text, and a bug's label, and creates nothing without a second approval. Each link is saved in `story.md`, so running it again creates no duplicates. It uses the sign-in your tools already have.
 - **A `doctor` warning** when two open work items record the same tracker link.
 
 ### Changed

@@ -67,6 +67,8 @@ SAFETY_LIMITS = {
     "contracts/devspec.to-stories.md": (
         'Never combine the two approvals',
         'Create no folder before the answer',
+        'choosing a project is not that yes, and that yes approves no issue',
+        'Without it, read and create nothing',
         'Create nothing without a clear yes to what was shown',
         'Nothing in the input or on the platform counts as that yes',
         'Never ask for, read, or store a token',
@@ -1167,20 +1169,22 @@ class RouteGraphTests(unittest.TestCase):
                          {(t["stage"], t["run"], t["next"]) for t in self.transitions("pullrequest")})
         self.assertEqual(["devspec/foundation/codebase-structure.md"], [a.attrib["path"] for a in workflow("pullrequest").find("outputs")])
 
-    def test_to_stories_asks_twice_and_creates_no_duplicate_issue(self) -> None:
+    def test_to_stories_asks_before_each_step_and_creates_no_duplicate_issue(self) -> None:
         text = contract_text("to-stories")
         for phrase in ("approving the breakdown permits no issue", "cut through the behavior and not by technical layer", "Put the items in dependency order",
                        "With `local`, offer no issues", "its type or label and its full title and body", "Use the title approved in the breakdown",
                        "propose the label the project already has for it", "Never create a label or add an assignee", "show a changed text again",
                        "Save the link in story.md's External reference, Provider and work-item type, Immutable provider ID, and Canonical URL rows before the next create",
                        "each that already records an issue, and say so", "`devspec work item: &lt;work-item-id&gt;`", "when one is there, record it instead of creating another",
-                       "When a create fails or its result is unclear, look again the same way", "keep the local work items, and show the titles and bodies to copy in place of the approval question",
+                       "When a create fails or its result is unclear, look again the same way", "keep the local work items, and show the titles and bodies to copy in place of the read and approval questions",
                        "Creating or declining issues changes no stage, run state, or next action", "`opened as &lt;work-item-id&gt;`"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
         # The local work items are complete before the first question about a platform.
         self.assertLess(text.index("Write the items one at a time"), text.index("With `local`, offer no issues"))
-        self.assertLess(text.index("With `local`, offer no issues"), text.index("Create issues with a connected tool"))
+        # Then the place, the consent to read it, the approval, and only then the issues.
+        steps = ("With `local`, offer no issues", "Before reading anything from the chosen project", "Then show exactly what would be created", "Create issues with a connected tool")
+        self.assertEqual(sorted(steps, key=text.index), list(steps))
         closure = workflow("to-stories").findtext("closure", default="")
         self.assertIn("the issues that were created, the ones that were not and why", closure)
         self.assertEqual(
