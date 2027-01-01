@@ -50,7 +50,7 @@ devspec.refine records only the technical constraints that change behavior or sc
 
 ## Open Requirement Gaps
 
-Intake records what the source supplies and lists every remaining requirement gap here. devspec.changerequest adds the gaps a change request leaves open, and devspec.tasks adds a requirement gap its readiness check exposes. Raised by is devspec.story, devspec.refine, a CR-### ID, or devspec.tasks (devspec.finalize in records older than devspec 1.0); an entry older than this column was raised by devspec.story. devspec.refine queues each open entry as a material question and clears it. A change request also adds the work already built, as one `resolved` entry to be verified; devspec.tasks plans that verification.
+Intake records what the source supplies and lists every remaining requirement gap here. devspec.changerequest adds the gaps a change request leaves open, and devspec.tasks adds a requirement gap its readiness check exposes. Raised by is devspec.story, devspec.to-stories, devspec.refine, a CR-### ID, or devspec.tasks (devspec.finalize in records older than devspec 1.0); an entry older than this column was raised by devspec.story. devspec.refine queues each open entry as a material question and clears it. A change request also adds the work already built, as one `resolved` entry to be verified; devspec.tasks plans that verification.
 
 | ID | Gap | Dimension | Raised by | Status | Resolution or skip reason |
 |---|---|---|---|---|---|

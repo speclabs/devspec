@@ -18,7 +18,7 @@ A new command splits one request into several work items, and can create issues 
 - **A signed-in CLI works for intake.** `devspec.story` can read a tracker item through `gh`, `glab`, or `az boards`, and no longer needs an MCP tool. It still asks before it reads.
 - **One or several.** `devspec.story` takes in one work item; `devspec.to-stories` splits work into several, or publishes work items to a tracker. When a `devspec.story` request holds several independent items, its report names the command that opens the others together.
 - **Later parts are not forgotten.** Withdrawing a work item now lists its later parts, as an accepted review does. Both name only the parts that no work item has opened yet.
-- **One place for work-item names and numbers.** The rules moved from `devspec.story` to `devspec/protocols/work-item-record.xml`, and did not change.
+- **One place for work-item names and numbers.** The rules moved from `devspec.story` to `devspec/protocols/work-item-record.xml`. The only change is that a number is offered once when two choices give the same one.
 
 ## 1.1.0 - 2026-12-30
 

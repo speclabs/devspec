@@ -1204,6 +1204,21 @@ class RouteGraphTests(unittest.TestCase):
         self.assertIn(("one-item", "devspec.story"), {(t["outcome"], t["next"]) for t in self.transitions("to-stories")})
         self.assertIn("Leave the current-work-item context as it is", contract_text("to-stories"))
 
+    def test_story_commands_leave_no_question_or_next_step_open(self) -> None:
+        # story loads repo-access, which asks its own questions; its closed question list must allow them.
+        self.assertIn("ask only what another rule here or a loaded protocol requires", contract_text("story"))
+        self.assertIn("the repo-access protocol's questions", contract_text("story"))
+        text = contract_text("to-stories")
+        for phrase in ("a run that creates no work item does not ask it", "unless both give the same numbers", "the first one that waits on no open work item",
+                       "recommend that earlier work item's saved next action instead", "A work item it waits on that gets no issue is named by its work-item ID",
+                       "only as `another work item` when it was left out as a security weakness"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+        self.assertIn("Offer a number that two of them give only once", protocol_text("work-item-record"))
+        self.assertIn("story.md's Open Requirement Gaps table, whichever command raised it", contract_text("refine"))
+        template = (REPO / "devspec/work-items/_template/story.md").read_text(encoding="utf-8")
+        self.assertIn("Raised by is devspec.story, devspec.to-stories, devspec.refine", template)
+
     def test_work_item_names_numbers_and_recorded_links_are_defined_once(self) -> None:
         self.assertEqual({"story", "to-stories"}, loaders("work-item-record"))
         for name in ("story", "to-stories"):
