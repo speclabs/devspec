@@ -1170,7 +1170,8 @@ class RouteGraphTests(unittest.TestCase):
     def test_to_stories_asks_twice_and_creates_no_duplicate_issue(self) -> None:
         text = contract_text("to-stories")
         for phrase in ("approving the breakdown permits no issue", "cut through the behavior and not by technical layer", "Put the items in dependency order",
-                       "With `local`, offer no issues", "its full title and body", "show a changed text again",
+                       "With `local`, offer no issues", "its type or label and its full title and body", "Use the title approved in the breakdown",
+                       "propose the label the project already has for it", "Never create a label or add an assignee", "show a changed text again",
                        "Save the link in story.md's External reference, Provider and work-item type, Immutable provider ID, and Canonical URL rows before the next create",
                        "each that already records an issue, and say so", "`devspec work item: &lt;work-item-id&gt;`", "when one is there, record it instead of creating another",
                        "When a create fails or its result is unclear, look again the same way", "keep the local work items, and show the titles and bodies to copy in place of the approval question",

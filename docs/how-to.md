@@ -43,7 +43,7 @@ When only findings remain that do not stop acceptance, the review asks you to ac
 1. Run `/devspec-to-stories Add CSV export, fix the login timeout, and archive old orders`. You can also name a document, such as `/devspec-to-stories docs/backlog.md`.
 2. Check the list: the stories, their folder names, and which one waits on which. Correct it, or approve it. The agent then writes each one to `devspec/work-items/`, in the order they depend on each other.
 3. Choose where they go: only in devspec, or also as issues in GitHub, GitLab, Azure DevOps, Jira, or another tracker your agent can reach.
-4. For issues, you see the project and the full text of each one. Nothing is created until you approve it. If you say no, your work items stay as they are.
+4. For issues, you see the project, the full text of each one, and the label a bug would get. Nothing is created until you approve it. If you say no, your work items stay as they are.
 5. Run the `/devspec-refine <work-item-id>` command it recommends. The work item you were on stays the current one.
 
 | You want | Type |
