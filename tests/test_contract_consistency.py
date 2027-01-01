@@ -1173,7 +1173,7 @@ class RouteGraphTests(unittest.TestCase):
                        "With `local`, offer no issues", "its full title and body", "show a changed text again",
                        "Save the link in story.md's External reference, Provider and work-item type, Immutable provider ID, and Canonical URL rows before the next create",
                        "each that already records an issue, and say so", "`devspec work item: &lt;work-item-id&gt;`", "when one is there, record it instead of creating another",
-                       "When a create fails or its result is unclear, look again the same way", "keep the local work items, and show the titles and bodies to copy",
+                       "When a create fails or its result is unclear, look again the same way", "keep the local work items, and show the titles and bodies to copy in place of the approval question",
                        "Creating or declining issues changes no stage, run state, or next action", "`opened as &lt;work-item-id&gt;`"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
@@ -1214,7 +1214,7 @@ class RouteGraphTests(unittest.TestCase):
                        "only as `another work item` when it was left out as a security weakness"):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
-        self.assertIn("Offer a number that two of them give only once", protocol_text("work-item-record"))
+        self.assertIn("Offer equal numbers once, even as the only choice", protocol_text("work-item-record"))
         self.assertIn("story.md's Open Requirement Gaps table, whichever command raised it", contract_text("refine"))
         template = (REPO / "devspec/work-items/_template/story.md").read_text(encoding="utf-8")
         self.assertIn("Raised by is devspec.story, devspec.to-stories, devspec.refine", template)
