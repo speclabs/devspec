@@ -20,6 +20,9 @@ Do this once per project. [Get started](quickstart.md) explains each step.
 | Small and low risk, such as a wrong label | `/devspec-quickfix` |
 | Broken, and nobody knows why | `/devspec-investigate → /devspec-quickfix`, or `/devspec-investigate → /devspec-story` when the fix is wider |
 | Anything bigger, such as a new export API | `/devspec-story → /devspec-refine → /devspec-tasks → /devspec-implement → /devspec-review` |
+| Several changes in one request | `/devspec-to-stories → /devspec-refine`, then the rest of that route for each story |
+
+**One or several?** `/devspec-story` takes in one work item. `/devspec-to-stories` splits work into several, or publishes work items to a tracker.
 
 **Which size is it?** Use a quickfix for one localized change. Use a work item for anything that touches a public contract, stored data, security, several concerns, or a risk nobody has settled. For a small work item, add `through: implement` to run every step before the review in one go, such as `/devspec-story Add CSV export through: implement`.
 

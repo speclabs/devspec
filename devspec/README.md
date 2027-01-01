@@ -13,6 +13,7 @@ devspec records how this project is planned, built, and reviewed with a coding a
 | Make a small, low-risk change | `quickfix` |
 | Find out why something is broken | `investigate`, then `quickfix` or `story` |
 | Make any bigger change | `story`, `refine`, `tasks`, `implement`, `review` |
+| Split a big request into several work items, or create issues for them in your tracker | `to-stories` |
 | Answer the question that blocks a step | `clarify` |
 | Add a requirement after planning, or drop the work | `changerequest` |
 | Understand code, or review a branch | `walkthrough`, `peerreview` |

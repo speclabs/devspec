@@ -72,7 +72,7 @@
      "name": "What is devspec?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "devspec is a free, open-source, spec-driven workflow for AI coding agents. It adds 21 commands to your agent host, and each one does a single step, such as settling requirements, planning, building or reviewing. Every step writes its result to a file in your repository."
+      "text": "devspec is a free, open-source, spec-driven workflow for AI coding agents. It adds 22 commands to your agent host, and each one does a single step, such as settling requirements, planning, building or reviewing. Every step writes its result to a file in your repository."
      }
     },
     {
@@ -391,8 +391,13 @@ git commit -m "Add devspec"</code><button type="button" class="copy" data-copy="
     <ul class="command-list">
       <li>
         <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.story.md">story</a></h4>
-        <p>A feature, bug or migration needs a work item.</p>
+        <p>Takes in one work item: a feature, bug or migration.</p>
         <div class="command"><code id="example-story" data-devspec="story Add CSV export for warehouse stock with manager authorization.">/devspec-story Add CSV export for warehouse stock with manager authorization.</code><button type="button" class="copy" data-copy="example-story">Copy<span class="vh"> the story example</span></button></div>
+      </li>
+      <li>
+        <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.to-stories.md">to-stories</a></h4>
+        <p>Splits work into several work items, or publishes work items to a tracker.</p>
+        <div class="command"><code id="example-to-stories" data-devspec="to-stories Add CSV export, fix the login timeout, and archive old orders">/devspec-to-stories Add CSV export, fix the login timeout, and archive old orders</code><button type="button" class="copy" data-copy="example-to-stories">Copy<span class="vh"> the to-stories example</span></button></div>
       </li>
       <li>
         <h4><a href="https://github.com/speclabs/devspec/blob/main/devspec/contracts/devspec.refine.md">refine</a></h4>
@@ -550,7 +555,7 @@ Never delete `gh-pages` or a release or version branch, such as `v3.5.x`, even w
       <div class="faq-list">
         <details open>
           <summary><h3>What is devspec?</h3></summary>
-          <p>devspec is a free, open-source, spec-driven workflow for AI coding agents. It adds 21 commands to your agent host, and each one does a single step, such as settling requirements, planning, building or reviewing. Every step writes its result to a file in your repository.</p>
+          <p>devspec is a free, open-source, spec-driven workflow for AI coding agents. It adds 22 commands to your agent host, and each one does a single step, such as settling requirements, planning, building or reviewing. Every step writes its result to a file in your repository.</p>
         </details>
         <details>
           <summary><h3>Which AI coding agents does it work with?</h3></summary>

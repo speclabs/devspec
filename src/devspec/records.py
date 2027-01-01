@@ -395,6 +395,18 @@ def _number(folder: Path) -> str:
     return match.group(1) if match else ""
 
 
+def _tracker_link(folder: Path) -> str:
+    """The tracker link an open work item records, in a form that compares equal for the same item."""
+    meta, story = folder / "meta.md", folder / "story.md"
+    state = read_text(meta) or "" if meta.is_file() else ""
+    # A new work item may take up the link of a closed one, and an early-release item cannot continue.
+    if front_matter(state).fields.get("stage") in TERMINAL_STAGES or _is_legacy_work_item(state):
+        return ""
+    row = re.search(r"^\|[ \t]*Canonical URL[ \t]*\|([^|\r\n]*)\|", read_text(story) or "" if story.is_file() else "", re.MULTILINE)
+    link = re.search(r"https?://[^\s<>()\[\]`]+", row.group(1)) if row else None
+    return link.group(0).split("#")[0].rstrip("/").lower() if link else ""
+
+
 def record_warnings(root: Path) -> list[str]:
     """Problems a person should look at that do not stop a command."""
     warnings: list[str] = []
@@ -411,6 +423,14 @@ def record_warnings(root: Path) -> list[str]:
     for kind, folders in (("work-item", work_item_folders(root)), ("quickfix", quickfix_folders(root))):
         numbers = [number for number in map(_number, folders) if number]
         warnings.extend(f"{kind} number {number} is used by more than one folder; name the full folder to select one" for number in _repeated(numbers))
+    links: dict[str, list[str]] = {}
+    for folder in work_item_folders(root):
+        link = _tracker_link(folder)
+        if link:
+            links.setdefault(link, []).append(folder.name)
+    for link, names in sorted(links.items()):
+        if len(names) > 1:
+            warnings.append(f"open work items {', '.join(names)} record the same tracker link {link}; if that is not on purpose, keep one and withdraw the others")
     for name in ID_TABLES:
         path = root / name
         text = read_text(path) if path.is_file() else None

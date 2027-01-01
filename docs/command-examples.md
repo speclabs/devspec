@@ -10,7 +10,8 @@ A first prompt for every command. Copy one, change the words after the command, 
 | `/devspec-codebase-structure` | Folders, module boundaries, or integrations need recording. | `/devspec-codebase-structure Add a layout for the database repository: solution → sqlproj → dbo/Tables, Stored Procedures, and MigrationScripts.` |
 | `/devspec-coding-standards` | A coding or screen convention needs recording. | `/devspec-coding-standards Validate command inputs at the boundary; source: user directive` |
 | `/devspec-rules` | An engineering, security, or business rule must always hold. | `/devspec-rules Require pull-request review, secret scanning, and OWASP controls with test evidence.` |
-| `/devspec-story` | A feature, bug, or migration needs a work item. | `/devspec-story Add CSV export for warehouse stock with manager authorization.` |
+| `/devspec-story` | You have one feature, bug, or migration to take in. | `/devspec-story Add CSV export for warehouse stock with manager authorization.` |
+| `/devspec-to-stories` | Work needs splitting into several work items, or publishing to a tracker. | `/devspec-to-stories Add CSV export, fix the login timeout, and archive old orders` |
 | `/devspec-refine` | A story needs its open questions answered. | `/devspec-refine Analyze export limits, authorization behavior, and CSV compatibility.` |
 | `/devspec-tasks` | A refined story needs its plan, or the plan needs correcting. | `/devspec-tasks` |
 | `/devspec-implement` | A plan is ready to build, a review asked for rework, or a new name needs changing. | `/devspec-implement` or `/devspec-implement Rename add_customer to register_customer` |
@@ -54,9 +55,9 @@ The scaffold is the `devspec/` folder with your records.
 
 Keep one record per change. See [Work across several repositories](how-to.md#work-across-several-repositories).
 
-## Intake from MCP providers
+## Start from a tracker item
 
-When your agent host has an authenticated connector for GitHub, Azure DevOps, Jira, GitLab, or another tracker, give `/devspec-story` one link or ID:
+When your agent host has a connector for GitHub, Azure DevOps, Jira, GitLab, or another tracker, or `gh`, `glab`, or `az boards` is signed in, give `/devspec-story` one link or ID:
 
 ```text
 /devspec-story https://github.com/acme/orders/issues/42
@@ -66,6 +67,8 @@ When your agent host has an authenticated connector for GitHub, Azure DevOps, Ji
 /devspec-story https://dev.azure.com/acme/commerce/_workitems/edit/12345
 ```
 
-It asks before it reads the item, shows what it found, and asks again before it creates the work item. It never changes anything in the tracker.
+It asks before it reads the item, shows what it found, and asks again before it creates the work item. When an open work item already has that link, it names that one and asks whether to continue with it or open another, such as the backend and frontend parts of one issue. `/devspec-story` never changes anything in the tracker.
+
+To go the other way, from work items to issues, see [Split a request into several stories](how-to.md#split-a-request-into-several-stories).
 
 Before a team enables a connector, copy `devspec/foundation/_template/provider-integrations.md` to `devspec/foundation/provider-integrations.md` and record the approved hosts there. Never put a password or token in a devspec file.

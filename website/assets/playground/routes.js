@@ -110,6 +110,12 @@ window.DEVSPEC_ROUTES = {
       {"outcome": "targeted-update-complete", "stage": "foundation", "run": "active", "next": "return-to-caller"},
       {"outcome": "evidence-blocked", "stage": "foundation", "run": "blocked", "next": "devspec.clarify"}
     ],
+    "to-stories": [
+      {"outcome": "stories-created", "stage": "refinement", "run": "active", "next": "devspec.refine"},
+      {"outcome": "one-item", "stage": "caller", "run": "active", "next": "devspec.story"},
+      {"outcome": "issues-created", "stage": "caller", "run": "active", "next": "return-to-caller"},
+      {"outcome": "nothing-created", "stage": "caller", "run": "active", "next": "return-to-caller"}
+    ],
     "walkthrough": [
       {"outcome": "explained", "stage": "caller", "run": "active", "next": "return-to-caller"},
       {"outcome": "not-explained", "stage": "caller", "run": "active", "next": "return-to-caller"}

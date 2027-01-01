@@ -18,5 +18,5 @@ To correct one record that has become outdated, run a targeted update of the com
 | `_template/workflows.md` | `workflows.md` | `devspec.projectcontext` or `devspec.extract` |
 | `_template/workflow-rules.md` | `workflow-rules.md` | `devspec.rules`, `devspec.extract`, or reusable business/validation-decision promotion |
 | `_template/extraction-state.md` | `extraction-state.md` | `devspec.extract` |
-| `_template/provider-integrations.md` | `provider-integrations.md` | `devspec.story`, for a provider work item |
+| `_template/provider-integrations.md` | `provider-integrations.md` | `devspec.story`, for a provider work item, or `devspec.to-stories`, to create issues |
 | `_template/preferences.md` | `preferences.md` | `devspec.techstack`, `devspec.extract`, or the visual-samples protocol's first question |
