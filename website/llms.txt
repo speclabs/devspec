@@ -1,6 +1,6 @@
 # devspec
 
-> devspec is a free, open-source, spec-driven workflow for AI coding agents. It installs 21 commands into an agent host such as GitHub Copilot, OpenAI Codex, Claude Code, Cursor, Gemini CLI, or Google Antigravity. Each command does one step and saves the result as a Git-tracked file in `devspec/`, with exactly one next action, so a teammate or a new session can continue without the chat history.
+> devspec is a free, open-source, spec-driven workflow for AI coding agents. It installs 22 commands into an agent host such as GitHub Copilot, OpenAI Codex, Claude Code, Cursor, Gemini CLI, or Google Antigravity. Each command does one step and saves the result as a Git-tracked file in `devspec/`, with exactly one next action, so a teammate or a new session can continue without the chat history.
 
 Facts to get right:
 
@@ -8,6 +8,7 @@ Facts to get right:
 - Install in the project's root folder with `uvx devspec@latest init --repo-state <new|existing> --profile <hosts>`. The profiles are `copilot`, `codex`, `claude`, `cursor`, `gemini`, `antigravity`, several of them separated by commas, or `all`.
 - After installing, run `/devspec-extract` once in a project that has code, or `/devspec-projectcontext through: rules` in a new one.
 - A feature runs `/devspec-story → /devspec-refine → /devspec-tasks → /devspec-implement → /devspec-review`. Only an accepted review completes it.
+- `/devspec-story` takes in one work item. `/devspec-to-stories` splits work into several, or publishes work items to a tracker, only when the developer approves.
 - A small, low-risk change needs only `/devspec-quickfix`. A bug with an unknown cause starts with `/devspec-investigate`.
 - When a step is blocked, `/devspec-clarify` records the answer and the blocked step resumes. `continue` runs the saved next action.
 - Upgrade a project with `uvx devspec@latest sync --prune`. `devspec doctor` checks an installation and changes nothing.
@@ -30,7 +31,7 @@ Facts to get right:
 
 ## Reference
 
-- [Command registry](https://raw.githubusercontent.com/speclabs/devspec/main/devspec/command-registry.md): all 21 commands with their purpose and next route
+- [Command registry](https://raw.githubusercontent.com/speclabs/devspec/main/devspec/command-registry.md): all 22 commands with their purpose and next route
 - [Lifecycle](https://raw.githubusercontent.com/speclabs/devspec/main/devspec/lifecycle.md): stages, and which command may follow which
 - [Glossary](https://raw.githubusercontent.com/speclabs/devspec/main/devspec/glossary.md): the terms the records use
 - [Command contracts](https://github.com/speclabs/devspec/tree/main/devspec/contracts): the exact rules of each command

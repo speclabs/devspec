@@ -10,7 +10,8 @@ Purpose and next route are the contract's own `<purpose>` and `<transition next>
 | `devspec.codebase-structure` | Capture or customize owned source roots, repository layouts, module boundaries, integrations, and repository access. | `devspec.coding-standards`, `return-to-caller`, `devspec.clarify` |
 | `devspec.coding-standards` | Capture concise, reusable coding and UI conventions, followable examples, and anti-patterns from source evidence, developer-defined standards, or repeated review findings. | `devspec.rules`, `return-to-caller`, `devspec.clarify` |
 | `devspec.rules` | Capture non-negotiable engineering, security, compliance, delivery, and accessibility rules. | `devspec.story`, `return-to-caller`, `devspec.clarify` |
-| `devspec.story` | Create one concise work-item intake from a request or provider reference. | `devspec.refine`, `devspec.changerequest`, `return-to-caller` |
+| `devspec.story` | Create exactly one concise work-item intake from a request or provider reference. | `devspec.refine`, `devspec.changerequest`, `return-to-caller` |
+| `devspec.to-stories` | Break a request, list, or document into several work items, and create tracker issues for them only when the developer approves. | `devspec.refine`, `devspec.story`, `return-to-caller` |
 | `devspec.refine` | Make one draft story buildable through scoped review and material questions. | `devspec.tasks`, `devspec.clarify` |
 | `devspec.clarify` | Resolve one active blocker and resume its originating stage. | `resume-origin`, `devspec.refine`, `devspec.changerequest` |
 | `devspec.changerequest` | Append one related post-planning requirement without rewriting history, or withdraw a work item the developer drops. | `devspec.refine`, `devspec.story`, `return-to-caller`, `none` |

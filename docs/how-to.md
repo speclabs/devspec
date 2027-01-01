@@ -6,7 +6,7 @@ Type `/devspec-<command>` in every agent host. The one exception is Codex, where
 
 | Goal | Guides |
 |---|---|
-| Build | [Deliver a feature](#deliver-a-feature) · [Answer the refinement questions](#answer-the-refinement-questions) · [Try a new screen](#try-a-new-screen-before-it-is-planned) · [Check files and names](#check-files-and-names-before-the-code-is-written) · [Attach a file](#attach-a-mockup-document-or-email) · [Compare screen choices](#compare-screen-choices-with-samples) · [Work across repositories](#work-across-several-repositories) |
+| Build | [Deliver a feature](#deliver-a-feature) · [Split a request](#split-a-request-into-several-stories) · [Answer the refinement questions](#answer-the-refinement-questions) · [Try a new screen](#try-a-new-screen-before-it-is-planned) · [Check files and names](#check-files-and-names-before-the-code-is-written) · [Attach a file](#attach-a-mockup-document-or-email) · [Compare screen choices](#compare-screen-choices-with-samples) · [Work across repositories](#work-across-several-repositories) |
 | Fix | [Make a small fix](#make-a-small-fix) · [Find the cause of a bug](#find-the-cause-of-a-bug) |
 | Continue or change course | [Continue](#continue-current-work-without-an-id) · [Resolve a blocker](#resolve-a-blocker) · [Add a requirement](#add-a-requirement-after-planning) · [Drop a work item](#drop-a-work-item) |
 | Read and review | [Understand code](#understand-code-before-you-change-it) · [Review a pull request](#review-a-branch-or-a-pull-request) |
@@ -17,7 +17,7 @@ Type `/devspec-<command>` in every agent host. The one exception is Codex, where
 
 ### Deliver a feature
 
-1. **Open a work item:** `/devspec-story Add customer export API with authorization`. It records what you asked for. To start from a tracker item, give its link instead; see [Intake from MCP providers](command-examples.md#intake-from-mcp-providers).
+1. **Open a work item:** `/devspec-story Add customer export API with authorization`. It records what you asked for. To start from a tracker item, give its link instead; see [Start from a tracker item](command-examples.md#start-from-a-tracker-item).
 2. **Settle the requirements:** `/devspec-refine`. It asks about anything unclear, then reads the result back to you with everything it assumed.
 3. **Plan:** `/devspec-tasks`. It writes how each part will be proven and the ordered tasks, then shows the [files and names](#check-files-and-names-before-the-code-is-written) it is going to use. A step that cannot be undone needs your approval.
 4. **Build:** `/devspec-implement`. It builds the tasks one by one, runs the project's own build and full tests on the whole change, opens each changed screen, and lists what differs from the plan.
@@ -36,11 +36,31 @@ When only findings remain that do not stop acceptance, the review asks you to ac
 
 **Going back:** a command that finds a gap sends the work to the step that owns it, and names the command to run. To correct a plan before any task has started, run `/devspec-tasks` again.
 
+### Split a request into several stories
+
+`/devspec-story` takes in one work item. `/devspec-to-stories` splits work into several, or publishes work items to a tracker.
+
+1. Run `/devspec-to-stories Add CSV export, fix the login timeout, and archive old orders`. You can also name a document, such as `/devspec-to-stories docs/backlog.md`.
+2. Check the list: the stories, their folder names, and which one waits on which. Correct it, or approve it. The agent then writes each one to `devspec/work-items/`, in the order they depend on each other.
+3. Choose where they go: only in devspec, or also as issues in GitHub, GitLab, Azure DevOps, Jira, or another tracker your agent can reach.
+4. For issues, you see the project and the full text of each one. Nothing is created until you approve it. If you say no, your work items stay as they are.
+5. Run the `/devspec-refine <work-item-id>` command it recommends. The work item you were on stays the current one.
+
+| You want | Type |
+|---|---|
+| No question about issues | `/devspec-to-stories local` and your request |
+| Issues in a tracker you already know | `/devspec-to-stories to: github` and your request |
+| Issues for work items you already have | `/devspec-to-stories <work-item-id> <work-item-id>` |
+| One new story published as an issue | `/devspec-to-stories to: github` and the story |
+| The later parts of a work item opened together | `/devspec-to-stories <work-item-id> later parts` |
+
+Each issue's link is saved in its `story.md`, and a work item that has one is skipped, so you can run the command again. When creating stops part way, the report lists which issues exist, which do not, and the command that finishes the rest. It uses the sign-in your tools already have, and never edits, assigns, or closes an issue. To start from an issue that already exists, use `/devspec-story` with its link. A story about a security weakness gets no issue unless you ask for it by name.
+
 ### Answer the refinement questions
 
 - **You do not know an answer.** Say so, and say who does. The agent goes on with the other questions and lists what is still open. Run `/devspec-clarify` when you have the answer.
 - **You want to go faster.** Say `take your recommendations for the rest`. You still get the read-back to correct.
-- **The request is too big for one review.** The agent offers to build the most useful part first and lists the others in `story.md`, each with the request that opens it.
+- **The request is too big for one review.** The agent offers to build the most useful part first and lists the others in `story.md`, each with the request that opens it. `/devspec-to-stories <work-item-id> later parts` opens them all.
 
 ### Try a new screen before it is planned
 

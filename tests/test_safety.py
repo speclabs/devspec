@@ -557,6 +557,26 @@ class DoctorRecordTests(SafetyTestCase):
         self.assertIn("quickfix number 9 is used by more than one folder", warnings)
         self.assertEqual(0, self.cli("doctor")[0], "a duplicate ID stops no command")
 
+    def test_open_work_items_with_the_same_tracker_link_are_reported(self) -> None:
+        def item(name: str, link: str, stage: str = "refinement") -> None:
+            final = stage in ("complete", "withdrawn")
+            folder = self.target / "devspec/work-items" / name
+            folder.mkdir(parents=True)
+            (folder / "meta.md").write_text(f"---\nid: {name}\nstage: {stage}\nrun: {'complete' if final else 'active'}\nnext: {'none' if final else 'devspec.refine'}\n---\n", encoding="utf-8")
+            (folder / "story.md").write_text(f"# Story\n\n| Field | Value |\n|---|---|\n| Canonical URL | {link} |\n", encoding="utf-8")
+
+        item("1-export", "https://github.com/acme/orders/issues/42")
+        item("2-export-again", "[#42](https://GitHub.com/acme/orders/issues/42/#issuecomment-1)")
+        item("3-other", "https://github.com/acme/orders/issues/421")
+        item("4-manual", "")
+        item("5-manual", "not applicable")
+        item("6-closed", "https://github.com/acme/orders/issues/421", "complete")
+        warnings = [line for line in doctor_warnings(self.target, "cursor") if "tracker link" in line]
+        self.assertEqual(1, len(warnings), warnings)
+        self.assertIn("1-export, 2-export-again record the same tracker link https://github.com/acme/orders/issues/42;", warnings[0])
+        self.assertIn("if that is not on purpose", warnings[0], "devspec.story lets a developer open a second one")
+        self.assertEqual(0, self.cli("doctor")[0], "a duplicate link stops no command")
+
 
 if __name__ == "__main__":
     unittest.main()

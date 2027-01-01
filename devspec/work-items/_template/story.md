@@ -10,7 +10,7 @@
 | Immutable provider ID | |
 | Canonical URL | |
 | Retrieved at (UTC) | |
-| MCP resolution method | |
+| Resolution method | connected tool or CLI, or not applicable |
 | Retrieval consent | granted, declined, not applicable |
 | Type basis | mapped, confirmed, inferred |
 | Fields used | |
@@ -22,7 +22,7 @@
 | Manual acceptance criteria | |
 | Attachments | none, or `docs/index.md` (N files) |
 
-Record a concise, redacted summary of the provider title, description, acceptance criteria, state, and relevant links used for intake. Do not record credentials, access tokens, or unnecessary personal data.
+Record a concise, redacted summary of the provider title, description, acceptance criteria, state, and relevant links used for intake. When devspec.to-stories creates an issue for this work item, it fills External reference, Provider and work-item type, Immutable provider ID, and Canonical URL. Do not record credentials, access tokens, or unnecessary personal data.
 
 ## Summary
 
@@ -39,14 +39,14 @@ devspec.refine records what is in and out of scope.
 
 ### Later Parts
 
-Parts of the request the developer chose to deliver as separate work items, listed by devspec.story or devspec.refine.
+Parts of the request the developer chose to deliver as separate work items, listed by devspec.story or devspec.refine. devspec.to-stories opens them together and adds `opened as <work-item-id>` to the last column; a part without it has no work item yet.
 
 | Part | Criteria moved here | Request that opens it |
 |---|---|---|
 
 ## Constraints, Dependencies, and Compatibility
 
-devspec.refine records only the technical constraints that change behavior or scope, the dependencies the work relies on, and who must not break. Edge cases are recorded as acceptance criteria.
+devspec.refine records only the technical constraints that change behavior or scope, the dependencies the work relies on, and who must not break. devspec.to-stories adds the work items this one waits on. Edge cases are recorded as acceptance criteria.
 
 ## Open Requirement Gaps
 

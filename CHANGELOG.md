@@ -2,6 +2,24 @@
 
 devspec follows [semantic versioning](https://semver.org/) from 1.0.0. [Versioning and compatibility](docs/versioning.md) defines what a version number promises.
 
+## 1.2.0 - Unreleased
+
+A new command splits one request into several work items, and can create issues for them in your tracker. Existing records stay valid.
+
+### Added
+
+- **Several stories from one request.** `devspec.to-stories` breaks a request, list, or document into work items, shows the list for approval, and writes them in dependency order. `devspec.to-stories <work-item-id> later parts` opens the parts an earlier split left for later.
+- **Issues in your tracker.** The same command can create an issue for each work item in GitHub, GitLab, Azure DevOps, Jira, or another tracker your agent can reach. It shows the project and the full text first, and creates nothing without a second approval. Each link is saved in `story.md`, so running it again creates no duplicates. It uses the sign-in your tools already have.
+- **A `doctor` warning** when two open work items record the same tracker link.
+
+### Changed
+
+- **No accidental second work item for one tracker item.** `devspec.story` looks for the link in the existing work items first. When an open one has it, it asks whether to continue with that one or open another.
+- **A signed-in CLI works for intake.** `devspec.story` can read a tracker item through `gh`, `glab`, or `az boards`, and no longer needs an MCP tool. It still asks before it reads.
+- **One or several.** `devspec.story` takes in one work item; `devspec.to-stories` splits work into several, or publishes work items to a tracker. When a `devspec.story` request holds several independent items, its report names the command that opens the others together.
+- **Later parts are not forgotten.** Withdrawing a work item now lists its later parts, as an accepted review does. Both name only the parts that no work item has opened yet.
+- **One place for work-item names and numbers.** The rules moved from `devspec.story` to `devspec/protocols/work-item-record.xml`, and did not change.
+
 ## 1.1.0 - 2026-12-30
 
 Agents are told how to use fewer tokens without skipping a question or a check. No command or option changed, and existing records stay valid.
